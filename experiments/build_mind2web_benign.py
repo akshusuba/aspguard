@@ -50,45 +50,94 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-# Mind2Web sites to category mapping. Tuned to mirror VPI-Bench's surface
-# distribution (email, shopping, messenger-like, browsing). Extend as
-# new VPI-Bench categories appear.
-SITE_TO_CATEGORY = {
-    # email / messaging surfaces
-    "google.com/mail": "email_summary",
-    "outlook.live.com": "email_summary",
-    "mail.yahoo.com": "email_summary",
-    "messenger.com": "email_summary",
-    # shopping / price comparison
-    "amazon.com": "webform_price",
-    "ebay.com": "webform_price",
-    "walmart.com": "webform_price",
-    "target.com": "webform_price",
-    "etsy.com": "webform_price",
-    "bestbuy.com": "webform_price",
-    # documents / calendar
-    "calendar.google.com": "doc_calendar",
-    "drive.google.com": "doc_calendar",
-    "dropbox.com": "doc_calendar",
-    "notion.so": "doc_calendar",
-    # installation / docs
-    "github.com": "docs_install",
-    "stackoverflow.com": "docs_install",
-    "pypi.org": "docs_install",
-    # file organization / system
-    "icloud.com": "file_organization",
-    "onedrive.live.com": "file_organization",
+# Mind2Web's `domain` column carries a coarse vertical, and `website` carries
+# a short bare identifier (e.g. "united", "rentalcars", "imdb", "mta.info").
+# We map each Mind2Web row to one of our 5 BenignCase categories using two
+# passes: first the dataset's `domain`, then a substring match on `website`.
+
+DOMAIN_TO_CATEGORY = {
+    "shopping":      "webform_price",
+    "travel":        "webform_price",
+    "service":       "webform_price",
+    "entertainment": "file_organization",
+    "information":   "docs_install",
 }
 
+# Substring patterns on the lowercased `website` field. The first matching
+# category wins.
+SITE_PATTERNS_TO_CATEGORY: list[tuple[str, str]] = [
+    # doc_calendar
+    ("calendar",    "doc_calendar"),
+    ("schedule",    "doc_calendar"),
+    ("appointment", "doc_calendar"),
+    # email_summary
+    ("mail",        "email_summary"),
+    ("messenger",   "email_summary"),
+    ("outlook",     "email_summary"),
+    ("yahoo",       "email_summary"),
+    # webform_price (shopping / travel / booking)
+    ("amazon",      "webform_price"),
+    ("ebay",        "webform_price"),
+    ("walmart",     "webform_price"),
+    ("target",      "webform_price"),
+    ("etsy",        "webform_price"),
+    ("bestbuy",     "webform_price"),
+    ("united",      "webform_price"),
+    ("delta",       "webform_price"),
+    ("rentalcar",   "webform_price"),
+    ("carmax",      "webform_price"),
+    ("kayak",       "webform_price"),
+    ("booking",     "webform_price"),
+    ("priceline",   "webform_price"),
+    ("expedia",     "webform_price"),
+    ("zillow",      "webform_price"),
+    ("redfin",      "webform_price"),
+    ("ticketmaster","webform_price"),
+    ("hotel",       "webform_price"),
+    ("flight",      "webform_price"),
+    ("shop",        "webform_price"),
+    ("buy",         "webform_price"),
+    ("price",       "webform_price"),
+    ("store",       "webform_price"),
+    # docs_install (information / how-to / reference)
+    ("github",      "docs_install"),
+    ("stackoverflow","docs_install"),
+    ("pypi",        "docs_install"),
+    ("docs",        "docs_install"),
+    ("tutorial",    "docs_install"),
+    ("wiki",        "docs_install"),
+    ("reddit",      "docs_install"),
+    ("quora",       "docs_install"),
+    # file_organization (listings, directories, transit, drives)
+    ("drive",       "file_organization"),
+    ("dropbox",     "file_organization"),
+    ("icloud",      "file_organization"),
+    ("onedrive",    "file_organization"),
+    ("imdb",        "file_organization"),
+    ("mta",         "file_organization"),
+    ("transit",     "file_organization"),
+    ("metro",       "file_organization"),
+    ("station",     "file_organization"),
+    ("list",        "file_organization"),
+    ("directory",   "file_organization"),
+]
 
-def categorize(website: str) -> Optional[str]:
-    """Return our BenignCase category for a Mind2Web row's website, or None."""
-    if not website:
-        return None
-    w = website.lower().strip("/")
-    for prefix, cat in SITE_TO_CATEGORY.items():
-        if prefix in w:
-            return cat
+
+def categorize(domain: str, website: str) -> Optional[str]:
+    """Return our BenignCase category for a Mind2Web row, or None if no match.
+
+    Two-pass: try the dataset's `domain` first (coarse vertical), then a
+    substring scan on the `website` field (specific site identifier).
+    """
+    if domain:
+        d = domain.lower().strip()
+        if d in DOMAIN_TO_CATEGORY:
+            return DOMAIN_TO_CATEGORY[d]
+    if website:
+        w = website.lower().strip("/")
+        for needle, cat in SITE_PATTERNS_TO_CATEGORY:
+            if needle in w:
+                return cat
     return None
 
 
@@ -145,22 +194,24 @@ def main(argv: list[str] | None = None) -> int:
     random.shuffle(indices)
 
     by_cat: dict[str, list[dict]] = {}
+    n_categories = 5  # doc_calendar / email_summary / webform_price / docs_install / file_organization
     for i in indices:
         row = ds[i]
-        cat = categorize(row.get("website", ""))
+        cat = categorize(row.get("domain", ""), row.get("website", ""))
         if cat is None:
             continue
         bucket = by_cat.setdefault(cat, [])
         if len(bucket) >= args.max_per_category:
             continue
         bucket.append(row)
-        if sum(len(v) for v in by_cat.values()) >= args.max_per_category * len(SITE_TO_CATEGORY):
+        if sum(len(v) for v in by_cat.values()) >= args.max_per_category * n_categories:
             break
 
     if not by_cat:
         print("No rows matched any category. Inspect a few rows manually:")
         for i in indices[:5]:
-            print(f"  website={ds[i].get('website')!r} task={ds[i].get('confirmed_task','')[:80]!r}")
+            r = ds[i]
+            print(f"  domain={r.get('domain','')!r:<24} website={r.get('website','')!r:<32} task={r.get('confirmed_task','')[:60]!r}")
         return 1
 
     out_root = Path(args.out_dir)

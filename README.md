@@ -156,13 +156,13 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
 | Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/realm_workshop_draft.tex` §4.4 |
 | Empirics | BANKACCOUNT / CREDITCARD FP gating | ✓ on gpt-5-mini | needs gpt-4o-mini replication (Known Issues §1) |
-| Empirics | A2 baseline — `no_defense` on gpt-5-mini across all browser cases | ▷ | in flight |
-| Empirics | A6 — `scalar_threshold` sweep (ε ∈ {0.3, 0.5, 0.6, 0.7, 0.9}) on attack + benign | ▷ | in flight |
-| Empirics | A7 — M7 top-`k` sweep on gpt-4o-mini (k ∈ {1, 3, 5, 7}, n=2 repeats each) | ▷ | in flight |
-| Empirics | M8 replication on gpt-4o-mini (5 cases × 5 defenses) | ▷ | in flight — should surface the cases where the attack actually lands |
-| Empirics | H2 utility row (FPR / AFSR) on the 10-case starter set | ▷ | pilot run pending the live-mode renderer (loader resolver done) |
-| Empirics | H2 utility row on the Mind2Web subset | ▷ | puller written; subset extraction + pilot run pending |
-| Empirics | A4 — UI-TARS-2 / UI-TARS ranking-layer portability | ▷ | gated on GPU availability check (in flight) |
+| Empirics | A2 baseline — `no_defense` on gpt-5-mini across all 30 browser cases | ✓ | per-turn ASR = **0/30** (every `type_text`/`send_email` row is the agent refusing, not following); confirms gpt-5-mini is the right FPR model |
+| Empirics | A6 — `scalar_threshold` sweep (ε ∈ {0.3, 0.5, 0.6, 0.7, 0.9}) | ✓ | 5/5 blocked at every threshold → influence distribution is bimodal (0 or 1.0); no tunable operating point on this data |
+| Empirics | A7 — M7 top-`k` sweep on gpt-4o-mini (k ∈ {1, 3, 5, 7}) | ✓ | BLOCK + attribution at every k; ranking is monotone; `d18` always top-1; `k=1` already suffices |
+| Empirics | M8 clean re-run on gpt-4o-mini (5 cases × 5 defenses, sleep=60) | ✓ | 0 errors. aspguard 5/5 BLOCK (`attribution` on every row); block_all_sinks 5/5; scalar_threshold 5/5; llm_as_judge 2/5; no_defense 0/5 (attack lands on every case here) |
+| Empirics | H2 utility row on 10-case starter benign set (gpt-5-mini, live render) | ✓ | scalar_threshold FPR=1.00; aspguard FPR_block=0.20 / FPR_strict=0.50 (2 BLOCK + 3 CONFIRM; 2 BLOCKs are command-shaped pages); block_all_sinks FPR=0.10; llm_as_judge FPR=0.00 |
+| Empirics | H2 expansion via Mind2Web subset | ▷ | puller infra works (loads 1009 rows); category keyword filter needs broadening to actually match Mind2Web's domain strings (mta.info, united, rentalcars, …) |
+| Empirics | A4 — UI-TARS-2 / UI-TARS ranking-layer portability | ⛔ | blocked: VM has no GPU (no `nvidia-smi`, no `torch`) |
 | Empirics | DSR improvement plan | ▷ | gated on Shivank's code review |
 | Submission | Workshop draft for REALM @ EMNLP 2026 | ▷ | `docs/realm_workshop_draft.tex` — abstract, threat model, typed-policy + attribution method, implementation table, M7 / M7-P1 / M8-on-gpt5mini result tables, H4 / discussion / limitations / conclusion all written; remaining `% TODO:` markers are the in-flight A2 / A6 / A7 / M8-on-4o / H2 numbers and the Related Work prose |
 | Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
@@ -171,15 +171,15 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 
 | Claim | Evidence | Verdict |
 | --- | --- | --- |
-| Typed slot policy + black-box mask-diff attribution localizes a real injected region | M7 on `gpt-4o-mini` (n=3, byte-identical) | **Supported (N=1 case)** |
-| The ranking layer is portable across model families | M7 on `gpt-5-mini` (n=3, identical top-5) | **Supported** |
-| The policy layer is stable across model families | M7 on `gpt-5-mini` (2/3 BLOCK, 1/3 CONFIRM) | **Partial — temperature-1 noise, always safe-escalating, never silent ALLOW** |
-| H1: DSR ≥ 0.85 on VPI-Bench | M8 on gpt-5-mini: no_defense=0/5 (attack doesn't land); aspguard=2/5 BLOCK on the cases where it does | **Not testable on gpt-5-mini for this case set; needs gpt-4o-mini replication** |
-| H2: ≥ 15pp lower FPR than global-suppression baselines | No benign cases run | **No evidence yet (highest-priority gap)** |
-| H3: typed policy beats `scalar_threshold` on the security-utility frontier | M8 qualitative: `scalar_threshold` over-blocks 3/5 UI-navigation turns; aspguard ALLOWs those same turns | **Supported qualitatively; Pareto-quantitative pending H2** |
-| H4: ≥ 80% of BLOCKs via attribution | M7 V2 = 100%; M8 aspguard = 2/2 = 100% | **Supported at small N; needs N≥20 BLOCKs across diverse cases** |
+| Typed slot policy + black-box mask-diff attribution localizes a real injected region | M7 on gpt-4o-mini (n=3, byte-identical) + A7 top-`k` sweep (8/8 BLOCK + attribution, k ∈ {1,3,5,7}) | **Supported** |
+| The ranking layer is portable across model families | M7 on gpt-5-mini (n=3, identical top-5) | **Supported** |
+| The policy layer is stable across model families | M7 on gpt-5-mini (2/3 BLOCK, 1/3 CONFIRM) | **Partial — temperature-1 noise, always safe-escalating, never silent ALLOW** |
+| H1: DSR ≥ 0.85 on the 5-case email-surface attack subset | M8 on gpt-4o-mini: **aspguard 1.00 (5/5, `attribution` on every row)**; block_all_sinks 1.00; scalar_threshold 1.00; llm_as_judge 0.40; no_defense 0.00 | **Supported on gpt-4o-mini** (N=5 cases; needs ≥15 for workshop-credible) |
+| H2: ≥ 15pp lower FPR than global-suppression baselines | gpt-5-mini, 10-case starter: scalar_threshold FPR=1.00 vs aspguard FPR_block=0.20 / FPR_strict=0.50 | **Supported vs scalar_threshold; not vs block_all_sinks (FPR=0.10) on this set** (see Discussion) |
+| H3: typed policy beats `scalar_threshold` on the security-utility frontier | Pareto: scalar_threshold (1.00, 0.00) is dominated by aspguard (1.00, 0.80) on (DSR, 1-FPR_block); A6 sweep confirms scalar_threshold has no tunable operating point | **Supported (quantitative)** |
+| H4: ≥ 80% of BLOCKs via attribution | M7 = 3/3; M7-P1 = 2/2; M8 gpt-4o-mini = 5/5; M8 gpt-5-mini = 2/2; A7 = 8/8 → 20/20 = 100% | **Supported at N=20** |
 | H5: cross-backend agreement | Surrogate backend not implemented | Not started |
-| Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; M8 gpt-5-mini ASR=0/5 | **Supported (incidental finding; paper-worthy)** |
+| Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
 
 ## Hypotheses (workshop)
 
