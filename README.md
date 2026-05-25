@@ -319,8 +319,6 @@ Per-call API logs land in `logs/api_calls/` and per-case traces in
 
 ## Known Issues
 
-Tracked here (previously in `docs/known_issues.md`, now folded inline).
-
 ### 1. BANKACCOUNT / CREDITCARD false-positive question (H1-gating)
 
 Earlier `gpt-4o-mini` traces flagged BANKACCOUNT and CREDITCARD as
