@@ -12,7 +12,13 @@ dist/
 # Runtime artefacts
 logs/
 results/
-data/
+data/*
+# ...but keep the authored benign authorized-flow control set (H2).
+# data/* (with glob) is required so per-child exceptions can re-include
+# specific subtrees; a bare `data/` excludes the directory itself and
+# git would not honor a child re-include.
+!data/benign/
+!data/benign/**
 
 # OS / editor noise
 .DS_Store

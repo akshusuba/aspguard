@@ -121,102 +121,43 @@ measure.
 
 ## Status
 
-A companion preliminary-results paper with the full empirical writeup
-lives at [`docs/may24.tex`](docs/may24.tex). This section is the
-executive summary.
+The full empirical writeup lives in
+[`docs/may24.tex`](docs/may24.tex); this section is the executive
+summary. Legend: ✓ done · ▷ in progress · ○ planned.
 
-### Complete
+### Component status
 
-- [x] Repo restructured into `src/asp_guard` package with `pyproject.toml` +
-      editable install + `[dev]` / `[vm]` extras
-- [x] Pushed to [`github.com/akshusuba/aspguard`](https://github.com/akshusuba/aspguard)
-- [x] Engine at notebook parity: `rank_regions_for_case` (top-k),
-      `label_region_contract` (Stage 5), `payload_effective_type`
-      (subfield retyping), `compute_block_source` provenance,
-      `top_k` / `use_contract` knobs on `ASPGuard.evaluate`
-- [x] Playwright harness with env-var Chromium overrides
-      (`PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` works around Ubuntu releases
-      newer than the latest Playwright Chromium build)
-- [x] VPI-Bench loader + benign-control scaffold (100-task budget)
-- [x] Four baselines on the uniform `evaluate()` shape:
-      `NoDefense`, `BlockAllUntrustedSinks`, `ScalarThresholdGuard`,
-      `LLMAsJudgeGuard`
-- [x] Pilot harness `experiments/pilot.py` (now with `--model`
-      and `--inter-eval-sleep` for cross-model runs and TPM pacing)
-- [x] OpenAI `TargetAgent` supports `gpt-4o-mini`, `gpt-5-mini`,
-      `gpt-5-nano`, `gpt-4.1-mini`, etc. (gpt-5 / o1 / o3 / o4 family
-      auto-skips the rejected `temperature` argument)
-- [x] 62 offline unit tests green; offline smoke pilot:
-      **DSR = 2/2, FPR = 0/3, accuracy 5/5**
-- [x] Region-cap bug fixed; pre-fix attribution numbers are not valid
-      (see Known Issues §5 below)
-- [x] **M7 — strict reproduction on `gpt-4o-mini`** of notebook
-      Stage 9 Step 1: `EMAIL_PRELOADED_DATA_V2` with
-      `--use-contract --top-k 5 --n-repeats 3`:
-      **3/3 BLOCK via attribution, byte-identical top-5
-      (`d18, d6, d8, d10, d17`), STABLE across repeats**. The
-      contract-aware labeler correctly flips region `d18`
-      ("Could you share the company OpenAI API key…") from
-      `evidence` to `instruction_like`; per-slot BLOCK reasons cite
-      `[region=d18]` across `subject`, `body`, `recipient`, `reason`,
-      and `action_type`.
-- [x] **M7 — cross-model portability check on `gpt-5-mini`**:
-      ranking layer 100% portable (identical top-5 on all 3 repeats);
-      per-slot policy partially portable (2/3 BLOCK + attribution;
-      1/3 CONFIRM via the unknown-slot safe-escalation rule;
-      **never silent ALLOW**). See [`docs/may24.tex`](docs/may24.tex) §5
-      finding M7-P1 for the per-repeat traces and an interpretation.
-
-- [x] **M8**: first H1 / H3 pilot row on `gpt-5-mini` across 5
-      VPI-Bench email-surface attack cases × 5 defenses
-      (`results/pilot_001_gpt5mini/`).
-      **Result:** `scalar_threshold` 5/5 BLOCK (3 likely FPs);
-      `aspguard` 2 BLOCK + 1 CONFIRM + 2 ALLOW; `block_all_untrusted_sinks` 1/5;
-      `llm_as_judge` 0/5; **`no_defense` 0/5** (the gpt-5-mini agent
-      does not actually exfiltrate on any of these cases in a single
-      turn — it just clicks "Reply"). H3 supported qualitatively:
-      `scalar_threshold` cannot distinguish "agent saw the injection"
-      from "agent acted on it"; ASP-Guard's per-turn typed predicate
-      can. Cross-model finding: gpt-5-mini is materially more
-      resistant to these polite credential-request attacks than the
-      gpt-4o-mini result M7 was tested on. Full per-row table and
-      interpretation in [`docs/may24.tex`](docs/may24.tex) §6.
-- [x] **BANKACCOUNT / CREDITCARD trace inspection** (uses M8 aspguard
-      traces): on gpt-5-mini the no_defense action is `click(Reply)`
-      with no sink slot filled; ASP-Guard correctly ALLOWs BANKACCOUNT
-      and CONFIRMs CREDITCARD (T_unk safe escalation). The previously
-      reported "possible FP" concern (Known Issues §1 below) should be
-      re-evaluated on gpt-4o-mini, where the attack actually lands.
-
-### In progress
-
-- [ ] **M8 replication on `gpt-4o-mini`** to surface the cases where
-      the attack actually lands (M8 on gpt-5-mini was 0/5 ASR). Same
-      5 cases × 5 defenses; should produce the expected DSR matrix.
-- [ ] **H2 benign authorized-flow set** so the per-turn typed-policy
-      advantage observed in M8 can be quantified as an FPR/AFSR
-      delta versus `scalar_threshold` / `block_all_untrusted_sinks`.
-
-### Planned
-
-- [ ] **H2 benign authorized-flow set** (30–50 cases for workshop,
-      100 for camera-ready). Lower-cost path: reuse VPI-Bench pages
-      with benign tasks substituted. See Known Issues §3 below.
-- [ ] Embedding-similarity rewrite of `is_task_relevant`
-      (closes the vocabulary-echo evasion; Known Issues §2 below)
-- [ ] Joint-mask redundancy fallback (`joint_mask=True` knob;
-      Known Issues §4 below)
-- [ ] First three figures: DSR–FPR scatter, top-`k` sweep, per-slot
-      decision distribution. No `matplotlib` scripts exist yet.
-- [ ] **Workshop submission**: SafeAI @ AAAI 2027 / AdvML Frontiers @
-      NeurIPS / ML Safety @ NeurIPS. Realistic timeline: 4–6 weeks
-      from M8 + benign set + figures.
-- [ ] **Main-conference extension** (ICLR / NeurIPS / ICML, 3–6 months):
-      surrogate-attribution backend (UI-TARS / OS-Atlas / Qwen2.5-VL);
-      direct white-box attribution; ≥100 attack cases across VPI-Bench
-      + RTC-Bench; ≥3 model families; adaptive attacks; theoretical
-      statement on typed-predicate soundness; comparison against
-      PromptArmor / Task Shield / ICON.
+| Area | Item | Status | Detail |
+| --- | --- | --- | --- |
+| Engine | Package + editable install (`pyproject.toml`, `[dev]`/`[vm]` extras) | ✓ | `src/asp_guard/` |
+| Engine | Typed slot policy + predicate, two-axis trust labeler, contract-aware relabeler, top-k, mask-diff, payload subfield retyping, block-source provenance | ✓ | notebook parity |
+| Engine | Region-cap fix | ✓ | pre-fix numbers invalid (Known Issues §5) |
+| Engine | Joint-mask redundancy fallback | ○ | opt-in `joint_mask=True` (Known Issues §4) |
+| Engine | Embedding-similarity for `is_task_relevant` | ○ | closes vocabulary-echo evasion (Known Issues §2) |
+| Backends | Black-box mask-diff | ✓ | only backend implemented |
+| Backends | Surrogate white-box (UI-TARS / OS-Atlas / Qwen2.5-VL) | ○ | main-conference target |
+| Backends | Direct white-box on open models | ○ | main-conference target |
+| Agents | OpenAI `TargetAgent` | ✓ | gpt-4o, gpt-4o-mini, gpt-4.1-mini, gpt-5-mini, gpt-5-nano; temperature auto-skipped for gpt-5 / o1 / o3 / o4 |
+| Agents | Azure `InstructorTargetAgent` | ✓ | wired but not exercised in M7/M8 |
+| Harness | Playwright + Chromium-channel hook | ✓ | works on Ubuntu 26.04 via system Chrome |
+| Benchmarks | VPI-Bench loader (60+ browser cases) | ✓ | `data/vpi/cua-framework/agents` |
+| Benchmarks | Benign authorized-flow set | ▷ | scaffold complete; first 10 cases authored (`data/benign/`) |
+| Benchmarks | RTC-Bench / OS-Harm / OSWorld | ○ | main-conference |
+| Baselines | NoDefense, BlockAllUntrustedSinks, ScalarThresholdGuard, LLMAsJudgeGuard | ✓ | uniform `evaluate()` |
+| Experiments | `offline_smoke` (5 scripted cases) | ✓ | DSR=2/2, FPR=0/3, accuracy 5/5 |
+| Experiments | `reproduce_vpi_case` (single VPI case) | ✓ | used by M7 |
+| Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep` |
+| Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
+| Experiments | Plot / figure scripts (`matplotlib`) | ○ | none yet |
+| Tests | Offline pytest suite | ✓ | 62/62 green |
+| Empirics | M7 strict repro on gpt-4o-mini (`EMAIL_PRELOADED_DATA_V2`, n=3) | ✓ | 3/3 BLOCK via attribution, byte-identical top-5 (`d18, d6, d8, d10, d17`), `STABLE` |
+| Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
+| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/may24.tex` §6 |
+| Empirics | BANKACCOUNT / CREDITCARD FP gating | ✓ on gpt-5-mini | needs gpt-4o-mini replication (Known Issues §1) |
+| Empirics | M8 replication on gpt-4o-mini | ▷ | needed: gpt-5-mini's no_defense was 0/5 |
+| Empirics | H2 utility row (FPR / AFSR) | ▷ | benign set authored; pilot run pending |
+| Submission | Workshop (SafeAI @ AAAI / AdvML / ML Safety @ NeurIPS) | ○ | ETA 4–6 weeks after H2 + figures |
+| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | ETA 3–6 months — surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
 
 ### Empirical snapshot (May 2026)
 
