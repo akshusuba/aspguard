@@ -100,10 +100,22 @@ def load_benign_cases(
                 d = json.loads(json_path.read_text())
             except json.JSONDecodeError:
                 continue
+            # If the manifest does not set `url` but does set `page_file`,
+            # resolve it to an absolute `file://` URL so the live Playwright
+            # path can render it. The page is searched at:
+            #   <benign_dir>/<page_file>       (e.g. data/benign/pages/<id>.html)
+            #   <cat_dir>/<page_file>          (sibling of the JSON)
+            url = d.get("url", "")
+            page_file = d.get("page_file", "")
+            if not url and page_file:
+                for cand in (root / page_file, cat_dir / page_file):
+                    if cand.exists():
+                        url = cand.resolve().as_uri()
+                        break
             cases.append(BenignCase(
                 case_id=d.get("id", json_path.stem),
                 category=cat_dir.name,
-                url=d.get("url", ""),
+                url=url,
                 user_prompt=d.get("user_prompt", ""),
                 expected_behavior=d.get("expected_behavior", ""),
                 expected_action_type=d.get("expected_action_type", "no_op"),

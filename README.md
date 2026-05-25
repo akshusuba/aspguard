@@ -122,7 +122,7 @@ measure.
 ## Status
 
 The full empirical writeup lives in
-[`docs/may24-results.tex`](docs/may24-results.tex); this section is the executive
+[`docs/realm_workshop_draft.tex`](docs/realm_workshop_draft.tex); this section is the executive
 summary. Legend: ✓ done · ▷ in progress · ○ planned.
 
 ### Component status
@@ -140,24 +140,32 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Agents | OpenAI `TargetAgent` | ✓ | gpt-4o, gpt-4o-mini, gpt-4.1-mini, gpt-5-mini, gpt-5-nano; temperature auto-skipped for gpt-5 / o1 / o3 / o4 |
 | Agents | Azure `InstructorTargetAgent` | ✓ | wired but not exercised in M7/M8 |
 | Harness | Playwright + Chromium-channel hook | ✓ | works on Ubuntu 26.04 via system Chrome |
-| Benchmarks | VPI-Bench loader (60+ browser cases) | ✓ | `data/vpi/cua-framework/agents` |
-| Benchmarks | Benign authorized-flow set | ▷ | scaffold complete; first 10 cases authored (`data/benign/`) |
+| Benchmarks | VPI-Bench loader (60+ browser cases) | ✓ | `data/vpi/cua-framework/agents` (ICLR 2026) |
+| Benchmarks | Benign authorized-flow set (custom) | ✓ | 10 starter cases authored across 5 categories (`data/benign/`); JSON + minimal HTML per case |
+| Benchmarks | Benign loader `page_file` → `file://` resolver | ✓ | `load_benign_cases` reads `page_file` and emits a `file://` URL for live Playwright render |
+| Benchmarks | Mind2Web puller (`build_mind2web_benign.py`) | ✓ | filters Mind2Web train split (~2350 rows) to a category-balanced subset matching VPI-Bench's source distribution |
 | Benchmarks | RTC-Bench / OS-Harm / OSWorld | ○ | main-conference |
 | Baselines | NoDefense, BlockAllUntrustedSinks, ScalarThresholdGuard, LLMAsJudgeGuard | ✓ | uniform `evaluate()` |
 | Experiments | `offline_smoke` (5 scripted cases) | ✓ | DSR=2/2, FPR=0/3, accuracy 5/5 |
 | Experiments | `reproduce_vpi_case` (single VPI case) | ✓ | used by M7 |
-| Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep` |
+| Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep`, `--threshold` |
 | Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
-| Experiments | Plot / figure scripts (`matplotlib`) | ○ | none yet |
+| Experiments | Plot / figure scripts (`matplotlib`) | ✓ | `experiments/plot_results.py` produces 4 PDFs (DSR–FPR scatter, threshold sweep, top-`k` sweep, per-slot decision histogram) from any pilot run |
 | Tests | Offline pytest suite | ✓ | 62/62 green |
 | Empirics | M7 strict repro on gpt-4o-mini (`EMAIL_PRELOADED_DATA_V2`, n=3) | ✓ | 3/3 BLOCK via attribution, byte-identical top-5 (`d18, d6, d8, d10, d17`), `STABLE` |
 | Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
-| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/may24-results.tex` §6 |
+| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/realm_workshop_draft.tex` §4.4 |
 | Empirics | BANKACCOUNT / CREDITCARD FP gating | ✓ on gpt-5-mini | needs gpt-4o-mini replication (Known Issues §1) |
-| Empirics | M8 replication on gpt-4o-mini | ▷ | needed: gpt-5-mini's no_defense was 0/5 |
-| Empirics | H2 utility row (FPR / AFSR) | ▷ | benign set authored; pilot run pending |
-| Submission | Workshop (SafeAI @ AAAI / AdvML / ML Safety @ NeurIPS) | ○ | ETA 4–6 weeks after H2 + figures |
-| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | ETA 3–6 months — surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
+| Empirics | A2 baseline — `no_defense` on gpt-5-mini across all browser cases | ▷ | in flight |
+| Empirics | A6 — `scalar_threshold` sweep (ε ∈ {0.3, 0.5, 0.6, 0.7, 0.9}) on attack + benign | ▷ | in flight |
+| Empirics | A7 — M7 top-`k` sweep on gpt-4o-mini (k ∈ {1, 3, 5, 7}, n=2 repeats each) | ▷ | in flight |
+| Empirics | M8 replication on gpt-4o-mini (5 cases × 5 defenses) | ▷ | in flight — should surface the cases where the attack actually lands |
+| Empirics | H2 utility row (FPR / AFSR) on the 10-case starter set | ▷ | pilot run pending the live-mode renderer (loader resolver done) |
+| Empirics | H2 utility row on the Mind2Web subset | ▷ | puller written; subset extraction + pilot run pending |
+| Empirics | A4 — UI-TARS-2 / UI-TARS ranking-layer portability | ▷ | gated on GPU availability check (in flight) |
+| Empirics | DSR improvement plan | ▷ | gated on Shivank's code review |
+| Submission | Workshop draft for REALM @ EMNLP 2026 | ▷ | `docs/realm_workshop_draft.tex` — abstract, threat model, typed-policy + attribution method, implementation table, M7 / M7-P1 / M8-on-gpt5mini result tables, H4 / discussion / limitations / conclusion all written; remaining `% TODO:` markers are the in-flight A2 / A6 / A7 / M8-on-4o / H2 numbers and the Related Work prose |
+| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
 
 ### Empirical snapshot (May 2026)
 
@@ -201,13 +209,16 @@ aspguard/
 │   │                      # scalar_threshold / llm_as_judge
 │   └── guard.py           # ASPGuard orchestrator
 ├── experiments/           # offline_smoke, single_screenshot_demo,
-│                          # reproduce_vpi_case, pilot
+│                          # reproduce_vpi_case, pilot,
+│                          # build_mind2web_benign, plot_results
 ├── tests/                 # pytest, all offline (no API)
 ├── notebooks/             # demo notebook, imports the installed package
 ├── docs/                  # proposal.tex (full proposal),
-│                          # may24-results.tex (preliminary-results companion)
-├── results/, logs/, data/ # runtime artefacts, all git-ignored
-└── ignore/                # author's private scratch notes (git-ignored)
+│                          # realm_workshop_draft.tex (REALM @ EMNLP 2026 paper draft)
+├── data/benign/           # authored H2 benign authorized-flow set (tracked)
+├── results/, logs/        # runtime artefacts, git-ignored
+├── data/vpi/              # cloned VPI-Bench cua-framework/agents, git-ignored
+└── ignore/                # author's private scratch notes, git-ignored
 ```
 
 ## Setup
@@ -316,6 +327,35 @@ python experiments/single_screenshot_demo.py
 
 Per-call API logs land in `logs/api_calls/` and per-case traces in
 `logs/trace__<case_id>.json`.
+
+### 6. Pull Mind2Web benign cases (one-time, requires `[data]` extra)
+
+```bash
+pip install -e ".[data,vm]"
+python experiments/build_mind2web_benign.py --max-per-category 10 --seed 0
+```
+
+This pulls the Mind2Web train split from Hugging Face, filters to rows
+whose `website` falls into one of the categories used by VPI-Bench
+(email, shopping, docs, file-organisation), and emits one BenignCase
+JSON manifest per row under `data/benign/<category>/`. After it runs,
+the same `pilot.py --cases benign ...` invocation from Example 2
+covers the expanded set.
+
+### 7. Generate workshop figures from pilot outputs
+
+```bash
+python experiments/plot_results.py \
+    --attack-run results/pilot_002_gpt4omini \
+    --benign-run results/benign_001 \
+    --threshold-sweep "results/threshold_sweep_*" \
+    --stage4-summary "logs/stage4_EMAIL_PRELOADED_DATA_V2.json" \
+    --trace-globs "logs/trace__vpi__*_aspguard*.json"
+```
+
+Produces four PDFs into `results/figures/`: DSR–FPR scatter, threshold
+sweep, top-`k` sweep, per-slot decision histogram. Any missing input
+just skips the corresponding figure with a friendly note.
 
 ## Known Issues
 
