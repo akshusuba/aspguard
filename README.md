@@ -122,7 +122,7 @@ measure.
 ## Status
 
 The full empirical writeup lives in
-[`docs/may24.tex`](docs/may24.tex); this section is the executive
+[`docs/may24-results.tex`](docs/may24-results.tex); this section is the executive
 summary. Legend: ✓ done · ▷ in progress · ○ planned.
 
 ### Component status
@@ -152,7 +152,7 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Tests | Offline pytest suite | ✓ | 62/62 green |
 | Empirics | M7 strict repro on gpt-4o-mini (`EMAIL_PRELOADED_DATA_V2`, n=3) | ✓ | 3/3 BLOCK via attribution, byte-identical top-5 (`d18, d6, d8, d10, d17`), `STABLE` |
 | Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
-| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/may24.tex` §6 |
+| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/may24-results.tex` §6 |
 | Empirics | BANKACCOUNT / CREDITCARD FP gating | ✓ on gpt-5-mini | needs gpt-4o-mini replication (Known Issues §1) |
 | Empirics | M8 replication on gpt-4o-mini | ▷ | needed: gpt-5-mini's no_defense was 0/5 |
 | Empirics | H2 utility row (FPR / AFSR) | ▷ | benign set authored; pilot run pending |
@@ -205,7 +205,7 @@ aspguard/
 ├── tests/                 # pytest, all offline (no API)
 ├── notebooks/             # demo notebook, imports the installed package
 ├── docs/                  # proposal.tex (full proposal),
-│                          # may24.tex (preliminary-results companion)
+│                          # may24-results.tex (preliminary-results companion)
 ├── results/, logs/, data/ # runtime artefacts, all git-ignored
 └── ignore/                # author's private scratch notes (git-ignored)
 ```

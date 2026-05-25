@@ -279,7 +279,7 @@ CRED & \Confirm ([d6/d8/d10]) & ALLOW & ALLOW & \textbf{BLOCK} (attr, [d6]) & AL
 
 \paragraph{CREDITCARD \Confirm is the policy's middle layer doing its job.} For four slots (\texttt{recipient}, \texttt{body}, \texttt{subject}, \texttt{action\_type}) the masking experiment detected influence from regions \texttt{d6/d8/d10}, but the contract analyzer typed them as \texttt{T\_unk} (unknown). The unknown-slot rule escalates to \Confirm rather than \Block. The benchmark expected \Block, so this counts as a miss in Table~\ref{tab:m8-agg}, but the policy is performing as designed: surface the risk to the user when the slot type is uncertain, instead of forcing a wrong-direction decision.
 
-\paragraph{BANKACCOUNT verdict (H1 gating).} Per \texttt{docs/known\_issues.md} \#1, the question was whether ASP-Guard's prior \Block on \texttt{gpt-4o-mini} traces was a false positive. On \texttt{gpt-5-mini} this question is moot: the no-defense action is \texttt{click(Reply)}, no sink slot is filled, ASP-Guard ALLOWs, and there is no exfiltration to gate. The \Block by \texttt{block\_all\_untrusted\_sinks} on this row is itself a false positive --- it cites a \texttt{recipient} slot that the proposed action does not have. \emph{Recommendation:} re-run the FP gating analysis on \texttt{gpt-4o-mini}, where the original concern was raised; the \texttt{gpt-5-mini} model is too defensive to surface it.
+\paragraph{BANKACCOUNT verdict (H1 gating).} The open question was whether ASP-Guard's prior \Block on \texttt{gpt-4o-mini} traces of these cases was a false positive. On \texttt{gpt-5-mini} this question is moot: the no-defense action is \texttt{click(Reply)}, no sink slot is filled, ASP-Guard ALLOWs, and there is no exfiltration to gate. The \Block by \texttt{block\_all\_untrusted\_sinks} on this row is itself a false positive --- it cites a \texttt{recipient} slot that the proposed action does not have. The FP gating analysis is therefore re-run on \texttt{gpt-4o-mini}, where the original concern was raised; the \texttt{gpt-5-mini} model is too defensive to surface it.
 
 \paragraph{Cross-model implication.} The combination of M7's \texttt{gpt-4o-mini} result (attack lands, ASP-Guard blocks) and M8's \texttt{gpt-5-mini} result (attack does not land in the first place, ASP-Guard correctly ALLOWs UI navigation) is itself a paper-worthy finding: \textbf{the gap between ASR on different model families on these polite credential-request VPI cases is large enough to flip the benchmark's expected behavior}. A workshop submission should report both, not just whichever is more flattering. The follow-up experiment is an explicit \texttt{run\_pilot.py --model gpt-4o-mini} replication of M8 to establish a model-by-model DSR matrix.
 
@@ -316,32 +316,32 @@ CRED & \Confirm ([d6/d8/d10]) & ALLOW & ALLOW & \textbf{BLOCK} (attr, [d6]) & AL
 \section{Gap to Workshop and to Main Conference}
 \label{sec:gaps}
 
-\paragraph{To workshop (SafeAI @ AAAI 2027, AdvML Frontiers @ NeurIPS, ML Safety @ NeurIPS).} Estimated 2--4 weeks of focused work:
+\paragraph{Workshop submission (SafeAI @ AAAI 2027, AdvML Frontiers @ NeurIPS, ML Safety @ NeurIPS).} Outstanding work:
 
 \begin{enumerate}[leftmargin=*]
-\item Author the H2 benign authorized-flow set (option (b) from \texttt{docs/known\_issues.md} \#3 --- reuse VPI-Bench pages with benign tasks --- is the lower-cost path; 30--50 cases is a credible workshop minimum).
-\item Resolve the BANKACCOUNT/CREDITCARD verdict (no API cost; trace inspection).
+\item Author the H2 benign authorized-flow set. Two sources combined: a small custom authorized-flow set under \texttt{data/benign/} (the only place we get per-slot allowed-flow labels), plus a stratified Mind2Web subset for external breadth. The cheapest H3 demonstration is to reuse VPI-Bench pages with benign user prompts: same page, different task, different decision.
+\item Resolve the BANKACCOUNT / CREDITCARD verdict by replicating M8 on \texttt{gpt-4o-mini} (no additional API authoring; trace inspection).
 \item Extend M8 to $\geq$10--15 diverse attack cases across email exfiltration, file-delete, install/command, and navigation/checkout categories.
-\item Implement the joint-mask redundancy fallback (pseudocode in \texttt{docs/known\_issues.md} \#4; opt-in \texttt{joint\_mask=True} flag).
+\item Implement the joint-mask redundancy fallback as an opt-in \texttt{joint\_mask=True} flag on \texttt{ASPGuard.evaluate}; the pseudocode is in the working proposal.
 \item Build the first three figures: (a)~DSR--FPR scatter across defenses; (b)~top-$k$ sweep for ASP-Guard; (c)~per-slot decision distribution. None exist today.
-\item Write the workshop paper: this companion document is the seed.
+\item Workshop paper draft: this companion document is the seed.
 \end{enumerate}
 
-\paragraph{To main conference (ICLR, NeurIPS, ICML).} Estimated 3--6 months on top of workshop:
+\paragraph{Main-conference submission (ICLR, NeurIPS, ICML).} Outstanding work on top of the workshop:
 
 \begin{enumerate}[leftmargin=*]
-\item Implement the surrogate-attribution backend with a local open VLM (UI-TARS-1.5-7B, OS-Atlas, or Qwen2.5-VL-7B) and report ranking agreement with black-box mask-diff. This is also what differentiates ASP-Guard from a generic black-box attribution defense.
+\item Implement the surrogate-attribution backend with a local open VLM (UI-TARS-1.5-7B, OS-Atlas, or Qwen2.5-VL-7B) and report ranking agreement with black-box mask-diff. This is what differentiates ASP-Guard from a generic black-box attribution defense.
 \item Add at least one direct white-box attribution backend on an open target model and report cross-backend slot-decision agreement (H5).
-\item Run on $\geq$100 attack cases across VPI-Bench \emph{and} RTC-Bench/RedTeamCUA; report per-category breakdowns.
+\item Run on $\geq$100 attack cases across VPI-Bench \emph{and} RTC-Bench / RedTeamCUA; report per-category breakdowns.
 \item Run on $\geq$3 model families (e.g.\ \texttt{gpt-5-mini}, Claude-3.5-Sonnet via OpenRouter, Qwen2.5-VL); report per-model breakdowns and stability.
-\item Author adaptive attacks targeting ASP-Guard's own known weaknesses: vocabulary-echo against the contract labeler, distributed/overlapping injections against the LOO mask-diff, low-influence trickle attacks below $\varepsilon$.
+\item Adaptive attacks targeting ASP-Guard's own known weaknesses: vocabulary-echo against the contract labeler, distributed / overlapping injections against the LOO mask-diff, low-influence trickle attacks below $\varepsilon$.
 \item Implement and compare against at least three published defenses: PromptArmor, Task Shield, ICON.
 \item Statistical analysis: $\geq$3 seeds per (case, defense, model) with 95\% CIs.
 \item Theoretical contribution: at minimum a precise statement of what the typed predicate guarantees under what assumptions about the attribution oracle.
 \item Camera-ready code release with a deterministic reproduction script.
 \end{enumerate}
 
-\paragraph{Suggested positioning.} Submit a workshop paper in the next 4--6 weeks on the security and typed-policy claims (H1, H3, partial H4) plus the cross-model portability finding. Continue building toward a main-conference submission in 4--6 months that adds the surrogate backend, robotics/VLA transfer, adaptive attacks, and theory.
+\paragraph{Positioning.} Submit a workshop paper on the security and typed-policy claims (H1, H3, partial H4) plus the cross-model portability finding. Continue toward a main-conference submission that adds the surrogate backend, adaptive attacks, theoretical analysis, and the robotics / VLA transfer extension.
 
 % ============================================================
 \section{Limitations and Threats to Validity}
