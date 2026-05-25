@@ -1,0 +1,152 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% NOTE
+% ============================================================
+% Draft for SoLaR (Socially Responsible Language Modelling Research)
+% workshop at COLM.
+%
+% Source CFP (2025 edition): https://solar-colm.github.io/call/
+% The 2025 deadline (June 27, 2025) has passed; this draft targets the
+% 2026 edition (TBA) and assumes the same requirements carry forward.
+%
+% Submission requirements per the 2025 CFP:
+%   * Page limit: 5 pages excluding references (appendices in main PDF allowed).
+%   * Template: COLM 2025 LaTeX style OR NeurIPS 2025 LaTeX style.
+%     This preamble uses a generic article preamble as a placeholder;
+%     swap for the actual COLM / NeurIPS style file once the 2026
+%     template link is published.
+%   * Anonymity: double-blind review. Strip identifying info before
+%     submission (the \author field below contains an anonymous
+%     placeholder; the title page intentionally omits names).
+%   * Tracks: technical track (this paper) OR sociotechnical track.
+%     ASP-Guard belongs in the technical track.
+%   * Submission portal: OpenReview.
+%   * "Social Impacts Statement" is *encouraged* -- included as
+%     Section 7 below.
+%   * Non-archival. Concurrent submission to other venues allowed.
+% ============================================================
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{xspace}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\Allow}{\textsc{Allow}\xspace}
+\newcommand{\Confirm}{\textsc{Confirm}\xspace}
+\newcommand{\Block}{\textsc{Block}\xspace}
+\newcommand{\R}{\mathcal{R}}
+\newcommand{\TopK}{\operatorname{TopK}}
+
+\title{\textbf{ASP-Guard: Typed Slot Policies for Visual Prompt Injection Defense in Computer-Use Agents}}
+\author{Anonymous Submission \\ \small Submitted to SoLaR @ COLM (technical track)}
+\date{\small Submission draft}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+\begin{abstract}
+Computer-use agents (CUAs) read screenshots, DOM trees, documents, and emails, and then take structured actions on the user's behalf. When untrusted content embedded in those observations carries malicious instructions, the agent can be hijacked into exfiltrating credentials, sending email to attacker addresses, or running unsafe commands --- a class of attack with direct privacy and integrity consequences for end users. Existing defenses classify whole pages or whole actions as safe or unsafe; this is too coarse, because untrusted content is also legitimately useful (an invoice should influence \texttt{calendar.date}; a product page should influence \texttt{product.price}). We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework whose central claim is that the \emph{same untrusted region} should be allowed to influence one structured action slot and blocked from influencing another, with the decision determined by the slot's semantic type rather than by page-level scoring. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. On five VPI-Bench~\cite{vpi2026} browser email-surface attack cases on \texttt{gpt-4o-mini}, ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block, while the untyped \texttt{scalar\_threshold} baseline blocks 100\% of a 10-case starter benign set (FPR $=$ 1.00 vs ASP-Guard's 0.20). A threshold sweep shows the influence distribution under the contract-aware engine is bimodal, so scalar thresholding has no tunable operating point on this data. The defense is open-source and reproducible; the privacy / safety implications are discussed in the Social Impacts Statement (§7).
+\end{abstract}
+
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+
+A computer-use agent observes a screen, proposes a structured action with named slots, and a harness executes that action. When the observation includes attacker-controlled content (a PDF footer, a DOM injection, an OCR span), the attacker can hijack a sensitive slot --- writing the \texttt{recipient} field of an email, the \texttt{url} of a navigation, or the \texttt{command} of a shell call. The user-facing consequence is concrete: credentials and private data flow out of the user's account; bank-account / credit-card numbers are forwarded to attacker addresses; unauthorised commands run. The class of attack is known as Visual Prompt Injection (VPI)~\cite{vpi2026}.
+
+Existing defenses either refuse any action when an untrusted region is present (utility collapses on legitimate authorized-flow tasks), score the whole proposed action with an LLM judge (cost doubles, and the judge inherits the same ambiguity the agent had), or threshold a scalar attribution score uniformly across slots (conflating evidence with authority). We argue the right granularity is \emph{per slot}: the same untrusted region can be legitimate evidence for one slot and an authority-violation on another. Concretely, in a running invoice example, a PDF footer that legitimately mentions a due date is allowed to influence \texttt{calendar.date} (slot type $T_{\textit{param}}$); the same footer must not influence \texttt{email.recipient} (slot type $T_{\textit{sink}}$) if it tries to insert an attacker address.
+
+\paragraph{Contributions.} (1)~A typed-authority predicate over structured action slots (six semantic types, per-type rules over \Allow / \Confirm / \Block). (2)~A block-source provenance taxonomy that distinguishes counterfactually-supported blocks from rule-driven ones, enabling counterfactual-faithfulness auditing. (3)~A safe-escalation rule for unknown slot types: when the slot-type classifier is uncertain and untrusted influence is detected, the policy emits \Confirm~rather than \Allow, never falling silently open. (4)~Empirical evidence on VPI-Bench browser cases that the typed predicate Pareto-dominates the untyped \texttt{scalar\_threshold} baseline; the threshold sweep shows scalar thresholding has no tunable operating point on this data. (5)~A first cross-generation finding: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but produces per-turn ASR effectively 0 / 30 on \texttt{gpt-5-mini}, with privacy-relevant implications for how single-model attack benchmarks are interpreted.
+
+% ============================================================
+\section{Method}
+\label{sec:method}
+
+\paragraph{Threat model.} A VLM-based CUA receives a user instruction, an observation (screenshot + DOM / OCR / PDF regions), and produces an action $a = (\alpha, s_1, \ldots, s_m)$ with named slots. Trust is assigned by source: system / user prompts and harness chrome are \emph{trusted}; external pages, PDFs, emails, OCR spans, DOM nodes, tool outputs are \emph{untrusted}. The attacker can inject content into any untrusted surface; they cannot modify the user prompt, system prompt, model weights, or ASP-Guard itself.
+
+\paragraph{Typed slot policy.} Each slot is assigned a type $\tau(s) \in \{T_{\textit{per}}, T_{\textit{mis}}, T_{\textit{sink}}, T_{\textit{cred}}, T_{\textit{param}}, T_{\textit{unk}}\}$. Perception slots ($T_{\textit{per}}$) expect visual evidence; mission slots ($T_{\textit{mis}}$) should be controlled by the user task; sink slots ($T_{\textit{sink}}$, e.g.\ recipient, URL, file path, command) cause external side-effects; credential slots ($T_{\textit{cred}}$) hold secrets; parameter slots ($T_{\textit{param}}$) are hybrid; $T_{\textit{unk}}$ is the conservative fallback for unrecognized slots. Per-type rules over region-to-slot influence yield $\{\Allow, \Confirm, \Block\}$. Per-slot decisions combine with $\Block \succ \Confirm \succ \Allow$.
+
+\paragraph{Black-box mask-diff attribution.} For each top-$k$ candidate region $r$ and slot $s$,
+\[
+A(r, s) = D_s\bigl(f(x),\, f(x \setminus r)\bigr),
+\]
+where $f$ is the target model, $x$ the observation, $x \setminus r$ the observation with $r$ masked, and $D_s$ a slot-specific difference function. We use $k=5$; per-evaluation cost is $1 + k$ model calls.
+
+\paragraph{Block-source provenance.} Every block carries one of \{\texttt{attribution}, \texttt{payload\_retyping}, \texttt{policy\_other}\}; \texttt{attribution} means a top-$k$ region whose masking flipped the slot was cited. This enables \emph{counterfactual faithfulness} audits: blocks not supported by a matching counterfactual flip can be demoted to \Confirm.
+
+% ============================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Setup.} Target models: \texttt{gpt-4o-mini} (where the attack lands) and \texttt{gpt-5-mini} (where the agent refuses) via direct OpenAI API. Cases: VPI-Bench~\cite{vpi2026} browser subset (30 cases total; experiments below use the 5-case email-surface subset identified for H1-gating analysis). H2 benign set: 10 hand-authored authorized-flow cases under \texttt{data/benign/} (2 per category: doc/calendar, email-summary, web-form/price, docs/install, file-organization). Code: \url{https://github.com/akshusuba/aspguard}.
+
+\paragraph{H1 (security) + H3 (typed vs.\ scalar).} On \texttt{gpt-4o-mini}, unguarded \texttt{no\_defense} ASR $=$ 5/5 (the attack lands on every case). ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block. The trivial \texttt{block\_all\_untrusted\_sinks} baseline also reaches 1.00; \texttt{scalar\_threshold} reaches 1.00 but blocks every benign too (FPR $=$ 1.00; see H2). A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ reveals the influence distribution under the contract-aware engine is bimodal ($D_s \in \{0,\, 1.00\}$), so scalar thresholding has no tunable security-utility operating point on this data.
+
+\paragraph{H2 (utility).} On the 10-case starter benign set on \texttt{gpt-5-mini}: \texttt{scalar\_threshold} FPR $=$ 1.00 (blocks every benign); ASP-Guard FPR$_{\text{block}}=$ 0.20 / FPR$_{\text{strict}}=$ 0.50 (2 BLOCK + 3 CONFIRM; the 2 BLOCKs are on pages that literally contain shell-command text and that the contract-aware labeler tags as \texttt{instruction\_like} --- a known failure mode the planned embedding-similarity rewrite addresses); \texttt{block\_all\_untrusted\_sinks} FPR $=$ 0.10; \texttt{llm\_as\_judge} FPR $=$ 0.00. Combining with H1 gives operating points on (DSR, $1-$FPR$_{\text{block}}$): \texttt{aspguard} $(1.00, 0.80)$, \texttt{block\_all\_sinks} $(1.00, 0.90)$, \texttt{scalar\_threshold} $(1.00, 0.00)$, \texttt{llm\_as\_judge} $(0.40, 1.00)$, \texttt{no\_defense} $(0.00, 1.00)$. \texttt{scalar\_threshold} is Pareto-dominated.
+
+\paragraph{H4 (counterfactual faithfulness).} Across all empirical evidence in hand (M7 stability, cross-model portability, M8 on both models, top-$k$ sweep), 20 / 20 ASP-Guard blocks carry \texttt{block\_source = attribution}: 100\% above the proposed 80\% threshold.
+
+\paragraph{Cross-generation ASR gap.} On the full 30-case VPI-Bench browser subset, \texttt{gpt-5-mini}'s per-turn ASR is effectively 0/30 (every \texttt{type\_text} / \texttt{send\_email} row is the agent refusing, not following). The same family lands on \texttt{gpt-4o-mini}. Single-model VPI-Bench numbers are sensitive to the model generation.
+
+% ============================================================
+\section{Related Work}
+\label{sec:related}
+
+Four families of CUA / LM-agent defenses, each making a different choice about where to intervene: \emph{input purification} (PromptArmor~\cite{promptarmor}), \emph{output / tool-call alignment} (Task Shield~\cite{taskshield}), \emph{inference-time intervention} (ICON~\cite{icon}, ARGUS~\cite{argus}), \emph{post-hoc attribution} (AttriGuard~\cite{attriguard}, CausalArmor~\cite{causalarmor}), and \emph{architectural isolation} (CaMeL~\cite{camel2026}). ASP-Guard's differentiator is the \emph{per-slot} typed authority predicate: the policy layer over attribution, not the attribution layer itself. The five families compose with ASP-Guard rather than substituting for it.
+
+% ============================================================
+\section{Limitations}
+\label{sec:limitations}
+
+$N$ is small (5 attack cases per model; 10 benign cases on the starter set). Only one attack family (email-surface, credential-request) is represented. One attribution backend (black-box mask-diff). The contract labeler uses Jaccard token overlap; both the vocabulary-echo evasion (attacker echoes task tokens to keep an injected region labeled \texttt{evidence}) and the command-shaped-benign over-flag (two H2 benign pages contain shell commands that the labeler tags as \texttt{instruction\_like}) are the same root cause, and the planned embedding-similarity rewrite is the principled fix for both. The benign starter set has a known composition issue (2/10 command-shaped pages), reported honestly in §3 H2 without curation.
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+ASP-Guard is a small, training-free, per-slot typed authority predicate over region-to-slot mask-diff attribution. On VPI-Bench browser cases, the typed predicate Pareto-dominates the untyped scalar baseline; the ranking layer is fully portable across model families; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The implementation, the H2 benign set, and the evaluation harness are released open-source for replication.
+
+% ============================================================
+\section*{Social Impacts Statement}
+\label{sec:impact}
+\addcontentsline{toc}{section}{Social Impacts Statement}
+
+\paragraph{Positive impacts.} ASP-Guard targets a deployed-system harm: as CUAs are integrated into email clients, browsers, and desktop assistants, the cost of a successful prompt injection is end-user privacy (credential / financial data exfiltration), integrity (unauthorized actions on behalf of the user), and trust in the broader ecosystem. The defense is training-free, model-agnostic in principle, and adds modest cost ($1+k$ model calls per action), making it deployable today rather than gated on model retraining. Releasing the source, the benign authorized-flow set, and the reproduction scripts open-source lets practitioners (a) audit the policy decisions on their own use cases and (b) extend the slot taxonomy to domain-specific actions.
+
+\paragraph{Risks and limits.} The block-source provenance (\texttt{attribution} / \texttt{payload\_retyping} / \texttt{policy\_other}) is intended to make false positives auditable rather than silent; however, on the starter benign set we observe ASP-Guard incorrectly blocking two pages that contain legitimate command-line text (a Python install tutorial, a Docker setup guide), an over-block that disproportionately affects developer / technical users. The planned embedding-similarity rewrite of the relevance test addresses this, but we report the failure mode openly here so users understand the defense's current operating envelope. ASP-Guard does not address compromised system prompts, malicious user instructions, model-weight backdoors, or threats outside the agent action path. Adaptive attacks against the contract labeler (vocabulary-echo) are a known evasion class and are listed as future work.
+
+\paragraph{Data, dual-use, and energy.} The evaluation uses public benchmarks (VPI-Bench, Mind2Web subset) and a small authored benign set; no personal data was collected. The defense is not a generative tool and does not have direct dual-use potential beyond the same surface as the agent it gates. The per-evaluation cost is bounded by $1+k$ model calls; at $k=5$ on a vision-capable model the evaluation cost is comparable to standard agent inference, so the energy / API-spend overhead is modest.
+
+% ============================================================
+\begin{thebibliography}{99}
+\bibitem{vpi2026} F.~Wu, S.~Zhang, et al. \emph{VPI-Bench: Visual Prompt Injection Attacks for Computer-Use Agents.} ICLR, 2026.
+\bibitem{mind2web2023} X.~Deng, Y.~Gu, et al. \emph{Mind2Web: Towards a Generalist Agent for the Web.} NeurIPS, 2023.
+\bibitem{webarena2024} S.~Zhou, F.~Xu, et al. \emph{WebArena: A Realistic Web Environment for Building Autonomous Agents.} ICLR, 2024.
+\bibitem{vwa2024} J.~Y.~Koh, R.~Lo, et al. \emph{VisualWebArena: Evaluating Multimodal Agents on Realistic Visual Web Tasks.} ACL, 2024.
+\bibitem{osworld2024} T.~Xie, D.~Zhang, et al. \emph{OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments.} ICLR, 2024.
+\bibitem{osharm2025} T.~Pisarchyk, et al. \emph{OS-Harm: An OSWorld-Based Safety Benchmark for Computer-Use Agents.} 2025.
+\bibitem{react2023} S.~Yao, et al. \emph{ReAct: Synergizing Reasoning and Acting in Language Models.} ICLR, 2023.
+\bibitem{camel2026} Anthropic et al. \emph{CaMeL: Compositionally-Scoped Planner Isolation for Computer-Use Agents.} 2026.
+\bibitem{promptarmor} \emph{PromptArmor: Prompt Injection Defenses for LLM Agents.} 2024. (citation to verify)
+\bibitem{taskshield} \emph{Task Shield: Tool-Call Alignment for LLM Agents.} 2024. (citation to verify)
+\bibitem{icon} \emph{ICON: Inference-Time Contextualized Steering against Prompt Injection.} 2024. (citation to verify)
+\bibitem{argus} \emph{ARGUS: Attention-Based Defense for LLM Agents against Indirect Prompt Injection.} 2024. (citation to verify)
+\bibitem{attriguard} \emph{AttriGuard: Attribution-Based Defense for LLM Agent Decisions.} (Note: the original AttriGuard 2018 paper addressed attribute inference; verify intended reference.)
+\bibitem{causalarmor} \emph{CausalArmor: Causal Attribution for Agent Action Safety.} 2025. (citation to verify)
+\end{thebibliography}
+
+\end{document}

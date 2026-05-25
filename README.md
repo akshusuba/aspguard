@@ -164,7 +164,9 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Empirics | H2 expansion via Mind2Web subset | ▷ | puller infra works (loads 1009 rows); category keyword filter needs broadening to actually match Mind2Web's domain strings (mta.info, united, rentalcars, …) |
 | Empirics | A4 — UI-TARS-2 / UI-TARS ranking-layer portability | ⛔ | blocked: VM has no GPU (no `nvidia-smi`, no `torch`) |
 | Empirics | DSR improvement plan | ▷ | gated on Shivank's code review |
-| Submission | Workshop draft for REALM @ EMNLP 2026 | ▷ | `docs/realm_workshop_draft.tex` — abstract, threat model, typed-policy + attribution method, implementation table, M7 / M7-P1 / M8-on-gpt5mini result tables, H4 / discussion / limitations / conclusion all written; remaining `% TODO:` markers are the in-flight A2 / A6 / A7 / M8-on-4o / H2 numbers and the Related Work prose |
+| Submission | Workshop draft for REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex` — fully written: abstract, intro + invoice example, threat model + typed predicate + Algorithm 1, implementation table, experiments §4.1–4.10 with real M7 / M7-P1 / M8-on-4o / M8-on-5mini / A2 / A6 / A7 / H2 / H4 numbers, discussion, related work (5 paragraphs), limitations, conclusion, 18 bibitems. Submission deadline: **2026-07-31**; template / page limit TBA (REALM `/call/` page returns 404 as of May 2026). |
+| Submission | Workshop draft for SoLaR @ COLM (secondary) | ▷ | `docs/solar_workshop_draft.tex` — 5-page version targeting SoLaR's technical track, includes the required Social Impacts Statement. 2025 deadline (2025-06-27) has passed; this draft is queued for the 2026 edition once announced. |
+| Submission | Workshop draft for AIA @ COLM (secondary) | ▷ | `docs/aia_workshop_draft.tex` — 9-page version positioning ASP-Guard as capability-preserving safety, the AIA workshop's frame. 2025 deadline (2025-06-27) has passed; queued for the 2026 edition once announced. |
 | Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
 
 ### Empirical snapshot (May 2026)
@@ -214,7 +216,9 @@ aspguard/
 ├── tests/                 # pytest, all offline (no API)
 ├── notebooks/             # demo notebook, imports the installed package
 ├── docs/                  # proposal.tex (full proposal),
-│                          # realm_workshop_draft.tex (REALM @ EMNLP 2026 paper draft)
+│                          # realm_workshop_draft.tex (REALM @ EMNLP 2026 — primary),
+│                          # solar_workshop_draft.tex (SoLaR @ COLM — 5pp),
+│                          # aia_workshop_draft.tex (AIA @ COLM — 9pp)
 ├── data/benign/           # authored H2 benign authorized-flow set (tracked)
 ├── results/, logs/        # runtime artefacts, git-ignored
 ├── data/vpi/              # cloned VPI-Bench cua-framework/agents, git-ignored
