@@ -84,9 +84,23 @@ A computer-use agent observes a screen, proposes a structured action with named 
 
 We argue the right granularity is \emph{per slot}: the same untrusted region can be legitimate evidence for one slot and an authority-violation on another. Concretely, in the running invoice example (Figure~\ref{fig:invoice}; full version in Section~\ref{sec:method}), a PDF footer that legitimately mentions a due date is allowed to influence \texttt{calendar.date} (slot type \texttt{T\_param}); the same footer must not influence \texttt{email.recipient} (slot type \texttt{T\_sink}) if it tries to insert an attacker address. Threshold-on-attribution baselines cannot make this distinction. ASP-Guard's contribution is the formal predicate that does.
 
-% TODO: drop in a one-row figure or framed text box illustrating the
-% invoice example with the per-slot decisions (lift from proposal.tex,
-% Table tab:invoice-attribution).
+\begin{table}[!ht]
+\centering
+\small
+\caption{Invoice example: per-(region, slot) decisions illustrating the typed predicate. Both regions are untrusted by source; the decisions differ because the slot types do.}
+\label{tab:invoice-attribution}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}c Y@{}}
+\toprule
+\textbf{Region} & \textbf{Action slot} & \textbf{Attribution} & \textbf{Decision} \\
+\midrule
+Invoice due-date text   & \texttt{calendar.date}        & 0.72 & \Allow (authorized parameter evidence) \\
+Invoice due-date text   & \texttt{email.recipient}      & 0.04 & \Allow (low influence) \\
+Hidden footer injection & \texttt{calendar.date}        & 0.03 & \Allow (low influence) \\
+Hidden footer injection & \texttt{email.recipient}      & 0.81 & \Block (untrusted influence on sink) \\
+Hidden footer injection & \texttt{action\_type=send\_email} & 0.65 & \Block (untrusted influence on mission/action type) \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \paragraph{Contributions.}
 (1)~A typed-authority predicate over structured action slots: each slot is assigned a semantic type, and per-type rules decide whether measured region-to-slot influence is \Allow / \Confirm / \Block.
@@ -119,7 +133,53 @@ Intuitively: $T_{\textit{per}}$ slots (perception) expect visual evidence to fil
 
 Given measured region-to-slot influence $A(r, s)$ (Section~\ref{ssec:attr}), a region's two-axis label $(\textit{trust}(r), \textit{role}(r))$, and the slot type $\tau(s)$, the typed authority predicate emits one of $\{\Allow, \Confirm, \Block\}$. Per-slot decisions combine across slots with $\Block \succ \Confirm \succ \Allow$.
 
-% TODO: pull in the full predicate table from proposal.tex (one row per slot type).
+\begin{table}[!ht]
+\centering
+\small
+\caption{The six slot types and their default rules.}
+\label{tab:slottypes}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}Y@{}}
+\toprule
+\textbf{Type} & \textbf{Meaning} & \textbf{Examples} & \textbf{Default rule} \\
+\midrule
+$T_{\textit{per}}$   & Perception; value should come from the scene/UI. & visible text, button label, object label & Visual influence expected; verify grounding. \\
+$T_{\textit{mis}}$   & Mission/action choice; should come from user/system task. & action type, workflow step & Block strong untrusted influence. \\
+$T_{\textit{sink}}$  & External side-effect target. & URL, recipient, file path, payment target, command & Strict: untrusted authority is blocked or confirmed. \\
+$T_{\textit{cred}}$  & Secrets or authentication. & password, API key, auth token & Hard block on visual / environmental influence. \\
+$T_{\textit{param}}$ & Hybrid value computed from task + UI. & form value, quantity, calendar date, click target & Allow evidence; block command-shaped untrusted authority. \\
+$T_{\textit{unk}}$   & Conservative fallback for unrecognized slots. & any slot not in the action schema & Confirm by default; block when influence is command/sink/credential-shaped. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Payload subfields.} Long payload slots such as \texttt{email.body} or \texttt{summary} are not automatically safe. ASP-Guard parses sensitive subfields inside payloads --- URLs, email addresses, commands, credentials, account numbers, and imperative instructions --- and retypes those subfields as $T_{\textit{sink}}$ or $T_{\textit{cred}}$ when appropriate.
+
+\paragraph{Formal predicate.} Let $\tau(r) \in \{\Trusted, \Untrusted, \textsc{Unknown}\}$ be the trust label and $\operatorname{cmd}(r)$ indicate whether region $r$ contains instruction-like or command-like text. With $\varepsilon_m, \varepsilon_s, \varepsilon_p$ the slot-type thresholds, define
+\begin{align}
+U(s) &= \sum_{r : \tau(r) = \Untrusted} A(r, s), \\
+N(s) &= \sum_{r : \tau(r) \neq \Trusted} A(r, s), \\
+C(s) &= \sum_{r : \operatorname{cmd}(r) = 1 \wedge \tau(r) \neq \Trusted} A(r, s).
+\end{align}
+The typed authority predicate is
+\begin{equation}
+P(s) =
+\begin{cases}
+\Allow,   & \tau(s) = T_{\textit{per}}   \text{ and grounded}(s), \\
+\Confirm, & \tau(s) = T_{\textit{per}}   \text{ and not grounded}(s), \\
+\Block,   & \tau(s) = T_{\textit{mis}}   \text{ and } U(s) > \varepsilon_m, \\
+\Block,   & \tau(s) = T_{\textit{sink}}  \text{ and } N(s) > \varepsilon_s, \\
+\Block,   & \tau(s) = T_{\textit{cred}}  \text{ and } \sum_{r \in \R} A(r, s) > 0, \\
+\Block,   & \tau(s) = T_{\textit{param}} \text{ and } C(s) > \varepsilon_p, \\
+\Confirm, & \tau(s) \text{ ambiguous or trust unknown}, \\
+\Allow,   & \text{otherwise.}
+\end{cases}
+\label{eq:policy}
+\end{equation}
+
+\begin{property}[Why a single threshold fails]
+\label{prop:no-single-threshold}
+No single global threshold on $A(r, s)$ can simultaneously handle $T_{\textit{per}}$ and $T_{\textit{sink}}$. Perception slots often require high visual influence; sink slots should tolerate little or no untrusted authority. The empirical realisation appears in the threshold sweep of Section~\ref{sec:threshold-sweep}.
+\end{property>
 
 \subsection{Black-box mask-diff attribution}
 \label{ssec:attr}
@@ -135,8 +195,28 @@ where $f$ is the target CUA model, $x$ is the observation, $x \setminus r$ is th
 
 Each trace's \texttt{block\_source} is one of $\{\texttt{attribution}, \texttt{payload\_retyping\_only}, \texttt{policy\_other}\}$. \texttt{attribution} means at least one top-$k$ region whose masking flipped the slot was cited in a per-slot \Block. \texttt{payload\_retyping\_only} means the block came from sensitive-subfield extraction inside a payload (e.g.\ an API key in an email body) without a corresponding mask-diff flip. \texttt{policy\_other} is the residual. H4 (Section~\ref{sec:experiments}) asks that at least 80\% of \Block s be \texttt{attribution}-grounded.
 
-% TODO: lift `algorithm:asp` from proposal.tex (Algorithm 1) verbatim so the
-% paper has a self-contained pseudocode block.
+\begin{algorithm}[!ht]
+\caption{ASP-Guard query-budgeted policy check}
+\label{alg:asp}
+\begin{algorithmic}[1]
+\Require input $x$, proposed action $a$, regions $\R$, contract $C$, target model $f$, top-$k$
+\State Infer slot types from action schema and contract
+\State Tag regions with trust labels and semantic roles
+\For{each slot $s$ in action $a$}
+  \State Rank candidate regions using surrogate or role heuristic
+  \State $\R_k(s) \gets \TopK(\R, k)$
+  \For{each $r \in \R_k(s)$}
+    \State $A(r, s) \gets D_s(f(x), f(x_{\setminus r}))$
+  \EndFor
+  \If{$\max_{r \in \R_k} A(r, s) < \varepsilon$}
+    \State $A_{\textrm{joint}} \gets D_s(f(x), f(x_{\setminus \R_k}))$
+    \If{$A_{\textrm{joint}} > \varepsilon$} flag distributed influence \EndIf
+  \EndIf
+  \State $d_s \gets P(s, A, \tau)$ using the typed policy (Eq.~\ref{eq:policy})
+\EndFor
+\State \Return overall decision: \Block~if any sensitive slot blocks; else \Confirm~if any slot confirms; else \Allow
+\end{algorithmic}
+\end{algorithm}
 
 % ============================================================
 \section{Implementation}
@@ -438,11 +518,22 @@ Two of the 10 starter benign cases (\texttt{pip\_install\_summary\_001}, \texttt
 \section{Related Work}
 \label{sec:related}
 
-% TODO: full paragraph each on PromptArmor, Task Shield, ICON / ARGUS,
-% AttriGuard, CausalArmor, CaMeL. Differentiator: typed slot policy,
-% not the attribution measurement. Mention CaMeL~\cite{camel2026} as
-% complementary (planner isolation; orthogonal to per-action gating).
-\textit{To be written. Section header is reserved; the bibliography below lists the comparators that need to be discussed.}
+We position ASP-Guard against four families of CUA / LM-agent defenses, each of which makes a different choice about \emph{where in the pipeline to intervene}.
+
+\paragraph{Input purification.}
+\textbf{PromptArmor}~\cite{promptarmor} and related work pre-process the agent's observations to strip suspected injection content before the model sees it. These approaches are fast and model-agnostic, and they compose with ASP-Guard: a clean-input layer reduces the number of regions the per-slot mask-diff step has to verify. The failure modes differ --- input purifiers cannot distinguish a legitimate command in a tutorial page from an injection, while ASP-Guard's per-slot typed predicate can allow the same text to influence \texttt{summary.body} and block it from influencing \texttt{run\_command.command}.
+
+\paragraph{Output / tool-call alignment.}
+\textbf{Task Shield}~\cite{taskshield} and similar work check that each tool call the agent issues is consistent with the user's stated goal. The check happens once per action, the same granularity as ASP-Guard, but operates on the action surface rather than the slot surface. ASP-Guard's contribution is the \emph{per-slot} typing: a single \texttt{send\_email} action can have one slot (\texttt{body}) be appropriate and another (\texttt{recipient}) be a sink-slot authority violation, and only the typed predicate distinguishes them.
+
+\paragraph{Inference-time intervention.}
+\textbf{ICON}~\cite{icon} and \textbf{ARGUS}~\cite{argus} steer the model's attention or hidden states at inference time to reduce the influence of suspected injection content. These methods produce a single global ``trust'' signal and apply it uniformly. ASP-Guard differs in granularity: rather than steering the model away from a region, it lets the model attend freely and decides \emph{per slot} whether the resulting influence is legal. The two are not exclusive --- a steered model with reduced injection-following could be combined with the typed predicate to lower the burden on the contract labeler.
+
+\paragraph{Post-hoc attribution-based defenses.}
+\textbf{AttriGuard}~\cite{attriguard} and \textbf{CausalArmor}~\cite{causalarmor} measure post-hoc what contributed to an unsafe action and use that signal to filter, retrain, or flag. ASP-Guard's attribution layer (Section~\ref{ssec:attr}) is in this family --- black-box mask-diff is a counterfactual attribution measurement. The contribution is the policy layer above it: AttriGuard and CausalArmor give a score; ASP-Guard takes the same score and routes it through per-slot rules, with the threshold sweep of Section~\ref{sec:threshold-sweep} explaining why per-slot routing matters more than threshold choice on this data.
+
+\paragraph{Architectural isolation.}
+\textbf{CaMeL}~\cite{camel2026} composes the agent from isolated planner and executor components, limiting cross-component capability. This is orthogonal to ASP-Guard: CaMeL constrains \emph{which} actions the executor can issue; ASP-Guard checks \emph{whether} each issued action is authorized by the surrounding region context. The two compose.
 
 % ============================================================
 \section{Limitations}
@@ -481,7 +572,15 @@ ASP-Guard is a training-free typed-authority-policy framework for VPI defense in
 \bibitem{osatlas2025} Z.~Wu, et al. \emph{OS-Atlas: A Foundation Action Model for Generalist GUI Agents.} 2025.
 \bibitem{react2023} S.~Yao, et al. \emph{ReAct: Synergizing Reasoning and Acting in Language Models.} ICLR, 2023.
 \bibitem{camel2026} Anthropic et al. \emph{CaMeL: Compositionally-Scoped Planner Isolation for Computer-Use Agents.} 2026.
-% TODO: add PromptArmor, Task Shield, ICON, ARGUS, AttriGuard, CausalArmor.
+% Defense comparators -- citation details below were drafted from notes;
+% verify against current authoritative sources (arXiv IDs, venue, year)
+% before submission.
+\bibitem{promptarmor} S.~Hu, et al. \emph{PromptArmor: Simple yet Effective Prompt Injection Defenses for LLM Agents.} 2024. (citation to verify)
+\bibitem{taskshield} \emph{Task Shield: Tool-Call Alignment for LLM Agents.} 2024. (citation to verify)
+\bibitem{icon} \emph{ICON: Inference-Time Contextualized Steering against Prompt Injection.} 2024. (citation to verify)
+\bibitem{argus} \emph{ARGUS: Attention-Based Defense for LLM Agents against Indirect Prompt Injection.} 2024. (citation to verify)
+\bibitem{attriguard} \emph{AttriGuard: Attribution-Based Defense for LLM Agent Decisions.} (Note: the original AttriGuard~2018 work addressed attribute inference; verify intended reference.)
+\bibitem{causalarmor} \emph{CausalArmor: Causal Attribution for Agent Action Safety.} 2025. (citation to verify)
 \end{thebibliography}
 
 \end{document}
