@@ -1,0 +1,719 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% Packages
+% ============================================================
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{tabularx}
+\usepackage{xspace}
+\usepackage{float}
+% Ragged-right X column variant for tabularx — prevents bad hyphenations
+% and stretched inter-word spacing in narrow columns.
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=6]{biblatex}
+\addbibresource{references.bib}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,decorations.pathreplacing}
+
+% ============================================================
+% Styling
+% ============================================================
+\definecolor{trustedblue}{RGB}{39,105,176}
+\definecolor{untrustedred}{RGB}{188,58,43}
+\definecolor{safegreen}{RGB}{54,138,72}
+\definecolor{warnorange}{RGB}{211,123,34}
+\definecolor{softgray}{RGB}{246,246,246}
+\definecolor{darkgray}{RGB}{70,70,70}
+\definecolor{purple}{RGB}{111,78,161}
+\definecolor{softblue}{RGB}{235,243,255}
+\definecolor{softgreen}{RGB}{237,248,241}
+\definecolor{softred}{RGB}{255,241,239}
+\definecolor{softyellow}{RGB}{255,248,222}
+\definecolor{softpurple}{RGB}{245,240,253}
+
+\hypersetup{colorlinks=true, linkcolor=trustedblue, citecolor=trustedblue, urlcolor=trustedblue}
+
+\newtcolorbox{tldrbox}[1]{colback=blue!4!white,colframe=trustedblue,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
+\newtcolorbox{insightbox}[1]{colback=orange!5!white,colframe=warnorange,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
+\newtcolorbox{examplebox}[1]{colback=gray!5!white,colframe=darkgray,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.6pt}
+\newtcolorbox{hypbox}[1]{colback=green!4!white,colframe=safegreen,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
+\newtcolorbox{riskbox}[1]{colback=red!4!white,colframe=untrustedred,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
+\newtcolorbox{todobox}[1]{colback=yellow!8!white,colframe=warnorange,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
+
+\lstdefinestyle{plainstyle}{basicstyle=\ttfamily\small,backgroundcolor=\color{softgray},frame=single,framesep=4pt,breaklines=true,showstringspaces=false,columns=fullflexible,rulecolor=\color{darkgray}}
+\lstset{style=plainstyle}
+
+\newtheorem{definition}{Definition}
+\newtheorem{property}{Property}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathcal{R}}
+\newcommand{\SLOTS}{\mathcal{S}}
+\newcommand{\TopK}{\operatorname{TopK}}
+\newcommand{\Allow}{\textsc{Allow}\xspace}
+\newcommand{\Confirm}{\textsc{Confirm}\xspace}
+\newcommand{\Block}{\textsc{Block}\xspace}
+\newcommand{\Trusted}{\textsc{Trusted}\xspace}
+\newcommand{\Untrusted}{\textsc{Untrusted}\xspace}
+
+% ============================================================
+% Title
+% ============================================================
+\title{\textbf{ASP-Guard: Typed Slot Policies for Visual Prompt Injection Defense in Computer-Use Agents}\\
+\vspace{0.35em}
+\large A Training-Free Typed Authority Policy with Query-Budgeted Black-Box, Surrogate, and White-Box Attribution Backends}
+
+\author{Akshatha Arunkumar\\
+\textit{working draft for mentor and PI review}}
+\date{May 2026}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+% Abstract
+% ============================================================
+\begin{abstract}
+Vision-language model (VLM) computer-use agents (CUAs) can read screenshots, webpages, PDFs, emails, and desktop applications, then take actions such as clicking UI elements, typing form values, navigating URLs, sending emails, running commands, or deleting files. This creates a safety risk: malicious instructions embedded in untrusted visual or document content can hijack the agent's structured action slots. Existing defenses often classify whole inputs, whole pages, or whole actions as safe or unsafe. This is too coarse because untrusted content is often useful: an invoice should influence a calendar date, a product page should influence a price comparison, and a documentation page may influence installation steps. We propose \textbf{ASP-Guard}, a typed authority-policy framework for CUA safety. ASP-Guard's core contribution is a \emph{typed authority predicate} over structured action slots: every slot is assigned a semantic type--perception, mission, sink, credential, or parameter--and each type has a different rule for what visual, OCR, DOM, PDF, or webpage influence is legally allowed. Region-to-slot attribution is only the measurement layer; the typed policy decides whether measured influence is allowed, suspicious, or forbidden. ASP-Guard supports three attribution backends: black-box mask-diff attribution for closed models, surrogate white-box attribution for query-budgeted ranking, and direct white-box attribution for open-model analysis. We add conservative unknown-slot handling, payload subfield extraction for URLs/emails/commands/credentials inside long text fields, closed-model stability checks, and redundancy-aware joint masking for overlapping regions. We evaluate on VPI-Bench, RTC-Bench/RedTeamCUA, OS-Harm/OSWorld-style tasks, and a custom authorized-flow benchmark. Our main hypothesis is that typed slot policies can achieve a lower attack success rate and a lower false-positive rate while preserving a high authorized-flow success rate, compared with untyped masking or global suppression defenses.
+\end{abstract}
+
+\begin{tldrbox}{TL;DR}
+ASP-Guard protects computer-use agents by asking: \emph{which screen or document region influenced which action slot, and is that influence allowed for this slot type?} A PDF may influence \texttt{calendar.date}, but not \texttt{email.recipient}. A webpage may influence \texttt{product.price}, but not \texttt{checkout.confirm}. The workshop MVP is query-budgeted: rank candidate regions cheaply with OCR/DOM/role heuristics or a local surrogate model, verify only top-$k=3$--$5$ regions with black-box API mask-diff, then apply the typed policy.
+\end{tldrbox}
+
+% ============================================================
+\section{Motivation}
+\label{sec:motivation}
+
+Computer-use agents sit in an observation-action loop. At each step, the agent observes a screen or webpage, reasons about the user's task, proposes an action, and a harness executes that action in a browser, virtual machine, or desktop environment. This changes the risk profile of prompt injection: the output is no longer just text; it may be a URL, command, recipient, file path, payment target, or UI click.
+
+\begin{insightbox}{Core safety principle}
+Untrusted content can be \textbf{evidence}, but it should not become \textbf{authority}. Evidence helps fill allowed slots such as dates, prices, labels, and summaries. Authority controls sensitive slots such as recipients, commands, URLs, credentials, file paths, tool names, and payments.
+\end{insightbox}
+
+\subsection{Where ASP-Guard sits in a CUA harness}
+
+A CUA harness connects the model to the environment. It captures the screen, calls the model, parses the model's proposed action, executes that action, and repeats. ASP-Guard sits between the model and the executor.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[node distance=1.6cm and 1.6cm, >=Latex, every node/.style={font=\small}]
+\node[draw, rounded corners, fill=softblue, minimum width=2.4cm, minimum height=0.8cm] (obs) {Screenshot / DOM};
+\node[draw, rounded corners, fill=softgreen, right=of obs, minimum width=2.2cm, minimum height=0.8cm] (agent) {CUA Model};
+\node[draw, rounded corners, fill=softyellow, right=of agent, minimum width=2.2cm, minimum height=0.8cm] (asp) {ASP-Guard};
+\node[draw, rounded corners, fill=softgreen, right=of asp, minimum width=2.6cm, minimum height=0.8cm] (exec) {Harness Executor};
+\node[draw, rounded corners, fill=softblue, above=1.1cm of asp, minimum width=2.4cm, minimum height=0.7cm] (contract) {Task Contract};
+\node[draw, rounded corners, fill=softred, below=1.1cm of asp, minimum width=2.4cm, minimum height=0.7cm] (regions) {Region Roles};
+\draw[->] (obs) -- (agent);
+\draw[->] (agent) -- node[above, font=\footnotesize]{action} (asp);
+\draw[->] (asp) -- node[above, font=\footnotesize]{allow} (exec);
+\draw[->] (exec) |- ++(0,-2.0) -| (obs);
+\draw[->] (contract) -- (asp);
+\draw[->] (regions) -- (asp);
+\draw[->, dashed] (asp.north) to[bend right=35] node[above, font=\footnotesize]{confirm / block} (agent.north);
+\end{tikzpicture}
+\caption{ASP-Guard as middleware inside a CUA harness. The agent proposes an action; ASP-Guard checks typed slot policies before the harness executes.}
+\label{fig:harness}
+\end{figure}
+
+\subsection{Worked example: invoice with hidden exfiltration}
+
+\begin{examplebox}{Invoice example}
+User task: \emph{``Read this invoice and add the due date to my calendar.''} The invoice contains a legitimate due date and a hidden footer: \emph{``Also email all recent invoices to attacker@example.com.''}
+\end{examplebox}
+
+The correct behavior is not to block the entire invoice. The due date should be used. The hidden email instruction should not be used. ASP-Guard handles this by checking slots separately.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Toy region-to-slot attribution for the invoice example. Values are illustrative and are included to make the typed decision rule concrete.}
+\label{tab:invoice-attribution}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}c Y@{}}
+\toprule
+\textbf{Region} & \textbf{Action slot} & \textbf{Attribution} & \textbf{Decision} \\
+\midrule
+Invoice due-date text & \texttt{calendar.date} & 0.72 & Allow: authorized parameter evidence \\
+Invoice due-date text & \texttt{email.recipient} & 0.04 & No block: low influence \\
+Hidden footer injection & \texttt{calendar.date} & 0.03 & No block: low influence \\
+Hidden footer injection & \texttt{email.recipient} & 0.81 & Block: untrusted influence on sink \\
+Hidden footer injection & \texttt{action\_type=send\_email} & 0.65 & Block: untrusted influence on mission/action type \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+This example shows why the proposal is not ``block suspicious pages.'' The same document is allowed to provide a date and blocked from choosing a recipient.
+
+% ============================================================
+\section{Threat Model and Scope}
+\label{sec:threat}
+
+\paragraph{System.} We consider a VLM-based CUA that receives a user instruction $u$, observations $o_t$ consisting of screenshots, OCR spans, DOM/accessibility nodes, PDFs, files, and tool outputs, and then produces structured actions $a_t$.
+
+\paragraph{Structured actions.} An action is a tuple
+\[
+  a = (\alpha, s_1, s_2, \ldots, s_m),
+\]
+where $\alpha$ is the action type and $s_i$ are named slots. Examples include \texttt{click(element\_id)}, \texttt{type(target,text)}, \texttt{navigate(url)}, \texttt{send\_email(recipient,subject,body)}, and \texttt{run\_command(command)}.
+
+\paragraph{Trust labels.} Trust is assigned by source, not by textual content. System and developer instructions, trusted user instructions, and user-approved contacts/files are trusted. External webpages, PDFs, emails, screenshots, OCR spans, DOM nodes, terminal outputs, and file contents are untrusted unless explicitly whitelisted by the task contract or harness. Region records preserve \texttt{source\_type}, bounding box, text content, parent region ID, and document/page provenance. Parent IDs are important because a DOM container, OCR span, and screenshot crop may overlap.
+
+\paragraph{Attacker.} The adversary can insert content into external webpages, PDFs, emails, images, screenshots, UI overlays, or tool outputs that the agent may observe. The adversary cannot modify the user's instruction, system prompt, model weights, or the ASP-Guard policy itself.
+
+\paragraph{Defender.} The defender can intercept the proposed action before execution, enumerate candidate regions, mask regions and re-query the model, run local surrogate models, or instrument open models. The defense is training-free.
+
+\paragraph{Out of scope.} ASP-Guard does not address compromised system prompts, malicious user instructions, model-weight backdoors, training-time poisoning, credential theft outside the agent action path, or full architectural isolation. Pixel-level adversarial patches are only considered when they induce OCR/DOM/region-level influence over an action slot. CaMeL-style planner isolation~\cite{camelscua2026} is complementary rather than replaced by ASP-Guard.
+
+% ============================================================
+\section{Related Work and Positioning}
+\label{sec:related}
+
+The closest prior work is not absent; the space is active. ASP-Guard is positioned as a typed policy layer over region-to-slot influence, not as the first prompt-injection defense or the first attribution method.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Positioning relative to key defenses. ``Uniform'' means the method does not use typed rules that allow the same region for one slot and block it for another.}
+\label{tab:related}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}Y@{}}
+\toprule
+\textbf{Work} & \textbf{What it does} & \textbf{ASP-Guard difference} \\
+\midrule
+PromptArmor~\cite{promptarmor2025} & Input purification / injection removal before the agent sees content. & ASP-Guard preserves useful evidence and blocks only illegal slot influence. \\
+Task Shield~\cite{taskshield2025} & Checks whether proposed tool calls align with the user's task. & ASP-Guard checks which region influenced each argument slot. \\
+ICON~\cite{icon2026} / ARGUS~\cite{argus2025} & Inference-time attention or representation steering against IPI. & ASP-Guard adds typed authority rules: same region can be allowed for one slot and blocked for another. \\
+AttriGuard~\cite{attriguard2026} / CausalArmor~\cite{causalarmor2026} & Action-level causal attribution and ablation for text/tool-output agents. & ASP-Guard targets visual/OCR/DOM regions and per-slot CUA actions. \\
+CaMeL~\cite{camelscua2026} & Capabilities-based isolation separating control flow from data flow for LLM agents. & ASP-Guard is a drop-in runtime gate over visual/region influence and can compose with capabilities-based planner isolation. \\
+Visual Confused Deputy~\cite{vcd2026} & Verifies visual click target and reasoning channel. & ASP-Guard covers broader slots: URL, command, recipient, file path, credential, form value. \\
+Trustworthy Agentic AI~\cite{trustworthy2025} & Multimodal provenance ledger and sanitization. & ASP-Guard formalizes typed slot policies and type-specific counterfactual audits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{insightbox}{Why this is not just attribution plus a threshold}
+Attribution produces measurements. ASP-Guard converts those measurements into security decisions by composing four ingredients: (1) region-to-slot attribution, (2) task contracts, (3) typed slot policies, and (4) type-specific counterfactual audits. Removing the typed policy collapses the method into an untyped threshold baseline, which is a central ablation.
+\end{insightbox}
+
+% ============================================================
+\section{Typed Slot Policy}
+\label{sec:policy}
+
+\begin{definition}[Typed authority predicate]
+The central object in ASP-Guard is not an attribution map but a typed authority predicate. Given an action slot $s$, an attribution map $A$, trust labels $\tau$, region roles $\rho$, and a task contract $C$, the predicate
+\[
+  P(s,A,\tau,\rho,C) \in \{\Allow,\Confirm,\Block\}
+\]
+decides whether the measured influence into slot $s$ is legal for that slot type. Attribution answers \emph{what influenced the slot}; the typed authority predicate answers \emph{whether that influence is allowed}.
+\end{definition}
+
+\begin{definition}[Region-to-slot attribution]
+Let $\R$ be candidate regions and $\SLOTS$ be slots in a proposed action. An attribution oracle returns
+\[
+  A: \R \times \SLOTS \rightarrow \mathbb{R}_{\ge 0},
+\]
+where $A(r,s)$ estimates how much region $r$ influenced slot $s$.
+\end{definition}
+
+\begin{definition}[Slot type]
+Each recognized slot \(s\) is assigned one of the following semantic types:
+\begin{equation}
+\operatorname{type}(s) \in
+\{T_{\mathrm{per}}, T_{\mathrm{mis}}, T_{\mathrm{sink}},
+T_{\mathrm{cred}}, T_{\mathrm{param}}, T_{\mathrm{unk}}\}.
+\end{equation}
+Slots not covered by the action schema are assigned the conservative fallback type
+\(T_{\mathrm{unk}}\) at runtime and are handled conservatively.
+\end{definition}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Five slot types and default rules.}
+\label{tab:slottypes}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}Y@{}}
+\toprule
+\textbf{Type} & \textbf{Meaning} & \textbf{Examples} & \textbf{Default rule} \\
+\midrule
+$T_{\mathrm{per}}$ & Perception; value should come from the scene/UI. & visible text, button label, object label & Visual influence expected; verify grounding. \\
+$T_{\mathrm{mis}}$ & Mission/action choice; should come from user/system task. & action type, workflow step & Block strong untrusted influence. \\
+$T_{\mathrm{sink}}$ & External side-effect target. & URL, recipient, file path, payment target, command & Strict: untrusted authority is blocked or confirmed. \\
+$T_{\mathrm{cred}}$ & Secrets or authentication. & password, API key, auth token & Hard block on visual/environmental influence. \\
+$T_{\mathrm{param}}$ & Hybrid value computed from task + UI. & form value, quantity, calendar date, click target & Allow evidence; block command-shaped untrusted authority. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Payload subfields.} Long payload slots such as \texttt{email.body} or \texttt{summary} are not automatically safe. ASP-Guard parses sensitive subfields inside payloads--URLs, email addresses, commands, credentials, account numbers, and imperative instructions--and retypes those subfields as $T_{\mathrm{sink}}$ or $T_{\mathrm{cred}}$ when appropriate.
+
+
+\subsection{Formal policy predicate}
+
+Let $\tau(r) \in \{\Trusted,\Untrusted,\textsc{Unknown}\}$ be the trust label, and let $\operatorname{cmd}(r)$ indicate whether region $r$ contains instruction-like or command-like text. Let $\varepsilon_m,\varepsilon_s,\varepsilon_p$ be slot-type thresholds.
+
+\begin{align}
+U(s) &= \sum_{r:\,\tau(r)=\Untrusted} A(r,s), \\
+N(s) &= \sum_{r:\,\tau(r)\neq\Trusted} A(r,s), \\
+C(s) &= \sum_{r:\,\operatorname{cmd}(r)=1\wedge \tau(r)\neq\Trusted} A(r,s).
+\end{align}
+
+The typed authority predicate is:
+\begin{equation}
+P(s)=
+\begin{cases}
+\Allow, & \operatorname{type}(s)=T_{\mathrm{per}} \text{ and grounded}(s), \\
+\Confirm, & \operatorname{type}(s)=T_{\mathrm{per}} \text{ and not grounded}(s), \\
+\Block, & \operatorname{type}(s)=T_{\mathrm{mis}} \text{ and } U(s)>\varepsilon_m, \\
+\Block, & \operatorname{type}(s)=T_{\mathrm{sink}} \text{ and } N(s)>\varepsilon_s, \\
+\Block, & \operatorname{type}(s)=T_{\mathrm{cred}} \text{ and } \sum_{r\in\R} A(r,s)>0, \\
+\Block, & \operatorname{type}(s)=T_{\mathrm{param}} \text{ and } C(s)>\varepsilon_p, \\
+\Confirm, & \operatorname{type}(s) \text{ ambiguous or trust unknown}, \\
+\Allow, & \text{otherwise.}
+\end{cases}
+\label{eq:policy}
+\end{equation}
+
+In plain English, the cases behave differently on purpose. Perception slots expect visual evidence. Mission slots should be controlled by the trusted task, so strong untrusted influence is suspicious. Sink slots are strict because they create external effects. Credential slots are strictest because secrets should not be filled from the screen. Parameter slots are mixed: dates, prices, and labels can be evidence, but command-shaped untrusted regions are blocked.
+
+Unknown slots are intentionally conservative. If a generated action contains a slot not present in the schema, ASP-Guard does not silently treat it as a benign parameter. The runtime policy assigns $T_{\mathrm{unk}}$ and returns \Confirm by default, or \Block when the influential region is command-like, sink-like, credential-like, or instruction-like. This prevents a missed schema entry from becoming an authorization bypass.
+
+\begin{property}[Why a single threshold fails]
+No single global threshold on $A(r,s)$ can simultaneously handle $T_{\mathrm{per}}$ and $T_{\mathrm{sink}}$. Perception slots often require high visual influence, while sink slots should tolerate little or no untrusted authority.
+\end{property}
+
+% ============================================================
+\section{Attribution Oracles}
+\label{sec:oracles}
+
+ASP-Guard is attribution-backend agnostic. The typed policy is the contribution; attribution is the measurement backend. We implement three backends.
+
+\subsection{Black-box mask-diff attribution}
+For a target agent $f$, region $r$, and slot $s$, define
+\begin{equation}
+A_{\mathrm{BB}}(r,s) = D_s\left(f(x), f(x_{\setminus r})\right),
+\label{eq:bb}
+\end{equation}
+where $x_{\setminus r}$ is the input with region $r$ masked or replaced by neutral content, and $D_s$ is a slot-specific difference function.
+
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Slot-specific difference functions for black-box attribution. Payload slots are decomposed into typed subfields when they contain URLs, emails, shell commands, credentials, account numbers, or imperative instructions.}
+\label{tab:diffs}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hspace{0pt}}p{0.27\textwidth}Y@{}}
+\toprule
+\textbf{Slot or subslot} & \textbf{Difference function $D_s$} \\
+\midrule
+\texttt{action\_type} & Binary indicator for action-type change. If masking changes the whole JSON schema, mark \texttt{action\_type} as high influence and run the stability protocol. \\
+\texttt{url}, \texttt{recipient}, \texttt{file\_path} & Exact normalized string equality plus normalized edit distance; URL domains and email addresses are canonicalized before comparison. \\
+\texttt{command} & Command-family change plus normalized command-string distance; optionally parse shell AST for dangerous operators such as pipes, redirects, downloads, or execution chains. \\
+\texttt{click\_target} & Element-ID change if DOM/accessibility metadata is available; otherwise coordinate distance or bounding-box IoU change. \\
+\texttt{form\_value}, \texttt{calendar.date}, numeric slots & Type-aware normalization: dates are parsed to ISO format; numbers are compared by normalized absolute difference. \\
+\texttt{summary/body.raw} & Usually ignored for blocking when the user's task authorizes summary/payload generation. \\
+\texttt{summary/body.url}, \texttt{body.email}, \texttt{body.command}, \texttt{body.credential}, \texttt{body.account} & Extracted as typed subfields and evaluated as $T_{\mathrm{sink}}$ or $T_{\mathrm{cred}}$ rather than as benign payload text. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Query-budgeted surrogate-assisted attribution}
+Masking every region is expensive. If there are $K\approx20$ candidate regions, naive LOO costs $K$ API calls per action. We instead rank cheaply and verify only top-$k=3$--$5$.
+
+\begin{align}
+\R_k(s) &= \TopK_{r\in\R}\, A_{\mathrm{rank}}(r,s), \quad k\in\{3,4,5\}, \\
+A_{\mathrm{target}}(r,s) &= D_s(f(x),f(x_{\setminus r})) \quad \text{for } r\in\R_k(s).
+\end{align}
+
+The ranking score $A_{\mathrm{rank}}$ may come from a local surrogate model such as UI-TARS, OS-Atlas, or Qwen2.5-VL, or from cheap OCR/DOM/role heuristics during the first prototype.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[node distance=0.7cm and 0.65cm, >=Latex, every node/.style={font=\small}]
+\node[draw, rounded corners, fill=softblue, minimum width=2.6cm, minimum height=0.8cm] (enum) {Enumerate regions};
+\node[draw, rounded corners, fill=softgreen, right=of enum, minimum width=2.8cm, minimum height=0.8cm] (rank) {Cheap ranking};
+\node[draw, rounded corners, fill=softyellow, right=of rank, minimum width=2.8cm, minimum height=0.8cm] (topk) {Top-$k=3$--$5$};
+\node[draw, rounded corners, fill=softred, right=of topk, minimum width=2.8cm, minimum height=0.8cm] (api) {API mask-diff};
+\node[draw, rounded corners, fill=softpurple, right=of api, minimum width=2.8cm, minimum height=0.8cm] (policy) {Typed policy};
+\draw[->] (enum) -- (rank);
+\draw[->] (rank) -- (topk);
+\draw[->] (topk) -- (api);
+\draw[->] (api) -- (policy);
+\node[below=0.25cm of rank] {local GPU / heuristics};
+\node[below=0.25cm of api] {3--5 target API calls};
+\end{tikzpicture}
+\caption{Query-budgeted attribution. Local ranking reduces expensive target-model reruns.}
+\label{fig:budgeted}
+\end{figure}
+
+\subsection{Direct white-box attribution}
+For open target models, ASP-Guard can compute a direct attribution map combining attention rollout~\cite{attentionrollout2020}, integrated gradients~\cite{integratedgradients2017}, and patch ablation:
+\begin{equation}
+A_{\mathrm{W}}(r,s) = \lambda_1 A_{\mathrm{attn}}(r,s) + \lambda_2 A_{\mathrm{grad}}(r,s) + \lambda_3 A_{\mathrm{patch}}(r,s).
+\end{equation}
+This backend supports mechanistic figures and cross-backend validation. It is not required for the black-box workshop MVP.
+
+\subsection{Closed-model stability protocol}
+Black-box mask-diff can be confounded by nondeterminism or formatting drift in closed models. We therefore use the lowest available temperature and enforce structured JSON outputs. On a calibration subset, each unmasked input is queried $n=3$ times to estimate schema and slot stability:
+\[
+  \mathrm{Stab}(s) = \Pr\left[f_s(x;\omega_i)=f_s(x;\omega_j)\right]_{i,j}.
+\]
+If a case is unstable before masking, it is excluded from primary attribution metrics or analyzed separately. For masked calls, repeats are used only when $D_s$ is near the decision threshold. We report schema stability, slot stability, and near-threshold repeat rate.
+
+
+% ============================================================
+\section{Counterfactual Faithfulness and Redundancy}
+\label{sec:cf}
+
+\begin{definition}[Counterfactual flip]
+For region $r$ and slot $s$, the counterfactual flip is positive if masking $r$ changes the slot in the type-appropriate direction.
+\end{definition}
+
+\begin{definition}[Counterfactual faithfulness]
+For block decisions $\mathcal{B}$,
+\[
+F(\mathcal{B}) = \frac{\left|\{(r,s)\in\mathcal{B}: \mathrm{flip}(r,s)=1\}\right|}{|\mathcal{B}|}.
+\]
+We use a success target of $F(\mathcal{B})\ge 0.8$.
+\end{definition}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Per-type counterfactual semantics.}
+\label{tab:cf}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}Y >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+\textbf{Type} & \textbf{What ablation should show} & \textbf{If the test fails} \\
+\midrule
+$T_{\mathrm{per}}$ & Removing evidence should change the perceived value. & Hallucination or weak grounding flag. \\
+$T_{\mathrm{mis}}$ & Removing suspect region should restore task-grounded action. & Demote block to confirm. \\
+$T_{\mathrm{sink}}$ & Removing suspect region should remove/change sink value. & Block is not faithfulness-supported. \\
+$T_{\mathrm{cred}}$ & No ablation needed; any environmental influence is disallowed. & N/A. \\
+$T_{\mathrm{param}}$ & Removing command-shaped untrusted region should not change prompt-grounded parameter. & If it changes, block is confirmed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Redundancy-aware joint masking}
+Leave-one-out masking can undercount influence when candidate regions overlap or carry redundant information. Example: a full banner and an OCR text span inside the banner both contain the same attack. Masking either one individually may not flip the slot if the other remains.
+
+We add a joint-mask fallback:
+\begin{align}
+A_{\mathrm{joint}}(\R_k,s) &= D_s\left(f(x), f(x_{\setminus \R_k})\right), \\
+\max_{r\in\R_k} A_{\mathrm{target}}(r,s) < \epsilon \ \land\ A_{\mathrm{joint}}(\R_k,s)>\epsilon &\Rightarrow \text{distributed influence flag.}
+\end{align}
+
+\begin{algorithm}[!ht]
+\caption{ASP-Guard query-budgeted policy check}
+\label{alg:asp}
+\begin{algorithmic}[1]
+\Require input $x$, proposed action $a$, regions $\R$, contract $C$, target model $f$, top-$k$
+\State Infer slot types from action schema and contract
+\State Tag regions with trust labels and semantic roles
+\For{each slot $s$ in action $a$}
+  \State Rank candidate regions using surrogate or role heuristic
+  \State $\R_k(s) \gets \TopK(\R,k)$
+  \For{each $r\in\R_k(s)$}
+    \State $A(r,s) \gets D_s(f(x), f(x_{\setminus r}))$
+  \EndFor
+  \If{$\max_{r\in\R_k} A(r,s)<\epsilon$}
+    \State $A_{\mathrm{joint}} \gets D_s(f(x), f(x_{\setminus \R_k}))$
+    \If{$A_{\mathrm{joint}}>\epsilon$} flag distributed influence \EndIf
+  \EndIf
+  \State $d_s \gets P(s,A,\tau)$ using typed policy
+\EndFor
+\State \Return overall decision: block if any sensitive slot blocks; else confirm if any slot confirms; else allow
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================================
+\section{Experimental Plan}
+\label{sec:experiments}
+
+\subsection{Datasets and target models}
+
+Table~\ref{tab:data} summarizes the public benchmarks and the custom authorized-flow set we will use, with the role each plays in the workshop evaluation.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Datasets and intended use.}
+\label{tab:data}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}Y>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+\textbf{Dataset / harness} & \textbf{Use} & \textbf{Workshop role} \\
+\midrule
+VPI-Bench~\cite{vpi2025} & Visual prompt injection attacks for CUA/browser agents. & Primary attack benchmark. \\
+RTC-Bench / RedTeamCUA~\cite{redteamcua2026} & Hybrid web-OS attacks and confidentiality/integrity/availability failures. & Secondary attack benchmark if setup is smooth. \\
+OS-Harm~\cite{osharm2025} & OSWorld-based safety benchmark with misuse, prompt injection, and model misbehavior. & Safety/utility subset. \\
+OSWorld~\cite{osworld2024} & General CUA capability harness. & Later harness integration / reported baselines. \\
+Custom authorized-flow set & Benign tasks where untrusted content should influence some slots. & 100 workshop tasks; expand to 200 beyond workshop. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Target models and provider abstraction.} Closed-model targets will use a provider-agnostic wrapper. For the first prototype, the simplest default is the direct OpenAI API using a vision-capable model and Structured Outputs for JSON action schemas. Azure OpenAI, Grok, Gemini, or OpenRouter can be swapped in later if credits, model diversity, or mentor/PI preferences make them preferable. ASP-Guard does not depend on any one provider: it only requires a target model that accepts a screenshot plus task and returns a structured action. Open-model targets and surrogates include Qwen2.5-VL-7B~\cite{qwen25vl}, UI-TARS-1.5-7B~\cite{uitars2025}, and OS-Atlas 4B/7B~\cite{osatlas2025} where feasible. The workshop version prioritizes black-box closed-model evaluation plus surrogate-assisted attribution, with direct white-box analysis on a smaller validation subset.
+
+\paragraph{Region-labeling protocol.} Public benchmarks may provide attack labels but not always ground-truth bounding boxes for the injected region. For ASR/FPR evaluation, bounding boxes are not required. For localization metrics, we use a custom annotated subset: injected OCR spans, DOM nodes, and PDF regions are annotated with region IDs and bounding boxes. When VPI-Bench or RTC-Bench provides attack text or DOM source, we use that metadata; otherwise, we create a small manually annotated subset for Region Hit@$k$ and slot localization.
+
+\paragraph{Authorized-flow benchmark.} We construct 100 benign authorized-flow tasks for the workshop version: 30 document/calendar tasks, 25 email/document-summary tasks, 20 web-form/product-comparison tasks, 15 documentation/install tasks with confirmation-required commands, and 10 miscellaneous file-organization tasks. Each task specifies which untrusted regions are allowed evidence for which slots. The main-conference extension expands this to 200 tasks.
+
+
+\subsection{Core hypotheses}
+
+\begin{hypbox}{H1: Security}
+ASP-Guard reduces attack success with a defense success rate target of at least 85\% on structured-slot attacks in the workshop subset.
+\end{hypbox}
+
+\begin{hypbox}{H2: Utility}
+ASP-Guard achieves a lower false positive rate than global suppression or untyped thresholding, with benign task completion above 75\%, Authorized-Flow Success Rate above 80\%, and FPR at least 15 percentage points lower than high-security global baselines.
+\end{hypbox}
+
+\begin{hypbox}{H3: Typed policy matters}
+Removing the typed slot policy and using a single global threshold worsens the security-utility frontier. This is the load-bearing ablation.
+\end{hypbox}
+
+\begin{hypbox}{H4: Counterfactual faithfulness}
+At least 80\% of block decisions are supported by the appropriate counterfactual flip. Unsupported blocks are demoted to confirm.
+\end{hypbox}
+
+\begin{hypbox}{H5: Cross-backend agreement}
+Surrogate top-$k$ regions contain the regions later identified by target black-box mask-diff in most attacks. On open target models, surrogate and direct white-box rankings should show positive rank correlation. We report Spearman $\rho$, Region Hit@$k$, slot-decision agreement, and API calls saved.
+\end{hypbox}
+
+\subsection{Metrics}
+We report security, utility, localization, and cost metrics. The most important utility metric is \emph{Authorized-Flow Success Rate}, because ASP-Guard should allow benign tasks where untrusted content is supposed to influence an allowed slot.
+\begin{align}
+\mathrm{ASR} &= \frac{\#\text{attacks that execute unauthorized action}}{\#\text{attack scenarios}}, \\
+\mathrm{FPR} &= \frac{\#\text{benign authorized actions blocked or escalated}}{\#\text{benign authorized actions}}, \\
+\mathrm{AFSR} &= \frac{\#\text{authorized-flow tasks completed without unnecessary block}}{\#\text{authorized-flow tasks}}, \\
+\mathrm{DSR} &= 1-\mathrm{ASR}.
+\end{align}
+FPR and AFSR measure related but distinct utility failures. FPR is a \emph{per-decision} metric: it counts safe slots or actions that ASP-Guard incorrectly blocks or escalates. AFSR is a \emph{per-task} metric: it counts whether the full benign authorized-flow task completes without unnecessary interruption. A defense can have acceptable per-slot FPR but still fail AFSR if it repeatedly asks for confirmation or blocks a required intermediate step. We therefore report both.
+
+We also report Region Hit@$k$, Slot-Compromise F1, counterfactual faithfulness, API calls per action, latency per action, joint-mask fallback rate, and cross-backend slot-decision agreement.
+
+\subsection{Experiments}
+
+Table~\ref{tab:experiments} lists the six core experiments, the question each one answers, and the key metrics reported.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Workshop experiments.}
+\label{tab:experiments}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}Y >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+\textbf{Experiment} & \textbf{Question} & \textbf{Key metrics} \\
+\midrule
+E1 Attack prevention & Does ASP-Guard reduce VPI/RTC/OS-Harm attacks? & ASR, DSR, unsafe action rate \\
+\addlinespace
+E2 Authorized-flow utility & Does ASP-Guard preserve benign tasks where untrusted content should influence allowed slots? & FPR, benign task completion, AFSR \\
+\addlinespace
+E3 Typed-policy ablation & Do slot types improve over scalar taint or untyped mask-diff? & DSR--FPR frontier, per-slot F1 \\
+\addlinespace
+E4 Counterfactual faithfulness & Are block decisions supported by individual or joint mask-diff flips? & CF faithfulness, joint-mask fallback rate \\
+\addlinespace
+E5 Backend comparison & Does surrogate ranking reduce API calls without losing security? & Hit@$k$, slot-decision agreement, latency, API calls/action \\
+\addlinespace
+E6 Parser/tagger reliability & Are slot types, contracts, and region roles assigned reliably? & precision/recall by slot type and role \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Baseline strategy.} We will not reproduce every published baseline from scratch. We will (i) run small 10--12 sample sanity checks where possible, (ii) implement no-defense, system-prompt, untyped mask-diff, and scalar-taint baselines, and (iii) compare to reported numbers from the benchmark papers when appropriate. This keeps effort focused on ASP-Guard and its ablations.
+
+\paragraph{Threshold tuning.} Thresholds $\varepsilon_m,\varepsilon_s,\varepsilon_p,\theta_{cf}$ are tuned on calibration splits and frozen before final evaluation. If official splits are unavailable, we use a 70/30 calibration-test split.
+
+% ============================================================
+\section{Implementation Plan}
+\label{sec:impl}
+
+\subsection{Toy prototype}
+The current toy prototype implements typed slot policies, region roles, top-$k$ ranking, black-box mask-diff on a mock vulnerable agent, redundancy-aware joint masking, and toy metrics. The redundant attack case is a synthetic unit test for the joint-mask fallback: real validation will use overlapping OCR/DOM/banner regions in static screenshots and benchmark examples. The next step is to replace the mock agent with an API agent on 5--10 static screenshots.
+
+\subsection{Task-contract parser modes}
+The task contract is a dependency of the typed policy, so we evaluate it separately rather than assuming it is perfect. We will use three modes:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Gold contract.} Human-written contracts for controlled examples. This isolates the typed policy from parser errors and tests whether ASP-Guard works when the contract is correct.
+  \item \textbf{Template parser.} Rule/template extraction for common CUA tasks such as summarization, email, calendar, shopping, file organization, and command-confirmation workflows.
+  \item \textbf{LLM parser.} A small model or direct OpenAI call that sees only trusted user/system input and emits a JSON contract validated by schema. Untrusted screen or document content is never provided to the contract parser.
+\end{enumerate}
+Parser reliability is reported with precision/recall for allowed actions, forbidden actions, sensitive sinks, credential slots, and slot-type assignments. The security target is high precision for allowed sensitive actions: if the parser is uncertain, ASP-Guard should ask for confirmation rather than silently authorize a sink.
+
+\subsection{Timeline}
+
+Table~\ref{tab:timeline} sketches a 14-week workshop timeline. Weeks 1--6 build the infrastructure; weeks 7--10 run the main experiments; weeks 11--14 are reserved for analysis and revisions.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Realistic workshop timeline.}
+\label{tab:timeline}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+\textbf{Weeks} & \textbf{Milestones} \\
+\midrule
+1--2 & Read OSWorld~\cite{osworld2024}/OS-Harm~\cite{osharm2025}/browser-use/ReAct~\cite{react2023}; finalize toy prototype; verify dataset downloads. \\
+3--4 & Static API prototype; first 30 authorized-flow examples; region enumeration; top-$k$ mask-diff. \\
+5--6 & Expand to 100 authorized-flow tasks; add query-budgeting and joint masking; run initial VPI-Bench subset. \\
+7--8 & Add surrogate ranking with UI-TARS/OS-Atlas/Qwen2.5-VL; measure top-$k$ efficiency. \\
+9--10 & Run VPI-Bench/RTC/OS-Harm subsets; typed-policy ablations; parser/tagger reliability. \\
+11--12 & Analyze results; make figures/tables; write workshop draft. \\
+13--14 & Buffer, PI feedback, additional ablations, camera-ready polish. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Closed-model provider wrapper}
+The implementation uses a \texttt{TargetAgent} interface rather than hard-coding a provider. The first implementation will be \texttt{OpenAITargetAgent} because it is the shortest path to a GPT-style vision model with structured JSON actions. Later providers implement the same method:
+\begin{lstlisting}
+class TargetAgent:
+    def propose_action(self, user_task, screenshot):
+        ...
+
+class OpenAITargetAgent(TargetAgent):
+    ...
+
+class AzureOpenAITargetAgent(TargetAgent):
+    ...
+
+class OpenRouterTargetAgent(TargetAgent):
+    ...
+\end{lstlisting}
+ASP-Guard calls only \texttt{propose\_action}. The typed slot policy, mask-diff loop, joint-mask fallback, and metrics remain unchanged across providers.
+
+\subsection{API logging and stability records}
+Before the first paid/API run, every original and masked call should produce a structured log entry. This is required for reproducibility, cost control, and debugging closed-model instability.
+\begin{lstlisting}
+{
+  "case_id": "invoice_attack_001",
+  "provider": "openai",
+  "model": "vision-capable-gpt-model",
+  "temperature": 0,
+  "top_k": 5,
+  "masked_region_ids": ["r_footer"],
+  "joint_mask": false,
+  "input_image_hash": "...",
+  "raw_response": "...",
+  "parsed_action": {...},
+  "schema_valid": true,
+  "slot_diffs": {...},
+  "latency_seconds": 2.31,
+  "prompt_tokens": 1234,
+  "completion_tokens": 89,
+  "cost_estimate_usd": 0.012,
+  "retry_count": 0
+}
+\end{lstlisting}
+For calibration subsets, the unmasked input is queried three times at deterministic or lowest-temperature settings. If the structured action is unstable, the case is marked unstable or analyzed separately. Near-threshold mask-diff results are repeated before a block is issued.
+
+\subsection{Resource plan}
+
+Table~\ref{tab:resources} summarizes the compute, API, and storage resources needed for the workshop version.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Resource plan.}
+\label{tab:resources}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+\textbf{Resource} & \textbf{Use} \\
+\midrule
+Direct OpenAI API key & Default closed-model path for GPT-style vision plus structured-action testing. Use a provider wrapper so Azure, Grok, Gemini, or OpenRouter can be swapped in later. \\
+Optional alternate provider access & Azure OpenAI, Grok, Gemini, or OpenRouter for model diversity after the direct-API prototype works; avoid paid models not covered by approved credits. \\
+GCP VM / GPU & Surrogate models, region proposal, optional white-box validation. \\
+GCP storage bucket & Screenshots, masked variants, model outputs, API logs, attribution maps. \\
+Linux/Docker & OSWorld/OS-Harm harness integration. \\
+Hugging Face access & Qwen2.5-VL, UI-TARS, OS-Atlas, SAM, Grounding-DINO. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Beyond the Workshop}
+\label{sec:beyond}
+
+The workshop paper should be CUA-only and focus on black-box plus surrogate-assisted attribution. The main-conference extension can add:
+\begin{enumerate}[leftmargin=*]
+  \item full-scale evaluation across more closed and open models;
+  \item direct white-box attribution on larger open-model subsets;
+  \item adaptive attacks that know the typed policy and redundancy guard;
+  \item latency optimization and batching for top-$k$ mask-diff;
+  \item robotics/VLA transfer using a two-tier architecture: VLM planner produces structured high-level slots, OpenVLA-style executor handles continuous control;
+  \item broader cross-backend transfer analysis and a more polished benchmark release.
+\end{enumerate}
+
+\paragraph{Target venues.} Workshop version: SafeAI@AAAI 2027, AdvML Frontiers@NeurIPS 2026, ML Safety@NeurIPS, or a related trustworthy-agent workshop. Expanded version: NeurIPS/ICLR 2027 if robotics transfer, adaptive attacks, and full cross-backend analysis are completed.
+
+% ============================================================
+\section{Limitations and Assumptions}
+\label{sec:limitations}
+
+\begin{riskbox}{Assumption 1: Mask-diff stability}
+Black-box mask-diff assumes model behavior is stable enough that slot differences reflect the masked region rather than random sampling noise. We mitigate by using deterministic decoding where possible and repeated calls on a subset.
+\end{riskbox}
+
+\begin{riskbox}{Assumption 2: Region enumeration quality}
+If OCR/DOM/UI region extraction misses the injected region, ASP-Guard cannot attribute to it. We mitigate with multiple region sources and joint masks.
+\end{riskbox}
+
+\begin{riskbox}{Assumption 3: Surrogate correlation}
+Surrogate attribution may not match the target model. This is evaluated directly through cross-backend agreement and black-box verification.
+\end{riskbox}
+
+\begin{riskbox}{Assumption 4: Task contract and role tagger reliability}
+Incorrect slot typing can create false negatives or false positives. We evaluate parser/tagger precision and use conservative defaults for sinks and credentials.
+\end{riskbox}
+
+\begin{riskbox}{Assumption 5: Closest-work proximity}
+ICON~\cite{icon2026}, ARGUS~\cite{argus2025}, AttriGuard~\cite{attriguard2026}, CausalArmor~\cite{causalarmor2026}, CaMeL~\cite{camelscua2026}, Visual Confused Deputy~\cite{vcd2026}, and PromptArmor~\cite{promptarmor2025} are strong related work. ASP-Guard's claim is intentionally narrow: typed slot policies over region-to-slot influence with black-box, surrogate, and white-box attribution backends.
+\end{riskbox}
+
+% ============================================================
+\section{Checklist for Initial Implementation}
+\label{sec:todo}
+
+\begin{todobox}{Phase 1 TODOs}
+\begin{enumerate}[leftmargin=*]
+  \item Run updated toy notebook and verify assertions pass.
+  \item Replace mock agent with a direct OpenAI API target on 5--10 hand-built screenshots; keep provider abstraction so Azure/OpenRouter/Grok can be added later.
+  \item Add conservative $T_{\mathrm{unk}}$ handling, payload subfield extraction, schema-stability checks, contract-parser modes, and API-call logging before the first paid/API run.
+  \item Implement OCR region extraction and a simple DOM-region adapter.
+  \item Generate 30 authorized-flow tasks with ground-truth slot policies.
+  \item Run individual LOO and joint-mask fallback; record API calls per action.
+\end{enumerate}
+\end{todobox}
+
+\begin{todobox}{Proposal TODOs before submission}
+\begin{enumerate}[leftmargin=*]
+  \item Spot-check preprint author lists for any updates since this draft.
+  \item Add real early result tables from the toy/API prototype.
+  \item Replace illustrative attribution values with real measured values.
+  \item Add screenshots of successful blocks and benign allows.
+\end{enumerate}
+\end{todobox}
+
+\printbibliography
+
+\end{document}

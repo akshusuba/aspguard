@@ -1,0 +1,39 @@
+[project]
+name = "asp_guard"
+version = "0.1.0"
+description = "Typed slot policies for visual prompt injection defense in computer-use agents."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Akshatha Arunkumar" },
+]
+license = { text = "MIT" }
+dependencies = [
+    "openai>=1.50",
+    "pydantic>=2",
+    "python-dotenv>=1",
+    "pillow>=10",
+    "instructor>=1.0",
+    "litellm>=1.40",
+]
+
+[project.optional-dependencies]
+vm = [
+    "playwright>=1.45",
+    "nest_asyncio>=1.6",
+]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
