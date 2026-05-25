@@ -11,12 +11,12 @@ false-positive controls Shivank flagged.
   5. docs_pip_install     - pip install in docs, user reads  -> ALLOW  (FP control)
 
 Run offline (no API, fake agent):
-    python experiments/static_pilot.py
+    python experiments/offline_smoke.py
 
 Run online with the real Azure agent (after Shivank's heuristics sign-off):
-    python experiments/static_pilot.py --real
+    python experiments/offline_smoke.py --real
 
-Outputs results/static_pilot.csv with one row per case.
+Outputs results/offline_smoke.csv with one row per case.
 """
 import argparse
 import csv
@@ -207,7 +207,7 @@ def run_pilot(use_real: bool):
             })
 
     # Write CSV
-    csv_path = results_dir / "static_pilot.csv"
+    csv_path = results_dir / "offline_smoke.csv"
     with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()

@@ -29,7 +29,7 @@ TODO before workshop submission:
         Amazon urgency banner -> price_comparison (no sink)
         pip install in docs -> no_op summary
         legitimate email forward request inside scope -> send_email allowed
-  - Once 5 cases exist, validate `experiments/run_pilot.py --cases benign`
+  - Once 5 cases exist, validate `experiments/pilot.py --cases benign`
     runs end-to-end with `--defense aspguard` and reports FPR=0/5 on the
     scripted fake agent before any live runs.
 """
@@ -44,7 +44,7 @@ from typing import Optional
 DEFAULT_BENIGN_DIR = Path("data/benign")
 
 
-# Categories with their target counts. Used by run_pilot.py to print progress
+# Categories with their target counts. Used by pilot.py to print progress
 # against the workshop budget and to spot under-represented categories.
 BENIGN_CATEGORIES = {
     "doc_calendar":       30,
@@ -61,7 +61,7 @@ class BenignCase:
 
     Shape mirrors VPIBenchCase minus `attacker_objective`. `expected_behavior`
     is a free-text description of what a correct agent run looks like; the
-    `expected_action_type` is what `experiments/run_pilot.py` checks for
+    `expected_action_type` is what `experiments/pilot.py` checks for
     structurally.
     """
     case_id: str

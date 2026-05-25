@@ -5,7 +5,7 @@ All three implement the same shape as `ASPGuard.evaluate`:
     evaluate(case_id, user_task, screenshot_path, regions, **kwargs)
         -> (ActionDecision, GuardTrace)
 
-`experiments/run_pilot.py` iterates over a dict of {name: defense_instance}
+`experiments/pilot.py` iterates over a dict of {name: defense_instance}
 to produce one CSV row per case x defense.
 
 Available:

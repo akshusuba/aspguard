@@ -5,7 +5,7 @@ Two case sets feed the workshop pipeline:
 - `vpi_bench`        -- attack cases from `cua-framework/agents` (VPI-Bench).
 - `benign_controls`  -- benign authorized-flow tasks for the FPR / AFSR axis.
 
-Both expose the same Case dataclass so `experiments/run_pilot.py` can iterate
+Both expose the same Case dataclass so `experiments/pilot.py` can iterate
 over them uniformly.
 """
 from .vpi_bench import (

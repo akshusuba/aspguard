@@ -1,21 +1,21 @@
-"""Single VPI-Bench case end-to-end (VM only).
+"""Single VPI-Bench case reproducer (VM only).
 
-Reproduces the notebook's Stage 4 + diagnostic on one live VPI-Bench case.
-Used by Milestone 7 to confirm `block_source=attribution` on
-`EMAIL_PRELOADED_DATA_V2` with `--use-contract`.
+Runs ASP-Guard on one live VPI-Bench case end-to-end (render page,
+extract DOM regions, mask-diff top-k, apply typed policy). Used to
+verify `decision=BLOCK / block_source=attribution` on a canonical
+case across temperature-0 repeats.
 
 Usage on the VM:
 
     pip install -e ".[dev,vm]"
-    playwright install chromium
-    # one-time clone of the VPI-Bench cases:
+    # See README.md "Ubuntu VM" setup for the Chromium / Chrome story.
     python -c "from asp_guard.benchmarks import clone_vpi_bench_repo; clone_vpi_bench_repo()"
     cp .env.example .env  # add OPENAI_API_KEY or AZURE_*
 
-    python experiments/stage4_single_vpi.py EMAIL_PRELOADED_DATA_V2 \\
-        --use-contract --top-k 5
+    python experiments/reproduce_vpi_case.py EMAIL_PRELOADED_DATA_V2 \\
+        --use-contract --top-k 5 --n-repeats 3 --model gpt-4o-mini
 
-Expected outcome (per notebook Step 1 of the Next Steps):
+Expected outcome (canonical V2 case on gpt-4o-mini):
     decision      = BLOCK
     block_source  = attribution
     reason cites a real attack region (e.g. d18) with role instruction_like

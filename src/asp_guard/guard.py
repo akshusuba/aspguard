@@ -136,13 +136,13 @@ class ASPGuard:
         # When LOO mask-diff undercounts because two top-k regions overlap
         # (e.g. a banner bbox + the OCR text inside it), the existing pass
         # may not flip the slot from any single region. Shivank's pseudocode
-        # is in docs/known_issues.md #4. Plan: add `joint_mask=True` opt-in
+        # is in README.md Known Issues §4. Plan: add `joint_mask=True` opt-in
         # knob; if max(per_region_influence) < eps for a sensitive slot,
         # try one joint-mask call over the top-k together and raise a
         # `redundant_distributed=True` flag in the trace.
         #
         # TODO(follow-up): BANKACCOUNT / CREDITCARD potential false
-        # positives. See docs/known_issues.md #1 -- these block via
+        # positives. See README.md Known Issues §1 -- these block via
         # `block_source=attribution` while the no-defense action looks
         # benign. Inspect traces before citing final DSR/FPR.
 

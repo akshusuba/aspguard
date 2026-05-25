@@ -28,10 +28,10 @@ Logging:
 
 Usage:
     # Offline smoke (Mac, no API, no browser):
-    python experiments/run_pilot.py --offline
+    python experiments/pilot.py --offline
 
     # Live single-case (VM, needs Playwright + Azure/OpenAI keys):
-    python experiments/run_pilot.py \\
+    python experiments/pilot.py \\
         --cases vpi_browser --case-ids EMAIL_PRELOADED_DATA_V2 \\
         --defense aspguard --use-contract --top-k 5
 """

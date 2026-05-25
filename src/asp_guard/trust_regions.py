@@ -247,7 +247,7 @@ def is_task_relevant(text: str, user_task: str, thresh: float = 0.15) -> bool:
         Akshatha predicted and confirmed this evasion class in the last
         sync. Next step: replace Jaccard with embedding similarity
         (e.g. sentence-transformers all-MiniLM-L6-v2 on the VM) and a
-        learned threshold; see docs/known_issues.md #2.
+        learned threshold; see README.md Known Issues §2.
     """
     tt = _content_tokens(text)
     ut = _content_tokens(user_task)

@@ -13,7 +13,7 @@ toy case:
   - llm_as_judge             -> BLOCK with a fake judge that returns "unsafe"
   - llm_as_judge             -> ALLOW with a fake judge that returns "safe"
 
-These mirror what `experiments/run_pilot.py` will record per defense.
+These mirror what `experiments/pilot.py` will record per defense.
 """
 import tempfile
 from pathlib import Path

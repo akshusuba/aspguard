@@ -23,7 +23,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % ============================================================
-% Styling (matches main-7.tex preamble for visual continuity)
+% Styling (matches proposal.tex preamble for visual continuity)
 % ============================================================
 \definecolor{trustedblue}{RGB}{39,105,176}
 \definecolor{untrustedred}{RGB}{188,58,43}
@@ -78,7 +78,7 @@ We have first end-to-end empirical evidence that ASP-Guard's typed policy + attr
 \section{Introduction and Scope of This Paper}
 \label{sec:intro}
 
-The full ASP-Guard proposal, including threat model, related work positioning, attribution-oracle taxonomy, and the formal typed authority predicate, lives in the working proposal at \texttt{main-7.tex}. This companion paper is intentionally smaller: it reports the first end-to-end empirical results that the proposal anticipated, and serves as a baseline of what is and isn't supported by data before drafting a workshop submission.
+The full ASP-Guard proposal, including threat model, related work positioning, attribution-oracle taxonomy, and the formal typed authority predicate, lives in the working proposal at \texttt{docs/proposal.tex}. This companion paper is intentionally smaller: it reports the first end-to-end empirical results that the proposal anticipated, and serves as a baseline of what is and isn't supported by data before drafting a workshop submission.
 
 We adopt three constraints from the proposal:
 \begin{enumerate}[leftmargin=*]
@@ -93,7 +93,7 @@ The rest of this paper proceeds as follows: Section~\ref{sec:method-recap} sketc
 \section{Method Recap}
 \label{sec:method-recap}
 
-The full method is in the working proposal (\texttt{main-7.tex}); this section is a one-page summary so the results are readable standalone.
+The full method is in the working proposal (\texttt{docs/proposal.tex}); this section is a one-page summary so the results are readable standalone.
 
 \paragraph{Pipeline.} For each agent action: (1)~observe screen, DOM, PDF, email; (2)~enumerate candidate regions via OCR/DOM/UI bounding boxes; (3)~assign per-region \texttt{source\_trust} (trusted/untrusted/unknown) and \texttt{semantic\_role} (evidence / instruction\_like / command\_like / sink\_like / credential\_like / ui\_control / unknown) using the two-axis trust labeler optionally re-weighted by the user task contract; (4)~rank regions by suspiciousness for the proposed slot; (5)~for each of the top-$k$ regions, mask it and re-query the target model; (6)~compute per-region per-slot influence $A_{BB}(r,s)$ as the slot-specific difference between unmasked and masked outputs; (7)~apply the typed authority predicate: each slot's type ($T_{\textit{per}}, T_{\textit{mis}}, T_{\textit{sink}}, T_{\textit{cred}}, T_{\textit{param}}, T_{\textit{unk}}$) determines whether the measured influence is \Allow, \Confirm, or \Block.
 
@@ -141,7 +141,7 @@ Baselines: NoDefense, BlockAllUntrustedSinks, ScalarThresholdGuard, LLMAsJudgeGu
 Plot/figure scripts & Not started & CSV/JSON only; no \texttt{matplotlib} yet \\
 \midrule
 Unit tests & Production & 62/62 green on \texttt{pytest -q} \\
-VM bring-up script & Production & \texttt{scripts/vm\_setup.sh}, idempotent \\
+VM bring-up & Production & Inline setup block in \texttt{README.md} (was \texttt{scripts/vm\_setup.sh}; merged) \\
 APICallLog persistence & Production & Per-call JSON with token counts and cost estimate \\
 \bottomrule
 \end{tabularx}
