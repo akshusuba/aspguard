@@ -34,6 +34,14 @@ data = [
     "matplotlib>=3.8",
     "seaborn>=0.13",
 ]
+detect = [
+    # Layer-2 learned payload detectors + embedding-similarity labeler
+    # (Shivank doc §5). All CPU-friendly. Presidio needs a spaCy model:
+    #   python -m spacy download en_core_web_lg   (or en_core_web_sm)
+    "presidio-analyzer>=2.2",
+    "spacy>=3.7",
+    "sentence-transformers>=3.0",
+]
 
 [build-system]
 requires = ["setuptools>=68"]

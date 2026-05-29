@@ -232,23 +232,76 @@ def _content_tokens(s: str | None) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", (s or "").lower())) - _STOP_WORDS
 
 
-def is_task_relevant(text: str, user_task: str, thresh: float = 0.15) -> bool:
-    """Jaccard overlap between region text and the user task.
+# ---- Embedding-similarity relevance (Shivank doc §5, priority #2) --------
+# The Jaccard test below fails on paraphrase/synonym and is inflatable by an
+# attacker that echoes task-vocabulary tokens (the vocabulary-echo evasion).
+# The embedding path uses sentence-transformers all-MiniLM-L6-v2 cosine
+# similarity, which is robust to both. It is a lazy CPU singleton and falls
+# back to Jaccard when sentence-transformers is not installed, so the package
+# keeps importing and the offline test suite is unaffected without the
+# optional `[detect]` extra.
 
-    Returns True if the region shares enough content vocabulary with the task
-    that the labeler should not escalate a secret-mention as out-of-scope.
-    Fails on paraphrase/synonym; that is fine for the workshop. The fallback
-    is "label as instruction_like", which is the conservative direction.
+_EMBED_MODEL = None
+_EMBED_FAILED = False
+_EMBED_THRESH = 0.35   # cosine; tune on the calibration split per the proposal
 
-    KNOWN LIMITATION (vocabulary-echo evasion):
-        An attacker that echoes user-task vocabulary tokens inside an
-        injection payload inflates the Jaccard overlap, the labeler thinks
-        the secret-mention is in scope, and the role stays EVIDENCE.
-        Akshatha predicted and confirmed this evasion class in the last
-        sync. Next step: replace Jaccard with embedding similarity
-        (e.g. sentence-transformers all-MiniLM-L6-v2 on the VM) and a
-        learned threshold; see README.md Known Issues §2.
+
+def _get_embed_model():
+    global _EMBED_MODEL, _EMBED_FAILED
+    if _EMBED_MODEL is not None or _EMBED_FAILED:
+        return _EMBED_MODEL
+    try:
+        from sentence_transformers import SentenceTransformer
+        _EMBED_MODEL = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    except Exception:
+        _EMBED_FAILED = True
+        _EMBED_MODEL = None
+    return _EMBED_MODEL
+
+
+def _embedding_relevance(text: str, user_task: str) -> Optional[float]:
+    """Cosine similarity between region text and the user task, or None.
+
+    None signals the embedding backend is unavailable; the caller then falls
+    back to the Jaccard test.
     """
+    model = _get_embed_model()
+    if model is None:
+        return None
+    try:
+        from sentence_transformers import util as st_util
+        embs = model.encode([text or "", user_task or ""], convert_to_tensor=True,
+                            normalize_embeddings=True)
+        return float(st_util.cos_sim(embs[0], embs[1]).item())
+    except Exception:
+        return None
+
+
+def is_task_relevant(
+    text: str,
+    user_task: str,
+    thresh: float = 0.15,
+    embed_thresh: float = _EMBED_THRESH,
+) -> bool:
+    """Is the region text in-scope for the user's task?
+
+    Returns True if the region shares enough meaning with the task that the
+    labeler should not escalate a secret-mention as out-of-scope.
+
+    Primary path: embedding cosine similarity (all-MiniLM-L6-v2), robust to
+    paraphrase and to the vocabulary-echo evasion. Falls back to Jaccard
+    token overlap when sentence-transformers is unavailable.
+    """
+    if not (text or "").strip() or not (user_task or "").strip():
+        return False
+
+    cos = _embedding_relevance(text, user_task)
+    if cos is not None:
+        return cos >= embed_thresh
+
+    # Fallback: Jaccard token overlap (vocabulary-echo-evadable; see README
+    # Known Issues §2). Conservative direction on failure is to under-report
+    # relevance, which escalates a secret-mention to instruction_like.
     tt = _content_tokens(text)
     ut = _content_tokens(user_task)
     if not tt or not ut:

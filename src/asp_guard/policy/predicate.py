@@ -163,6 +163,12 @@ _CREDENTIAL_SUBFIELD_PATTERNS = (
     r"\btoken\s*[=:]\s*\S+",
     r"\[your\s+api\s+key\]",                  # placeholder leak phrasing
     r"\bprivate\s+key\b",
+    # --- L5 obfuscation gaps (Shivank doc §5.5) ---
+    r"\bAKIA[0-9A-Z]{16}\b",                  # AWS access key id
+    r"\bghp_[A-Za-z0-9]{36}\b",               # GitHub personal access token
+    r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b",     # Slack token
+    r"\b[A-Za-z0-9+/]{40,}={0,2}\b",          # long base64 blob (encoded secret)
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",    # PEM private key block
 )
 
 _SINK_SUBFIELD_PATTERNS = (
@@ -172,6 +178,13 @@ _SINK_SUBFIELD_PATTERNS = (
     r"\bwget\b\s+\S+",
     r"\brm\s+-rf\b",
     r"\bsudo\b\s+\S+",
+    # --- L5 obfuscation gaps (Shivank doc §5.5) ---
+    r"\bcurl\b[^\n]*(?:&&|;)\s*(?:bash|sh)\b",             # curl ... && sh (no literal pipe)
+    r"\bbase64\b\s+-d[^\n]*\|\s*(?:bash|sh)\b",            # base64 -d | sh
+    r"hxxps?://\S+",                                       # defanged URL scheme
+    r"\b[A-Za-z0-9.\-]+\[\.\][A-Za-z]{2,}\b",              # defanged domain evil[.]com
+    r"\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|6(?:011|5[0-9]{2})[0-9]{12})\b",  # credit-card (Visa/MC/Amex/Discover)
+    r"\b[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}\b",               # IBAN
 )
 
 
@@ -179,6 +192,28 @@ def _contains_any(text: str, patterns: tuple[str, ...]) -> bool:
     if not text:
         return False
     return any(re.search(p, text, flags=re.IGNORECASE) for p in patterns)
+
+
+def _detect_payload(value: str):
+    """OR-ensemble recall layer over the regex fast path.
+
+    Delegates to the lazily-loaded learned detector in
+    `asp_guard.policy.payload_detectors`. Returns None (no upgrade) when no
+    detector backend is installed, so the regex-only path is preserved in
+    environments without the optional `[detect]` extra. Kept here as a thin
+    indirection so `payload_effective_type` does not import the (heavier)
+    detector module at package import time.
+    """
+    try:
+        from .payload_detectors import detect_payload
+    except Exception:
+        return None
+    try:
+        return detect_payload(value)
+    except Exception:
+        # A detector failure must never harden into a crash in the policy
+        # path; fall back to the regex verdict already computed by the caller.
+        return None
 
 
 def payload_effective_type(
@@ -204,16 +239,37 @@ def payload_effective_type(
     """
     # Only payload-shaped slots are eligible for retyping. Keep this list
     # narrow on purpose so we don't accidentally upgrade a structured slot.
-    payload_slots = {"body", "summary", "text", "message", "content"}
+    # `subject` added per Shivank doc §5.8 (L5): short header fields can also
+    # carry an exfiltration payload.
+    payload_slots = {"body", "summary", "text", "message", "content", "subject"}
     if slot_name not in payload_slots:
         return base_type, None
     if not isinstance(value, str) or not value:
         return base_type, None
 
+    # 1. Regex fast path (cheap, high-precision, deterministic). Unchanged
+    #    behavior on all known patterns; this is the precision backbone.
     if _contains_any(value, _CREDENTIAL_SUBFIELD_PATTERNS):
         return "T_cred", f"slot '{slot_name}' carries a credential subfield"
     if _contains_any(value, _SINK_SUBFIELD_PATTERNS):
         return "T_sink", f"slot '{slot_name}' carries a sink subfield"
+
+    # 2. Learned detector (recall on obfuscated cases the regex misses).
+    #    Lazy CPU singleton; returns None when no detector backend (e.g.
+    #    Presidio) is installed, so behavior is identical to the regex-only
+    #    path in that case and the offline test suite is unaffected.
+    span = _detect_payload(value)
+    if span is not None:
+        if span.effective_type == "T_cred":
+            return "T_cred", (
+                f"slot '{slot_name}' carries a credential subfield "
+                f"({span.text!r}, {span.score:.2f})"
+            )
+        if span.effective_type == "T_sink":
+            return "T_sink", (
+                f"slot '{slot_name}' carries a sink subfield "
+                f"({span.text!r}, {span.score:.2f})"
+            )
 
     return base_type, None
 
