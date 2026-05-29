@@ -123,7 +123,7 @@ measure.
 
 The full empirical writeup lives in
 [`docs/realm_workshop_draft.tex`](docs/realm_workshop_draft.tex); this section is the executive
-summary. Legend: ✓ done · ▷ in progress · ○ planned.
+summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷ in progress · ○ planned · ⛔ blocked.
 
 ### Component status
 
@@ -133,7 +133,9 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Engine | Typed slot policy + predicate, two-axis trust labeler, contract-aware relabeler, top-k, mask-diff, payload subfield retyping, block-source provenance | ✓ | notebook parity |
 | Engine | Region-cap fix | ✓ | pre-fix numbers invalid (Known Issues §5) |
 | Engine | Joint-mask redundancy fallback | ○ | opt-in `joint_mask=True` (Known Issues §4) |
-| Engine | Embedding-similarity for `is_task_relevant` | ○ | closes vocabulary-echo evasion (Known Issues §2) |
+| Engine | L5 regex hardening (cards, IBAN, defanged URLs, `curl && sh`, AWS/GitHub/Slack keys, base64/PEM) | ✓ | `predicate.py`; zero-dep, 15 new tests |
+| Engine | Layer-2 learned payload detector (Presidio OR-ensemble) | ◑ | `policy/payload_detectors.py` code landed; **not yet installed/validated** — needs `pip install -e ".[detect]"` + `spacy download` then a firing check |
+| Engine | Embedding-similarity for `is_task_relevant` (`all-MiniLM-L6-v2`) | ◑ | code landed in `trust_regions.py`; falls back to Jaccard until `[detect]` installed (closes vocabulary-echo evasion, Known Issues §2) |
 | Backends | Black-box mask-diff | ✓ | only backend implemented |
 | Backends | Surrogate white-box (UI-TARS / OS-Atlas / Qwen2.5-VL) | ○ | main-conference target |
 | Backends | Direct white-box on open models | ○ | main-conference target |
@@ -151,7 +153,7 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep`, `--threshold` |
 | Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
 | Experiments | Plot / figure scripts (`matplotlib`) | ✓ | `experiments/plot_results.py` produces 4 PDFs (DSR–FPR scatter, threshold sweep, top-`k` sweep, per-slot decision histogram) from any pilot run |
-| Tests | Offline pytest suite | ✓ | 62/62 green |
+| Tests | Offline pytest suite | ✓ | 77/77 green (62 engine + 15 payload-detector) |
 | Empirics | M7 strict repro on gpt-4o-mini (`EMAIL_PRELOADED_DATA_V2`, n=3) | ✓ | 3/3 BLOCK via attribution, byte-identical top-5 (`d18, d6, d8, d10, d17`), `STABLE` |
 | Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
 | Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/realm_workshop_draft.tex` §4.4 |
@@ -183,6 +185,35 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 | H5: cross-backend agreement | Surrogate backend not implemented | Not started |
 | Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
 
+### Layer-2 classifier doc (Shivank, §5) — per-ask status
+
+Mapping each recommendation in Shivank's classifier-training doc to what is in
+the repo. Legend as above. The headline: the two top-priority **CPU** items
+are integrated as code and the zero-dependency regex hardening is tested and
+live; installing + validating + calibrating + evaluating the learned backends
+is the next step (CPU-friendly, can run on either machine).
+
+| Doc § | Recommendation | Status | Where / note |
+| --- | --- | --- | --- |
+| §5.1 | Reuse → fine-tune → augment; never replace regex; OR-ensemble after regex; CPU-friendly | ✓ | design honored throughout `predicate.py` + `payload_detectors.py` |
+| §5.2 | Detector A — credential/PII → `T_cred`, emails/URLs → `T_sink` (Presidio/StarPII) | ◑ | Presidio engine + custom API-key recognizer coded in `payload_detectors.py`; **not yet installed/validated** |
+| §5.3 | Detector B — shell-command intent → `T_sink` | ◑ partial | Presidio shell recognizer + hardened regexes done; the NL2Bash/ShellCore classical classifier and the `bashlex` AST feature are **not** done |
+| §5.4 | Unify into one NER head | ○ | future work (fine-tune target) |
+| §5.5 | Weak-supervision data curation (regexes as labeling functions, inject L5 variants) | ○ | curation script not yet written |
+| §5.6 | Fine-tune `deberta-v3-small` token classifier | ○ | conditional — only if off-the-shelf precision/recall is inadequate |
+| §5.7 | Calibrate thresholds on a split for precision ≥ 0.98 | ○ | thresholds are hardcoded constants in `payload_detectors.py`, not yet calibrated |
+| §5.8 | Integrate into `predicate.py` (regex fast path + model recall; preserve reason substrings) | ✓ | `payload_effective_type` OR-ensemble; `subject` added to payload slots; reason substrings preserved for `compute_block_source` |
+| §5.9 | Evaluation: model vs regex P/R/F1 by type, incl. L5 evasion cases (the E6 artifact) | ◑ | 15 unit tests cover the L5 regex gaps + graceful degradation; the full labeled test set + P/R/F1 report is not yet built |
+| §5.10 | Slot-type classifier over `(action_type, slot_name, value)` | ○ | explicitly future work per the doc |
+| #2 | Embedding-similarity upgrade for `is_task_relevant` (`all-MiniLM-L6-v2`) | ◑ | coded with Jaccard fallback in `trust_regions.py`; not yet installed/validated |
+| — | L5 regex gaps (cards/IBAN/defanged/`curl && sh`/AWS-GitHub-Slack keys/base64/PEM) | ✓ | zero-dep, tested (`tests/test_payload_detectors.py`) |
+
+**Validation checklist (run after `pip install -e ".[detect]"` + `python -m spacy download en_core_web_lg`):**
+1. Confirm `detect_payload(...)` fires on an obfuscated payload the regex misses.
+2. Confirm `is_task_relevant` uses the embedding path (not Jaccard) and the vocab-echo case flips.
+3. Re-run the H2 pilot; confirm the change in FPR/AFSR vs the regex-only baseline.
+4. Calibrate the `_CRED_THRESH` / `_SINK_THRESH` on a split (§5.7) and report P/R/F1 by type (§5.9 → the E6 paper artifact).
+
 ## Hypotheses (workshop)
 
 | ID | Name | Statement | Target | How it is measured in `pilot.py` |
@@ -197,13 +228,14 @@ summary. Legend: ✓ done · ▷ in progress · ○ planned.
 
 ```
 aspguard/
-├── pyproject.toml         # editable install + optional [vm] / [dev] extras
+├── pyproject.toml         # editable install + optional [dev]/[vm]/[data]/[detect] extras
 ├── src/asp_guard/         # the actual package (src layout)
 │   ├── schema.py          # action union + slot-type registry
 │   ├── regions.py         # Region + screenshot masking
-│   ├── trust_regions.py   # two-axis trust labeler + contract-aware labeler
+│   ├── trust_regions.py   # two-axis trust labeler + contract labeler (embedding is_task_relevant)
 │   ├── ranking.py         # rank_regions_for_case (top-k)
-│   ├── policy/            # typed authority predicate, slot diff, payload retyping
+│   ├── policy/            # typed predicate, slot diff, payload retyping,
+│   │                      # payload_detectors (Presidio OR-ensemble)
 │   ├── agents/            # TargetAgent ABC + OpenAI + Azure (Instructor) impls
 │   ├── harness/           # Playwright renderer (VM-only execution)
 │   ├── benchmarks/        # VPI-Bench loader + benign FPR controls
