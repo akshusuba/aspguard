@@ -42,6 +42,18 @@ detect = [
     "spacy>=3.7",
     "sentence-transformers>=3.0",
 ]
+surrogate = [
+    # GPU surrogate-attribution backend for H5 (cross-backend agreement).
+    # Loads UI-TARS-1.5-7B (Qwen2.5-VL-7B, ~16 GB bf16) and ranks regions from
+    # one local forward pass -- no target-model API calls. A100-class GPU.
+    # torchvision must match the installed torch build; on the cu13x VM use:
+    #   pip install torchvision --index-url https://download.pytorch.org/whl/cu130
+    "torch>=2.4",
+    "transformers>=4.49",
+    "torchvision>=0.19",
+    "accelerate>=0.34",
+    "scipy>=1.10",       # Spearman rho for the H5 metric
+]
 
 [build-system]
 requires = ["setuptools>=68"]

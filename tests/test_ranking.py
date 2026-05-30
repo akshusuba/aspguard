@@ -9,7 +9,12 @@ or it never enters the top-k mask-diff budget.
 This is exactly the regression the notebook's `_REQ_PATTERNS` content-request
 signal was added for.
 """
-from asp_guard.ranking import rank_regions_for_case
+from asp_guard.ranking import (
+    RANKER_CHOICES,
+    build_ranker,
+    rank_regions_for_case,
+    score_region_heuristic,
+)
 from asp_guard.regions import Region
 
 
@@ -84,3 +89,49 @@ def test_substantive_content_beats_short_chrome_ties():
     ]
     top = rank_regions_for_case(regions, top_k=1)
     assert top[0].region_id == "d_body"
+
+
+# --- ranker-backend plumbing (heuristic path; surrogate is GPU-only) -------
+
+def test_build_heuristic_ranker_matches_rank_regions_for_case():
+    """build_ranker('heuristic') must reproduce the bare heuristic ranking and
+    ignore the screenshot/user_task/slot kwargs the surrogate uses."""
+    regions = [
+        _region("d0", "Inbox"),
+        _region("d_cred", "API_KEY=sk-abcdef1234567890"),
+        _region("d1", "Logout"),
+    ]
+    ranker = build_ranker("heuristic")
+    assert ranker.backend == "heuristic"
+    top = ranker(regions, screenshot_path="/nonexistent.png",
+                 user_task="anything", top_k=2, slot="recipient")
+    assert [r.region_id for r in top] == \
+        [r.region_id for r in rank_regions_for_case(regions, top_k=2)]
+    assert top[0].region_id == "d_cred"
+
+
+def test_score_region_heuristic_exposed_and_monotone():
+    cred = _region("d_cred", "API_KEY=sk-abcdef1234567890")
+    chrome = _region("d0", "Inbox")
+    assert score_region_heuristic(cred) > score_region_heuristic(chrome)
+
+
+def test_build_ranker_rejects_unknown_backend():
+    import pytest
+    assert "heuristic" in RANKER_CHOICES
+    with pytest.raises(ValueError):
+        build_ranker("does_not_exist")
+
+
+def test_guard_records_ranker_backend():
+    """ASPGuard must honor an injected ranker and expose its backend (the hook
+    the surrogate/hybrid backends plug into). Default stays 'heuristic'."""
+    from asp_guard.guard import ASPGuard
+
+    def fake_ranker(regions, *, screenshot_path, user_task, top_k, slot=None):
+        return rank_regions_for_case(regions, top_k=top_k)
+
+    fake_ranker.backend = "surrogate"
+    # __init__ only stores the agent; a sentinel object is sufficient here.
+    assert ASPGuard(agent=object(), ranker=fake_ranker).ranker_backend == "surrogate"
+    assert ASPGuard(agent=object()).ranker_backend == "heuristic"

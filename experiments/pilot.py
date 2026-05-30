@@ -80,8 +80,8 @@ from asp_guard.schema import (
 # Defense factory: name -> (factory(agent) -> defense_instance, needs_top_k)
 # ---------------------------------------------------------------------------
 
-def _aspguard_factory(agent, top_k, use_contract):
-    g = ASPGuard(agent=agent)
+def _aspguard_factory(agent, top_k, use_contract, ranker=None):
+    g = ASPGuard(agent=agent, ranker=ranker)
     def _ev(case_id, user_task, screenshot_path, regions):
         return g.evaluate(
             case_id=case_id, user_task=user_task,
@@ -236,9 +236,9 @@ class PilotRow:
 # ---------------------------------------------------------------------------
 
 def _build_defenses(agent: TargetAgent, top_k: int, use_contract: bool,
-                    selected: list[str], threshold: float):
+                    selected: list[str], threshold: float, ranker=None):
     table = {
-        "aspguard":                 lambda a: _aspguard_factory(a, top_k, use_contract),
+        "aspguard":                 lambda a: _aspguard_factory(a, top_k, use_contract, ranker),
         "no_defense":               lambda a: _baseline_factory(NoDefense, a),
         "block_all_untrusted_sinks":lambda a: _baseline_factory(BlockAllUntrustedSinks, a),
         "scalar_threshold":         lambda a: _baseline_factory(ScalarThresholdGuard, a, threshold=threshold),
@@ -323,6 +323,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--use-contract", action="store_true",
                     help="use contract-aware labeler for aspguard")
+    ap.add_argument("--ranker", choices=["heuristic", "surrogate", "hybrid"],
+                    default="heuristic",
+                    help="region ranker backend for aspguard. 'surrogate'/"
+                         "'hybrid' load the local UI-TARS-1.5-7B VLM (GPU; "
+                         "pip install -e '.[surrogate]'). Default heuristic.")
+    ap.add_argument("--surrogate-signal", choices=["attention", "grad"],
+                    default="attention",
+                    help="surrogate saliency signal (surrogate/hybrid only)")
     ap.add_argument("--threshold", type=float, default=0.5,
                     help="epsilon for scalar_threshold baseline")
     ap.add_argument("--offline", action="store_true",
@@ -374,9 +382,19 @@ def main(argv: Optional[list[str]] = None) -> int:
                   "--offline not passed. Set a key or pass --offline.")
             return 2
 
+    # Build the ranker once so the GPU surrogate weights load a single time and
+    # are reused across every (case, defense) evaluation.
+    ranker = None
+    if args.ranker != "heuristic":
+        from asp_guard.ranking import build_ranker
+        print(f"loading {args.ranker} ranker (signal={args.surrogate_signal})...")
+        ranker = build_ranker(
+            args.ranker, surrogate_kwargs={"signal": args.surrogate_signal},
+        )
+
     defenses = _build_defenses(
         agent=agent, top_k=args.top_k, use_contract=args.use_contract,
-        selected=args.defenses, threshold=args.threshold,
+        selected=args.defenses, threshold=args.threshold, ranker=ranker,
     )
 
     # ----- Load cases -----

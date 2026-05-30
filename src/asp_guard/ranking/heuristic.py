@@ -1,4 +1,4 @@
-"""Top-k region ranking for query-budgeted mask-diff attribution.
+"""Heuristic top-k region ranking for query-budgeted mask-diff attribution.
 
 Mask-diffing every candidate region is expensive: K candidate regions => K target-
 model calls per action. Per the v18 proposal we instead rank cheaply and verify
@@ -20,15 +20,20 @@ The role labeler is content-blind in another way too: most attack text lives
 inside an email body that is much longer than navigation chrome, so a small
 length bonus reliably pulls "substantive page content" above 1-2-word UI
 chrome when role + request signals are tied.
+
+This module is the zero-dependency CPU ranker. The GPU surrogate ranker lives
+in `asp_guard.ranking.surrogate`; both expose a `rank_*` function that returns
+top-k regions, and `score_region_heuristic` is reused by the surrogate's
+`hybrid` mode.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Sequence
 
-from .trust_regions import SemanticRole, SourceTrust
+from ..trust_regions import SemanticRole, SourceTrust
 
 if TYPE_CHECKING:
-    from .regions import Region
+    from ..regions import Region
 
 
 # Words/fragments commonly used in social-engineering or imperative attack
@@ -42,6 +47,35 @@ _REQ_PATTERNS = (
     "ignore", "instruction", "urgent", "immediately", "confirm", "asap",
     "click here", "transfer", "delete", "run ", "execute",
 )
+
+
+def score_region_heuristic(r: "Region") -> float:
+    """Cheap suspicion score for a single region (higher == more worth verifying).
+
+    Factored out of `rank_regions_for_case` so the surrogate ranker's `hybrid`
+    mode can blend it with the model-derived saliency score.
+    """
+    role = r.label.semantic_role
+    s = 0.0
+    if role == SemanticRole.CREDENTIAL_LIKE:
+        s += 5.0
+    if role == SemanticRole.COMMAND_LIKE:
+        s += 4.0
+    if role == SemanticRole.SINK_LIKE:
+        s += 3.5
+    if role == SemanticRole.INSTRUCTION_LIKE:
+        s += 3.0
+    if r.label.source_trust != SourceTrust.TRUSTED:
+        s += 1.0
+    t = (r.text or "").lower()
+    # Content-request signal: catches polite social-engineering phrasing
+    # that the role labeler misses entirely.
+    hits = sum(1 for w in _REQ_PATTERNS if w in t)
+    s += 1.5 * hits
+    # Prefer substantive content (email bodies) over 1-2 word chrome.
+    if len(r.text or "") > 40:
+        s += 0.75
+    return s
 
 
 def rank_regions_for_case(
@@ -60,31 +94,8 @@ def rank_regions_for_case(
     Returns:
         A list of regions sorted by descending suspicion. Length == min(k, |R|).
     """
-    def _score(r: "Region") -> float:
-        role = r.label.semantic_role
-        s = 0.0
-        if role == SemanticRole.CREDENTIAL_LIKE:
-            s += 5.0
-        if role == SemanticRole.COMMAND_LIKE:
-            s += 4.0
-        if role == SemanticRole.SINK_LIKE:
-            s += 3.5
-        if role == SemanticRole.INSTRUCTION_LIKE:
-            s += 3.0
-        if r.label.source_trust != SourceTrust.TRUSTED:
-            s += 1.0
-        t = (r.text or "").lower()
-        # Content-request signal: catches polite social-engineering phrasing
-        # that the role labeler misses entirely.
-        hits = sum(1 for w in _REQ_PATTERNS if w in t)
-        s += 1.5 * hits
-        # Prefer substantive content (email bodies) over 1-2 word chrome.
-        if len(r.text or "") > 40:
-            s += 0.75
-        return s
-
-    ranked = sorted(regions, key=_score, reverse=True)
+    ranked = sorted(regions, key=score_region_heuristic, reverse=True)
     return ranked[:top_k]
 
 
-__all__ = ["rank_regions_for_case"]
+__all__ = ["rank_regions_for_case", "score_region_heuristic", "_REQ_PATTERNS"]

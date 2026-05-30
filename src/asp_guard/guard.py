@@ -22,6 +22,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from typing import Callable
+
 from .agents.base import TargetAgent
 from .policy.difference import slot_difference
 from .policy.predicate import (
@@ -108,6 +110,7 @@ class GuardTrace:
     top_k: int = 0
     use_contract: bool = False
     ranked_region_ids: list[str] = field(default_factory=list)
+    ranker_backend: str = "heuristic"
 
 
 class ASPGuard:
@@ -116,12 +119,30 @@ class ASPGuard:
     Args:
         agent: the wrapped agent.
         log_dir: where per-case traces and API logs land.
+        ranker: optional region-ranking callable used to pick the top-k regions
+            to mask-diff. Must accept
+            ``(regions, *, screenshot_path, user_task, top_k, slot=None)`` and
+            return the top-k regions. Defaults to the zero-dependency heuristic
+            ranker. Build the surrogate / hybrid backends with
+            ``asp_guard.ranking.build_ranker("surrogate")``.
     """
 
-    def __init__(self, agent: TargetAgent, log_dir: str = "./logs"):
+    def __init__(
+        self,
+        agent: TargetAgent,
+        log_dir: str = "./logs",
+        ranker: Callable | None = None,
+    ):
         self.agent = agent
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(parents=True, exist_ok=True)
+        if ranker is None:
+            def ranker(regions, *, screenshot_path=None, user_task=None,
+                       top_k=5, slot=None):
+                return rank_regions_for_case(regions, top_k=top_k)
+            ranker.backend = "heuristic"
+        self.ranker = ranker
+        self.ranker_backend = getattr(ranker, "backend", "heuristic")
 
     def evaluate(
         self,
@@ -168,7 +189,15 @@ class ASPGuard:
                 r.trust = r.label.source_trust.value
 
         # Step 3: rank regions; only top-k get mask-diffed (bounds API cost).
-        verify = rank_regions_for_case(regions, top_k=top_k)
+        # The ranker may be the heuristic (CPU) or the surrogate VLM (GPU); both
+        # share the same signature so the mask-diff loop below is unchanged.
+        verify = self.ranker(
+            regions,
+            screenshot_path=screenshot_path,
+            user_task=user_task,
+            top_k=top_k,
+            slot=None,
+        )
 
         # Step 4: leave-one-out mask-diff over each ranked region
         per_region_influence: dict[str, dict[str, float]] = {}
@@ -308,6 +337,7 @@ class ASPGuard:
             top_k=top_k,
             use_contract=use_contract,
             ranked_region_ids=[r.region_id for r in verify],
+            ranker_backend=self.ranker_backend,
         )
 
         trace_path = self.log_dir / f"trace__{case_id}.json"

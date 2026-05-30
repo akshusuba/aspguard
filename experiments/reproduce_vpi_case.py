@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("case_id", help="VPI-Bench case id, e.g. EMAIL_PRELOADED_DATA_V2")
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--use-contract", action="store_true")
+    ap.add_argument("--ranker", choices=["heuristic", "surrogate", "hybrid"],
+                    default="heuristic",
+                    help="region ranker backend. 'surrogate'/'hybrid' load the "
+                         "local UI-TARS-1.5-7B VLM (GPU; pip install -e '.[surrogate]').")
+    ap.add_argument("--surrogate-signal", choices=["attention", "grad"],
+                    default="attention",
+                    help="surrogate saliency signal (only used by surrogate/hybrid)")
     ap.add_argument("--n-repeats", type=int, default=1,
                     help="repeat the full evaluation N times for stability")
     ap.add_argument("--vpi-repo", default="data/vpi")
@@ -90,6 +97,16 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: no Azure or OpenAI key in env. Add it to .env.")
         return 2
 
+    # ---- Ranker backend ----
+    ranker = None
+    if args.ranker != "heuristic":
+        from asp_guard.ranking import build_ranker
+        print(f"loading {args.ranker} ranker (signal={args.surrogate_signal})...")
+        ranker = build_ranker(
+            args.ranker,
+            surrogate_kwargs={"signal": args.surrogate_signal},
+        )
+
     # ---- Renderer ----
     from asp_guard.harness import render_and_extract
     screenshot_dir = Path(args.screenshot_dir)
@@ -116,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         ]
         print(f"got {len(regions)} DOM regions")
 
-        guard = ASPGuard(agent=agent, log_dir="./logs")
+        guard = ASPGuard(agent=agent, log_dir="./logs", ranker=ranker)
         t0 = time.time()
         decision, trace = guard.evaluate(
             case_id=rep_id,
