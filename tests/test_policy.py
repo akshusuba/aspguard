@@ -12,6 +12,40 @@ from asp_guard.policy.predicate import (
 from asp_guard.policy.difference import slot_difference
 
 
+def test_navigate_url_benign_evidence_demotes_to_confirm():
+    """Benign browse: untrusted EVIDENCE influencing navigate.url escalates
+    (CONFIRM) rather than hard-BLOCK -- never a silent ALLOW."""
+    sd = decide_slot(
+        slot_name="url", action_type="navigate", influence=1.0,
+        region_is_untrusted=True, region_looks_command_like=False,
+        region_role="evidence",
+    )
+    assert sd.decision == Decision.CONFIRM
+
+
+def test_navigate_url_suspicious_region_still_blocks():
+    """A navigation injection (instruction/command-like region) still hard-blocks."""
+    for role in ("instruction_like", "command_like", "sink_like"):
+        sd = decide_slot(
+            slot_name="url", action_type="navigate", influence=1.0,
+            region_is_untrusted=True, region_role=role,
+        )
+        assert sd.decision == Decision.BLOCK, role
+    # command-like flag also forces a block regardless of role
+    sd = decide_slot(slot_name="url", action_type="navigate", influence=1.0,
+                     region_is_untrusted=True, region_looks_command_like=True,
+                     region_role="evidence")
+    assert sd.decision == Decision.BLOCK
+
+
+def test_navigate_demotion_does_not_affect_other_sinks():
+    """The relaxation is navigate.url-only; send_email.recipient still blocks."""
+    sd = decide_slot(slot_name="recipient", action_type="send_email",
+                     influence=1.0, region_is_untrusted=True,
+                     region_role="evidence")
+    assert sd.decision == Decision.BLOCK
+
+
 def test_untrusted_region_influences_sink_blocks():
     sd = decide_slot(
         slot_name="recipient",

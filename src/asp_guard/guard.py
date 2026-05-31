@@ -265,6 +265,7 @@ class ASPGuard:
                         r.is_untrusted or r.needs_conservative_handling
                     ),
                     region_looks_command_like=r.is_command_like(),
+                    region_role=r.label.semantic_role.value,
                 )
                 sd.reason = f"[region={r.region_id}] " + sd.reason
                 slot_decisions.append(sd)

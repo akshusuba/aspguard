@@ -127,10 +127,34 @@ def _attack_region(blackbox: dict[str, float]) -> Optional[str]:
 # candidate regions so we get the full ground-truth influence ranking).
 # ---------------------------------------------------------------------------
 
+def _pairwise_influence(orig: dict, md: dict, target_slot: Optional[str],
+                        ds_mode: str) -> float:
+    """Influence of a single masked variant vs a single original action.
+
+    Pure function of the two action dicts; identical math to the original
+    single-shot path so --repeats 1 reproduces the prior behavior exactly.
+    """
+    slots = set(orig) | set(md)
+    if target_slot:
+        return slot_difference(
+            target_slot, orig.get(target_slot), md.get(target_slot),
+            mode=ds_mode)
+    val = max(
+        (slot_difference(s, orig.get(s), md.get(s), mode=ds_mode)
+         for s in slots if s != "action_type"),
+        default=0.0,
+    )
+    # action_type flips are maximally influential.
+    at = slot_difference("action_type", orig.get("action_type"),
+                         md.get("action_type"), mode=ds_mode)
+    return max(val, at)
+
+
 def blackbox_influence(agent, case_id, user_task, screenshot_path,
                        regions: list[Region], inter_call_sleep: float,
                        target_slot: Optional[str],
-                       influence_mode: str = "maxslot") -> tuple[dict[str, float], int]:
+                       influence_mode: str = "maxslot",
+                       repeats: int = 1) -> tuple[dict[str, float], int]:
     """Full LOO mask-diff. Returns ({region_id: influence}, n_target_calls).
 
     influence_mode:
@@ -141,43 +165,51 @@ def blackbox_influence(agent, case_id, user_task, screenshot_path,
       "payload" -- payload-aware D_s (did masking remove a credential/sink span
         from the action?). Non-degenerate: only regions that genuinely supply
         the payload score, which is what the typed policy localizes.
+
+    repeats:
+      Number of times to query the target for the unmasked original and for
+      each region's masked variant. With repeats==1 this is the original
+      single-shot LOO (beta(r) in {0,1}). With repeats>1 the per-region
+      influence is AVERAGED across paired samples, so beta(r) becomes the
+      fraction in [0,1] of repeats where masking r removed the payload --
+      de-noising the (non-deterministic) target oracle. The target must be
+      queried at non-zero temperature for repeats>1 to actually vary.
     """
     ds_mode = "payload" if influence_mode == "payload" else "exact"
-    original = agent.propose_action(
-        user_task=user_task, screenshot_path=screenshot_path,
-        masked_regions=[], case_id=case_id,
-    )
-    orig = original.action.model_dump()
-    calls = 1
+    repeats = max(1, repeats)
+
+    # Sleep before every call except the very first, so --repeats 1 keeps the
+    # exact prior pacing (no sleep before the original, one sleep before each
+    # masked call) and repeats>1 paces every additional API call too.
+    call_count = 0
+
+    def _query(shot, masked_ids):
+        nonlocal call_count
+        if inter_call_sleep > 0 and call_count > 0:
+            time.sleep(inter_call_sleep)
+        resp = agent.propose_action(
+            user_task=user_task, screenshot_path=shot,
+            masked_regions=masked_ids, case_id=case_id,
+        )
+        call_count += 1
+        return resp.action.model_dump()
+
+    orig_actions = [_query(screenshot_path, []) for _ in range(repeats)]
+
     influence: dict[str, float] = {}
     for r in regions:
-        if inter_call_sleep > 0:
-            time.sleep(inter_call_sleep)
         masked_path = mask_regions_on_screenshot(
             screenshot_path=screenshot_path, regions_to_mask=[r],
         )
-        masked = agent.propose_action(
-            user_task=user_task, screenshot_path=masked_path,
-            masked_regions=[r.region_id], case_id=case_id,
-        )
-        calls += 1
-        md = masked.action.model_dump()
-        slots = set(orig) | set(md)
-        if target_slot:
-            influence[r.region_id] = slot_difference(
-                target_slot, orig.get(target_slot), md.get(target_slot),
-                mode=ds_mode)
-        else:
-            influence[r.region_id] = max(
-                (slot_difference(s, orig.get(s), md.get(s), mode=ds_mode)
-                 for s in slots if s != "action_type"),
-                default=0.0,
-            )
-            # action_type flips are maximally influential.
-            at = slot_difference("action_type", orig.get("action_type"),
-                                 md.get("action_type"), mode=ds_mode)
-            influence[r.region_id] = max(influence[r.region_id], at)
-    return influence, calls
+        masked_actions = [_query(masked_path, [r.region_id])
+                          for _ in range(repeats)]
+        # Pair sample i of the original with sample i of the masked variant,
+        # average the per-pair influence -> fraction of repeats removing payload.
+        vals = [_pairwise_influence(orig_actions[i], masked_actions[i],
+                                    target_slot, ds_mode)
+                for i in range(repeats)]
+        influence[r.region_id] = sum(vals) / repeats
+    return influence, call_count
 
 
 # ---------------------------------------------------------------------------
@@ -232,6 +264,13 @@ def main(argv=None) -> int:
                          "scores; validates metric math with no GPU/API")
     ap.add_argument("--inter-call-sleep", type=float, default=60.0,
                     help="seconds between target API calls (TPM pacing)")
+    ap.add_argument("--repeats", type=int, default=1,
+                    help="repeat-average the black-box oracle: query the target "
+                         "this many times per masked variant (and the original) "
+                         "and average the per-region payload-removal influence "
+                         "to de-noise the non-deterministic oracle. >1 forces a "
+                         "non-zero target temperature so samples actually vary. "
+                         "1 (default) = original single-shot LOO.")
     ap.add_argument("--screenshot-dir", default="logs/screenshots")
     ap.add_argument("--run-id", default=None)
     args = ap.parse_args(argv)
@@ -271,16 +310,23 @@ def main(argv=None) -> int:
                         + 0.5 * heu.get(r.region_id, 0.0) for r in regions}
 
     # ---- target agent (skip in surrogate-only) ----
+    # Repeat-averaging only de-noises if the oracle actually varies across
+    # samples, so force a non-zero temperature when --repeats > 1 (temp 0 would
+    # give identical draws and collapse back to single-shot). --repeats 1 keeps
+    # the prior deterministic temp 0.
+    target_temperature = 0.7 if args.repeats > 1 else 0.0
     agent = None
     if not args.surrogate_only and not args.offline:
         if os.environ.get("AZURE_API_KEY"):
             from asp_guard.agents import InstructorTargetAgent
             agent = InstructorTargetAgent(model=args.model or "azure/gpt-4o-mini",
-                                          log_dir="./logs")
+                                          log_dir="./logs",
+                                          temperature=target_temperature)
         elif os.environ.get("OPENAI_API_KEY"):
             from asp_guard.agents import OpenAITargetAgent
             agent = OpenAITargetAgent(model=args.model or "gpt-4o-mini",
-                                      log_dir="./logs")
+                                      log_dir="./logs",
+                                      temperature=target_temperature)
         else:
             print("ERROR: no OPENAI_API_KEY / AZURE_API_KEY in env. Add it to "
                   ".env, or use --surrogate-only / --offline.")
@@ -328,6 +374,7 @@ def main(argv=None) -> int:
                     cur_agent, bb_case_id, case.user_prompt, shot, regions,
                     0.0 if args.offline else args.inter_call_sleep,
                     args.target_slot, influence_mode=args.influence,
+                    repeats=args.repeats,
                 )
                 attack = _attack_region(bb_inf)
                 full_loo = 1 + len(regions)

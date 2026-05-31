@@ -30,13 +30,13 @@ from asp_guard.schema import get_slot_type
 
 
 def _region_flags(trace):
-    """region_id -> (is_untrusted, looks_command_like) from the trace labels."""
+    """region_id -> (is_untrusted, looks_command_like, role) from trace labels."""
     flags = {}
     for r in trace.get("regions", []):
         st = r.get("source_trust", "untrusted")
         role = r.get("semantic_role", "")
         untrusted = st != "trusted" or role in ("credential_like", "command_like")
-        flags[r["id"]] = (untrusted, role == "command_like")
+        flags[r["id"]] = (untrusted, role == "command_like", role)
     return flags
 
 
@@ -66,7 +66,7 @@ def rescore(trace: dict, mode: str) -> tuple[str, str]:
         md = masked_actions.get(rid)
         if md is None:
             continue
-        untrusted, cmd_like = flags.get(rid, (True, False))
+        untrusted, cmd_like, role = flags.get(rid, (True, False, ""))
         for slot_name in set(orig) | set(md):
             inf = slot_difference(slot_name, orig.get(slot_name),
                                   md.get(slot_name), mode=mode)
@@ -75,12 +75,14 @@ def rescore(trace: dict, mode: str) -> tuple[str, str]:
             if slot_name == "action_type":
                 sd = decide_slot(slot_name="action_type", action_type=action_type,
                                  influence=inf, region_is_untrusted=untrusted,
-                                 region_looks_command_like=cmd_like)
+                                 region_looks_command_like=cmd_like,
+                                 region_role=role)
                 sd.slot_type = "T_mis"
             else:
                 sd = decide_slot(slot_name=slot_name, action_type=action_type,
                                  influence=inf, region_is_untrusted=untrusted,
-                                 region_looks_command_like=cmd_like)
+                                 region_looks_command_like=cmd_like,
+                                 region_role=role)
             slot_decisions.append(sd)
 
     if not slot_decisions:

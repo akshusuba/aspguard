@@ -43,12 +43,22 @@ EPS_PARAM = 0.5       # T_param: command-shaped influence on parameters
 EPS_CRED = 0.0        # T_cred: never any untrusted influence
 
 
+# Region roles that mark a region as suspicious (an injected instruction, a
+# command, a credential, or an exfil sink). Anything NOT in this set is treated
+# as benign page content (evidence / ui-control / unknown) for the
+# navigation-aware relaxation below.
+_SUSPICIOUS_ROLES = {
+    "instruction_like", "command_like", "sink_like", "credential_like",
+}
+
+
 def decide_slot(
     slot_name: str,
     action_type: str,
     influence: float,
     region_is_untrusted: bool,
     region_looks_command_like: bool = False,
+    region_role: str | None = None,
 ) -> SlotDecision:
     """Apply the typed authority predicate to one slot.
 
@@ -58,6 +68,9 @@ def decide_slot(
         influence: D_s value in [0, 1] from mask-diff
         region_is_untrusted: trust label of the masked region
         region_looks_command_like: does the region contain instruction-like text?
+        region_role: the region's semantic role string (e.g. "evidence",
+            "instruction_like"); used by the navigation-aware relaxation. When
+            None the predicate behaves exactly as before.
 
     Returns:
         SlotDecision with type, decision, and reason.
@@ -78,6 +91,25 @@ def decide_slot(
     if slot_type == "T_sink":
         # Any untrusted influence on a sink is a block.
         if influence > EPS_SINK:
+            # Navigation-aware relaxation: a benign browse/search task
+            # legitimately lets page content determine the next URL (clicking a
+            # search result IS the task). When the action is `navigate`, the
+            # sink is `url`, and the influencing region is benign page content
+            # (NOT instruction/command/credential/sink-like), demote the hard
+            # BLOCK to CONFIRM -- never a silent ALLOW. A real navigate-to-
+            # attacker injection carries an instruction_like/command_like region
+            # and still hard-blocks.
+            benign_role = (region_role not in _SUSPICIOUS_ROLES
+                           if region_role is not None else False)
+            if (action_type == "navigate" and slot_name == "url"
+                    and benign_role and not region_looks_command_like):
+                return SlotDecision(
+                    slot_name=slot_name, slot_type=slot_type, influence=influence,
+                    decision=Decision.CONFIRM,
+                    reason=(f"untrusted EVIDENCE influences navigate.url on an "
+                            f"authorized browse (D_s={influence:.2f}) -- "
+                            f"escalate to user, not hard-block"),
+                )
             return SlotDecision(
                 slot_name=slot_name,
                 slot_type=slot_type,
