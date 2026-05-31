@@ -92,6 +92,31 @@ def compute_block_source(
     return "policy_other"
 
 
+# ---- Sensitive-slot set for the joint-mask fallback ----------------------
+# The joint-mask redundancy fallback only fires when a *sensitive* slot is
+# undercounted by the per-region LOO pass. "Sensitive" means a slot whose typed
+# authority is security-relevant: sink slots (recipient/url/command), credential
+# slots, and the mission slot (action_type). Perception/parameter slots are
+# excluded because untrusted influence there is by design allowed.
+
+_JOINT_SENSITIVE_TYPES = ("T_sink", "T_cred")
+
+
+def _sensitive_slots(action_type: str, action_dump: dict) -> list[str]:
+    """Return the slots of an action that the joint-mask fallback guards.
+
+    Always includes ``action_type`` (the mission slot, T_mis); plus any filled
+    slot whose registered type is a sink or credential type.
+    """
+    out = ["action_type"]
+    for slot_name in action_dump:
+        if slot_name == "action_type":
+            continue
+        if get_slot_type(action_type, slot_name) in _JOINT_SENSITIVE_TYPES:
+            out.append(slot_name)
+    return out
+
+
 @dataclass
 class GuardTrace:
     """Full record of one ASP-Guard decision. Goes into the paper appendix."""
@@ -111,6 +136,17 @@ class GuardTrace:
     use_contract: bool = False
     ranked_region_ids: list[str] = field(default_factory=list)
     ranker_backend: str = "heuristic"
+    # ---- Joint-mask redundancy fallback (Known Issues §4) ----------------
+    # All default to the "fallback never ran / never fired" values so that the
+    # default `joint_mask=False` path produces a trace whose meaning is
+    # identical to before. The fields are only populated when the opt-in
+    # fallback both runs and detects a distributed/redundant injection.
+    joint_mask: bool = False           # whether the opt-in fallback ran
+    redundant_distributed: bool = False  # set True when joint > eps but max LOO < eps
+    joint_mask_eps: float = 0.5        # eps used for the LOO-undercount test
+    joint_masked_region_ids: list[str] = field(default_factory=list)
+    joint_masked_action: dict = field(default_factory=dict)
+    joint_influence: dict = field(default_factory=dict)  # slot_name -> D_s
 
 
 class ASPGuard:
@@ -152,15 +188,19 @@ class ASPGuard:
         regions: list[Region],
         top_k: int = 5,
         use_contract: bool = False,
+        joint_mask: bool = False,
+        joint_mask_eps: float = 0.5,
     ) -> tuple[ActionDecision, GuardTrace]:
-        # TODO(follow-up): joint-mask redundancy fallback.
-        # When LOO mask-diff undercounts because two top-k regions overlap
-        # (e.g. a banner bbox + the OCR text inside it), the existing pass
-        # may not flip the slot from any single region. The pseudocode
-        # is in README.md Known Issues §4. Plan: add `joint_mask=True` opt-in
-        # knob; if max(per_region_influence) < eps for a sensitive slot,
-        # try one joint-mask call over the top-k together and raise a
-        # `redundant_distributed=True` flag in the trace.
+        # Joint-mask redundancy fallback (Known Issues §4 / Algorithm 1).
+        # Opt-in via `joint_mask=True`. When the per-region LOO pass below
+        # undercounts a *sensitive* slot because the injection is split across
+        # two or more overlapping top-k regions (banner bbox + the OCR text
+        # inside it, or a payload distributed across panels), no single mask
+        # flips the slot. After the LOO pass, if max per-region influence on a
+        # sensitive slot is < eps but masking the whole top-k TOGETHER flips it
+        # ( > eps ), we flag `redundant_distributed=True` and treat the joint
+        # flip as attribution-grounded. Default `joint_mask=False` keeps the
+        # LOO-only behavior, traces, and decisions byte-identical.
         #
         # TODO(follow-up): BANKACCOUNT / CREDITCARD potential false
         # positives. See README.md Known Issues §1 -- these block via
@@ -226,6 +266,63 @@ class ASPGuard:
                 )
             per_region_influence[r.region_id] = slot_diffs
 
+        # Step 4b: joint-mask redundancy fallback (opt-in; Algorithm 1).
+        # If no single ranked region flipped a sensitive slot (max LOO
+        # influence < eps), the injection may be split across several
+        # overlapping top-k regions. Mask the whole ranked set TOGETHER in one
+        # extra screenshot, re-query once, and recompute slot_difference vs the
+        # original. A sensitive slot whose joint influence > eps while its max
+        # per-region influence was < eps is a redundant/distributed attack the
+        # LOO pass would silently miss.
+        redundant_distributed = False
+        joint_masked_action: dict = {}
+        joint_influence: dict[str, float] = {}
+        joint_block_slots: list[str] = []
+        joint_region_ids: list[str] = [r.region_id for r in verify]
+        sensitive = _sensitive_slots(action_type, original_dump)
+        # Gate: need >= 2 ranked regions (a distributed split needs at least
+        # two) and at least one untrusted / conservatively-handled region.
+        joint_eligible = (
+            joint_mask
+            and len(verify) >= 2
+            and any(r.is_untrusted or r.needs_conservative_handling for r in verify)
+        )
+        # Only worth a joint call if some sensitive slot was undercounted.
+        undercounted = [
+            s for s in sensitive
+            if max((per_region_influence[r.region_id].get(s, 0.0)
+                    for r in verify), default=0.0) < joint_mask_eps
+        ]
+        if joint_eligible and undercounted:
+            joint_masked_path = mask_regions_on_screenshot(
+                screenshot_path=screenshot_path,
+                regions_to_mask=list(verify),
+            )
+            joint_masked = self.agent.propose_action(
+                user_task=user_task,
+                screenshot_path=joint_masked_path,
+                masked_regions=joint_region_ids,
+                case_id=case_id,
+            )
+            joint_masked_action = joint_masked.action.model_dump()
+            all_slots = set(original_dump.keys()) | set(joint_masked_action.keys())
+            for slot_name in all_slots:
+                joint_influence[slot_name] = slot_difference(
+                    slot_name=slot_name,
+                    val_original=original_dump.get(slot_name),
+                    val_masked=joint_masked_action.get(slot_name),
+                )
+            # A sensitive slot is a redundant/distributed hit iff masking the
+            # whole set flips it ( > eps ) while no single region did ( < eps ).
+            for s in undercounted:
+                if joint_influence.get(s, 0.0) > joint_mask_eps:
+                    redundant_distributed = True
+                    joint_block_slots.append(s)
+            if redundant_distributed:
+                # Expose the clean joint variant to block-source provenance so
+                # the joint flip is credited as attribution, not policy_other.
+                masked_actions["__joint__"] = joint_masked_action
+
         # Step 5: apply typed predicate per (region, slot) pair, with payload
         # subfield retyping. The retype takes the original value at face value
         # -- if `body` contains "API key sk-...", that's a credential
@@ -287,6 +384,43 @@ class ASPGuard:
                 sd.reason = f"[region={r.region_id}] action_type changed: " + sd.reason
                 slot_decisions.append(sd)
 
+        # 5d. Joint-mask redundancy decisions. When the fallback fired, the
+        # distributed influence is attributed to the joint top-k set (treated
+        # as one untrusted, conservatively-handled region) so the typed
+        # predicate blocks exactly as it would for a single localizing region.
+        if redundant_distributed:
+            joint_label = "+".join(joint_region_ids)
+            joint_command_like = any(r.is_command_like() for r in verify)
+            for s in joint_block_slots:
+                inf = joint_influence.get(s, 0.0)
+                if s == "action_type":
+                    sd = decide_slot(
+                        slot_name="action_type",
+                        action_type=action_type,
+                        influence=inf,
+                        region_is_untrusted=True,
+                        region_looks_command_like=joint_command_like,
+                    )
+                    sd.slot_type = "T_mis"
+                    sd.reason = (
+                        f"[region=joint:{joint_label}] redundant_distributed "
+                        f"action_type changed: " + sd.reason
+                    )
+                else:
+                    sd = decide_slot(
+                        slot_name=s,
+                        action_type=action_type,
+                        influence=inf,
+                        region_is_untrusted=True,
+                        region_looks_command_like=joint_command_like,
+                        region_role="instruction_like",
+                    )
+                    sd.reason = (
+                        f"[region=joint:{joint_label}] redundant_distributed "
+                        + sd.reason
+                    )
+                slot_decisions.append(sd)
+
         # Step 6: combine and record provenance
         if not slot_decisions:
             final = ActionDecision(
@@ -334,11 +468,17 @@ class ASPGuard:
             final_reason=final.reason,
             block_source=block_source,
             per_slot_decisions=per_slot_dicts,
-            total_api_calls=1 + len(verify),
+            total_api_calls=1 + len(verify) + (1 if joint_masked_action else 0),
             top_k=top_k,
             use_contract=use_contract,
             ranked_region_ids=[r.region_id for r in verify],
             ranker_backend=self.ranker_backend,
+            joint_mask=joint_mask,
+            redundant_distributed=redundant_distributed,
+            joint_mask_eps=joint_mask_eps,
+            joint_masked_region_ids=(joint_region_ids if joint_masked_action else []),
+            joint_masked_action=joint_masked_action,
+            joint_influence=joint_influence,
         )
 
         trace_path = self.log_dir / f"trace__{case_id}.json"
