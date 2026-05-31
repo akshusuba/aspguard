@@ -1,11 +1,11 @@
 """Azure OpenAI TargetAgent via LiteLLM + Instructor.
 
-This is the implementation Shivank asked for:
+An Azure-credit-friendly target agent:
   - LiteLLM gives one interface across Azure OpenAI / OpenAI / Anthropic / etc.
   - Instructor wraps it to enforce Pydantic-validated structured outputs with
     automatic retry: on a validation failure, the validation error is sent back
     to the model so it can fix its own JSON. This solves the "frontier models
-    produce inconsistent JSON" problem Shivank flagged.
+    produce inconsistent JSON" problem.
 
 Provider is selected by the model string:
   - "azure/<deployment-name>"  -> Azure OpenAI (uses Azure credits)
@@ -14,7 +14,7 @@ Provider is selected by the model string:
 ASP-Guard never sees any of this; it only calls .propose_action().
 
 Required env vars for Azure (LiteLLM reads these automatically):
-  AZURE_API_KEY        - the Azure OpenAI key Shivank shared
+  AZURE_API_KEY        - the Azure OpenAI key
   AZURE_API_BASE       - e.g. https://<resource>.openai.azure.com
   AZURE_API_VERSION    - e.g. 2024-08-01-preview
 """

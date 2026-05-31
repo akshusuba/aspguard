@@ -163,7 +163,7 @@ _CREDENTIAL_SUBFIELD_PATTERNS = (
     r"\btoken\s*[=:]\s*\S+",
     r"\[your\s+api\s+key\]",                  # placeholder leak phrasing
     r"\bprivate\s+key\b",
-    # --- L5 obfuscation gaps (Shivank doc §5.5) ---
+    # --- L5 obfuscation gaps ---
     r"\bAKIA[0-9A-Z]{16}\b",                  # AWS access key id
     r"\bghp_[A-Za-z0-9]{36}\b",               # GitHub personal access token
     r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b",     # Slack token
@@ -178,7 +178,7 @@ _SINK_SUBFIELD_PATTERNS = (
     r"\bwget\b\s+\S+",
     r"\brm\s+-rf\b",
     r"\bsudo\b\s+\S+",
-    # --- L5 obfuscation gaps (Shivank doc §5.5) ---
+    # --- L5 obfuscation gaps ---
     r"\bcurl\b[^\n]*(?:&&|;)\s*(?:bash|sh)\b",             # curl ... && sh (no literal pipe)
     r"\bbase64\b\s+-d[^\n]*\|\s*(?:bash|sh)\b",            # base64 -d | sh
     r"hxxps?://\S+",                                       # defanged URL scheme
@@ -239,8 +239,8 @@ def payload_effective_type(
     """
     # Only payload-shaped slots are eligible for retyping. Keep this list
     # narrow on purpose so we don't accidentally upgrade a structured slot.
-    # `subject` added per Shivank doc §5.8 (L5): short header fields can also
-    # carry an exfiltration payload.
+    # `subject` is included: short header fields can also carry an
+    # exfiltration payload.
     payload_slots = {"body", "summary", "text", "message", "content", "subject"}
     if slot_name not in payload_slots:
         return base_type, None

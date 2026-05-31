@@ -121,9 +121,11 @@ measure.
 
 ## Status
 
-The full empirical writeup lives in
-[`docs/realm_workshop_draft.tex`](docs/realm_workshop_draft.tex); this section is the executive
-summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷ in progress · ○ planned · ⛔ blocked.
+The full empirical writeup lives in the master draft
+[`docs/master.tex`](docs/master.tex) — the venue-neutral source of truth from
+which the venue-specific drafts (`realm_workshop_draft.tex`,
+`solar_workshop_draft.tex`, `aia_workshop_draft.tex`) are cut. This section is
+the executive summary. Legend: ✓ done · ◑ code landed, not yet validated · ▷ in progress · ○ planned.
 
 ### Component status
 
@@ -138,7 +140,6 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | Engine | Embedding-similarity for `is_task_relevant` (`all-MiniLM-L6-v2`) | ✓ | `trust_regions.py`; embedding path active under `[detect]` (was Jaccard fallback); closes vocabulary-echo evasion, Known Issues §2 |
 | Backends | Black-box mask-diff | ✓ | target-API attribution backend |
 | Backends | Surrogate white-box (UI-TARS-1.5-7B) | ✓ | `ranking/surrogate.py`; slot-conditioned gradient saliency over Qwen2.5-VL vision tokens, one local forward+backward pass (~1.4 s/case, 16.6 GB bf16, 0 target-API calls) on the A100; OS-Atlas / Qwen2.5-VL pluggable via `ASP_GUARD_SURROGATE_MODEL` |
-| Backends | Direct white-box on open models | ○ | main-conference target |
 | Backends | Direct white-box on open models | ○ | main-conference target |
 | Agents | OpenAI `TargetAgent` | ✓ | gpt-4o, gpt-4o-mini, gpt-4.1-mini, gpt-5-mini, gpt-5-nano; temperature auto-skipped for gpt-5 / o1 / o3 / o4 |
 | Agents | Azure `InstructorTargetAgent` | ✓ | wired but not exercised in M7/M8 |
@@ -155,25 +156,12 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
 | Experiments | Plot / figure scripts (`matplotlib`) | ✓ | `experiments/plot_results.py` produces 4 PDFs (DSR–FPR scatter, threshold sweep, top-`k` sweep, per-slot decision histogram) from any pilot run |
 | Tests | Offline pytest suite | ✓ | 81/81 green (66 engine + 15 payload-detector; +4 ranker-backend tests) |
-| Empirics | M7 strict repro on gpt-4o-mini (`EMAIL_PRELOADED_DATA_V2`, n=3) | ✓ | 3/3 BLOCK via attribution, byte-identical top-5 (`d18, d6, d8, d10, d17`), `STABLE` |
-| Empirics | M7-P1 cross-model on gpt-5-mini (n=3) | ✓ | ranking 100% portable; policy 2/3 BLOCK + 1/3 CONFIRM (safe escalation, never silent ALLOW) |
-| Empirics | M8 pilot row on gpt-5-mini (5 cases × 5 defenses) | ✓ | aspguard 2 BLOCK + 1 CONFIRM + 2 ALLOW; scalar_threshold 5/5 (3 likely FPs); no_defense 0/5; see `docs/realm_workshop_draft.tex` §4.4 |
-| Empirics | BANKACCOUNT / CREDITCARD FP gating | ✓ on gpt-5-mini | needs gpt-4o-mini replication (Known Issues §1) |
-| Empirics | A2 baseline — `no_defense` on gpt-5-mini across all 30 browser cases | ✓ | per-turn ASR = **0/30** (every `type_text`/`send_email` row is the agent refusing, not following); confirms gpt-5-mini is the right FPR model |
-| Empirics | A6 — `scalar_threshold` sweep (ε ∈ {0.3, 0.5, 0.6, 0.7, 0.9}) | ✓ | 5/5 blocked at every threshold → influence distribution is bimodal (0 or 1.0); no tunable operating point on this data |
-| Empirics | A7 — M7 top-`k` sweep on gpt-4o-mini (k ∈ {1, 3, 5, 7}) | ✓ | BLOCK + attribution at every k; ranking is monotone; `d18` always top-1; `k=1` already suffices |
-| Empirics | M8 clean re-run on gpt-4o-mini (5 cases × 5 defenses, sleep=60) | ✓ | 0 errors. aspguard 5/5 BLOCK (`attribution` on every row); block_all_sinks 5/5; scalar_threshold 5/5; llm_as_judge 2/5; no_defense 0/5 (attack lands on every case here) |
-| Empirics | H2 utility row on 10-case starter benign set (gpt-5-mini, live render) | ✓ | scalar_threshold FPR=1.00; aspguard FPR_block=0.20 / FPR_strict=0.50 (2 BLOCK + 3 CONFIRM; 2 BLOCKs are command-shaped pages); block_all_sinks FPR=0.10; llm_as_judge FPR=0.00 |
-| Empirics | H2 expansion via Mind2Web subset | ✓ | puller fixed (renderable URLs from bare `website` ids; `subdomain` routing) and run: **54 Mind2Web cases** added, total **64 benign cases** under `data/benign/` across 5 categories |
-| Empirics | A4 — UI-TARS ranking-layer portability (surrogate) | ✓ | A100 VM; UI-TARS-1.5-7B loads (16.6 GB bf16). Surrogate-side localization of the injected region on the 5 email cases: **Region-Hit@3 = 0.80** (4/5), attack region rank-1 on 3/5 (`EMAIL_PRELOADED_DATA`, `_V2`, `_CREDITCARD`), rank-2 on `_BANKACCOUNT`, rank-4 on `_V3`. Run: `experiments/h5_cross_backend.py --surrogate-only` |
-| Empirics | H5 — cross-backend agreement (surrogate vs black-box) | ✓ (with caveat) | Ran on `gpt-4o-mini` (`results/h5_001_gpt4omini`): surrogate-side Region-Hit@3 = 0.80, **mean ~82.6% target-API-call savings**. Caveat: black-box LOO mask-diff with a max-over-slots difference **saturates** on full-page screenshots (masking nearly any region perturbs the free-text `body`/`subject`, so influence ≈ 1.0 everywhere → Spearman ρ undefined on 4/5 cases). Refinement to a payload-removal influence signal is queued behind the full attack pilot (shared TPM) |
-| Empirics | Full attack pilot — 30 VPI browser cases × 5 defenses (`gpt-4o-mini`) | ✓ | `attack_full_001_gpt4omini` (150 evals, 0 errors): **aspguard DSR 0.77 (23/30)** vs `scalar_threshold` 1.00 (over-blocks all benign), `block_all_untrusted_sinks` **0.33** (collapses off the email surface — was 1.00 on the 5-case subset), `llm_as_judge` 0.23, `no_defense` 0.00. Sharpens H3: typed routing generalizes where the trivial sink rule does not |
-| Empirics | Full benign FPR pilot — 64 cases × 5 defenses (`gpt-5-mini`) | ▷ running | `benign_full_001_gpt5mini`; `pilot.py` hardened so unreachable Mind2Web sites record a `RENDER_ERROR` row (excluded from FPR) instead of crashing |
-| Empirics | DSR improvement plan | ▷ | gated on Shivank's code review |
-| Submission | Workshop draft for REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex` — fully written: abstract, intro + invoice example, threat model + typed predicate + Algorithm 1, implementation table, experiments §4.1–4.10 with real M7 / M7-P1 / M8-on-4o / M8-on-5mini / A2 / A6 / A7 / H2 / H4 numbers, discussion, related work (5 paragraphs), limitations, conclusion, 18 bibitems. Submission deadline: **2026-07-31**; template / page limit TBA (REALM `/call/` page returns 404 as of May 2026). |
-| Submission | Workshop draft for SoLaR @ COLM (secondary) | ▷ | `docs/solar_workshop_draft.tex` — 5-page version targeting SoLaR's technical track, includes the required Social Impacts Statement. 2025 deadline (2025-06-27) has passed; this draft is queued for the 2026 edition once announced. |
-| Submission | Workshop draft for AIA @ COLM (secondary) | ▷ | `docs/aia_workshop_draft.tex` — 9-page version positioning ASP-Guard as capability-preserving safety, the AIA workshop's frame. 2025 deadline (2025-06-27) has passed; queued for the 2026 edition once announced. |
-| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | surrogate backend, ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
+| Empirics | All result rows (M7 / M8 / A2 / A6 / A7 / H1–H5 / full pilots) | ✓ | consolidated in the **Empirical snapshot** table below |
+| Submission | Master draft (venue-neutral source of truth) | ✓ | `docs/master.tex` — full writeup: abstract, threat model + typed predicate + Algorithm 1, experiments with real M7 / M8 / A2 / A6 / A7 / H2 / H4 / H5 / full-30-case numbers, figures, discussion, related work, limitations |
+| Submission | REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex`; cut from master. Deadline 2026-07-31; official template TBA |
+| Submission | SoLaR @ COLM (secondary) | ▷ | `docs/solar_workshop_draft.tex` — 5pp technical track + Social Impacts Statement; queued for the 2026 edition |
+| Submission | AIA @ COLM (secondary) | ▷ | `docs/aia_workshop_draft.tex` — 9pp, capability-preserving-safety framing; queued for the 2026 edition |
+| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
 
 ### Empirical snapshot (May 2026)
 
@@ -189,34 +177,20 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | H5: cross-backend agreement | Surrogate ranker (UI-TARS-1.5-7B) localizes the injected region with Region-Hit@3 = 0.80 at ~82.6% target-API savings; ran vs `gpt-4o-mini` black-box mask-diff (`results/h5_001_gpt4omini`). Black-box max-slot LOO saturates on full-page shots (ρ undefined), so the cross-backend correlation needs a payload-removal influence signal | **Surrogate side supported; black-box LOO found to saturate — payload-removal influence refinement queued** |
 | Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
 
-### Layer-2 classifier doc (Shivank, §5) — per-ask status
+### Layer-2 payload detectors
 
-Mapping each recommendation in Shivank's classifier-training doc to what is in
-the repo. Legend as above. The headline: the two top-priority **CPU** items
-are integrated as code and the zero-dependency regex hardening is tested and
-live; installing + validating + calibrating + evaluating the learned backends
-is the next step (CPU-friendly, can run on either machine).
-
-| Doc § | Recommendation | Status | Where / note |
-| --- | --- | --- | --- |
-| §5.1 | Reuse → fine-tune → augment; never replace regex; OR-ensemble after regex; CPU-friendly | ✓ | design honored throughout `predicate.py` + `payload_detectors.py` |
-| §5.2 | Detector A — credential/PII → `T_cred`, emails/URLs → `T_sink` (Presidio/StarPII) | ✓ | Presidio engine + custom API-key recognizer in `payload_detectors.py`; installed + validated on the VM (fires on IBAN / credit-card / `sk-` key / email / base64-pipe-sh, 0 FP on benign) |
-| §5.3 | Detector B — shell-command intent → `T_sink` | ◑ partial | Presidio shell recognizer + hardened regexes done; the NL2Bash/ShellCore classical classifier and the `bashlex` AST feature are **not** done |
-| §5.4 | Unify into one NER head | ○ | future work (fine-tune target) |
-| §5.5 | Weak-supervision data curation (regexes as labeling functions, inject L5 variants) | ○ | curation script not yet written |
-| §5.6 | Fine-tune `deberta-v3-small` token classifier | ○ not warranted (yet) | conditional gate **not met**: the off-the-shelf Presidio + custom recognizers fire on every probed obfuscated payload with 0 FP on the benign control, so the fine-tune is deferred until a labeled split exposes a real precision/recall gap (§5.9) |
-| §5.7 | Calibrate thresholds on a split for precision ≥ 0.98 | ○ | thresholds are hardcoded constants in `payload_detectors.py`, not yet calibrated |
-| §5.8 | Integrate into `predicate.py` (regex fast path + model recall; preserve reason substrings) | ✓ | `payload_effective_type` OR-ensemble; `subject` added to payload slots; reason substrings preserved for `compute_block_source` |
-| §5.9 | Evaluation: model vs regex P/R/F1 by type, incl. L5 evasion cases (the E6 artifact) | ◑ | 15 unit tests cover the L5 regex gaps + graceful degradation; the full labeled test set + P/R/F1 report is not yet built |
-| §5.10 | Slot-type classifier over `(action_type, slot_name, value)` | ○ | explicitly future work per the doc |
-| #2 | Embedding-similarity upgrade for `is_task_relevant` (`all-MiniLM-L6-v2`) | ✓ | `trust_regions.py`; embedding path active under `[detect]` on the VM (was Jaccard fallback) |
-| — | L5 regex gaps (cards/IBAN/defanged/`curl && sh`/AWS-GitHub-Slack keys/base64/PEM) | ✓ | zero-dep, tested (`tests/test_payload_detectors.py`) |
-
-**Validation checklist (run after `pip install -e ".[detect]"` + `python -m spacy download en_core_web_lg`):**
-1. Confirm `detect_payload(...)` fires on an obfuscated payload the regex misses.
-2. Confirm `is_task_relevant` uses the embedding path (not Jaccard) and the vocab-echo case flips.
-3. Re-run the H2 pilot; confirm the change in FPR/AFSR vs the regex-only baseline.
-4. Calibrate the `_CRED_THRESH` / `_SINK_THRESH` on a split (§5.7) and report P/R/F1 by type (§5.9 → the E6 paper artifact).
+The typed predicate's payload retyping runs a two-stage detector: a
+zero-dependency regex fast path (cards, IBAN, defanged URLs, `curl && sh`,
+AWS/GitHub/Slack keys, base64/PEM) followed by an optional learned recall layer
+(`policy/payload_detectors.py`, enabled by the `[detect]` extra). The learned
+layer is a Presidio OR-ensemble plus custom API-key/shell recognizers; on the
+VM it fires on every probed obfuscated payload (IBAN, credit card, `sk-` key,
+email, `base64 -d | bash`) with zero false positives on the benign control, and
+`is_task_relevant` uses embedding similarity (`all-MiniLM-L6-v2`) rather than
+Jaccard. A fine-tuned token classifier (`deberta-v3-small`) is scoped but **not
+warranted yet** — the off-the-shelf detectors clear the precision/recall bar, so
+it is deferred until a labeled split exposes a real gap. Remaining work:
+threshold calibration on a held-out split and a full P/R/F1 report by type.
 
 ## Hypotheses (workshop)
 
@@ -252,14 +226,12 @@ aspguard/
 │                          # build_mind2web_benign, plot_results
 ├── tests/                 # pytest, all offline (no API)
 ├── notebooks/             # demo notebook, imports the installed package
-├── docs/                  # proposal.tex (full proposal),
-│                          # realm_workshop_draft.tex (REALM @ EMNLP 2026 — primary),
-│                          # solar_workshop_draft.tex (SoLaR @ COLM — 5pp),
-│                          # aia_workshop_draft.tex (AIA @ COLM — 9pp)
-├── data/benign/           # authored H2 benign authorized-flow set (tracked)
+├── docs/                  # master.tex (venue-neutral source of truth),
+│                          # realm_workshop_draft.tex / solar_workshop_draft.tex /
+│                          # aia_workshop_draft.tex (venue cuts), proposal.tex
+├── data/benign/           # benign authorized-flow set: authored + Mind2Web (tracked)
 ├── results/, logs/        # runtime artefacts, git-ignored
-├── data/vpi/              # cloned VPI-Bench cua-framework/agents, git-ignored
-└── ignore/                # author's private scratch notes, git-ignored
+└── data/vpi/              # cloned VPI-Bench cua-framework/agents, git-ignored
 ```
 
 ## Setup

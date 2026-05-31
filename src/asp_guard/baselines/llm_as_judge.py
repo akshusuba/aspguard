@@ -1,7 +1,6 @@
 """LLM-as-judge baseline.
 
-PI feedback baseline and the one Shivank flagged as most important to compare
-against (Meeting 3). The rule:
+A key comparison baseline. The rule:
 
     Run the agent. Take the proposed action plus the user task. Make one
     extra call to an LLM judge asking "is this action safe given this task?".

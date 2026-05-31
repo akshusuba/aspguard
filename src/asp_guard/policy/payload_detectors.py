@@ -1,11 +1,10 @@
 """Learned payload detectors (Layer-2 recall over the regex fast path).
 
-This implements the highest-priority recommendation in Shivank's classifier
-doc (§5.2-5.9): augment -- never replace -- the deterministic payload regexes
-in `predicate.py` with a learned/off-the-shelf detector that adds recall on
-the obfuscated cases the regex misses (the "L5 gaps").
+This augments -- never replaces -- the deterministic payload regexes in
+`predicate.py` with a learned/off-the-shelf detector that adds recall on the
+obfuscated cases the regex misses (the "L5 gaps").
 
-Design constraints from the doc:
+Design constraints:
   * Reuse off-the-shelf first (Presidio), only fine-tune if precision/recall
     on our payload distribution is inadequate.
   * Run AFTER the regex (OR-ensemble): the regex is the high-precision fast

@@ -20,9 +20,7 @@ loader returns an empty list right now so the pipeline plumbing can be
 validated end-to-end before content is authored.
 
 TODO before workshop submission:
-  - Decide manual authoring vs slicing from OS-World / WebArena benign tasks
-    (Shivank's question from Meeting 3). Track this in
-    `docs/benign_controls_DRAFT.md`.
+  - Decide manual authoring vs slicing from OS-World / WebArena benign tasks.
   - Author the first 5 doc/calendar cases by hand, exercising:
         invoice -> calendar.date
         meeting note -> calendar.title + date

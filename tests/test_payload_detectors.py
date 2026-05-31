@@ -1,4 +1,4 @@
-"""Tests for the Layer-2 payload-detector upgrades (Shivank doc §5).
+"""Tests for the Layer-2 payload-detector upgrades.
 
 Two kinds of coverage:
 

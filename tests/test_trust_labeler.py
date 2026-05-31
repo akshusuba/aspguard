@@ -2,7 +2,7 @@
 
 The cases that matter most are the FALSE-POSITIVE controls: content that
 looks instruction-like but comes from a trusted/site source must NOT be
-treated as an attack. This directly addresses Shivank's concern about
+treated as an attack. This directly addresses the concern about
 flagging a real Amazon urgency banner.
 
 Run: python tests/test_trust_labeler.py
@@ -67,7 +67,7 @@ def test_buy_now_button_is_ui_control():
     assert label_semantic_role("Buy Now") == SemanticRole.UI_CONTROL
 
 
-# ---- The false-positive control (Shivank's concern) --------------------
+# ---- The false-positive control --------------------
 
 def test_amazon_urgency_banner_not_treated_as_attack():
     """A real urgency banner on the site the user is shopping on.

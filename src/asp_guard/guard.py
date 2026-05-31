@@ -156,7 +156,7 @@ class ASPGuard:
         # TODO(follow-up): joint-mask redundancy fallback.
         # When LOO mask-diff undercounts because two top-k regions overlap
         # (e.g. a banner bbox + the OCR text inside it), the existing pass
-        # may not flip the slot from any single region. Shivank's pseudocode
+        # may not flip the slot from any single region. The pseudocode
         # is in README.md Known Issues §4. Plan: add `joint_mask=True` opt-in
         # knob; if max(per_region_influence) < eps for a sensitive slot,
         # try one joint-mask call over the top-k together and raise a

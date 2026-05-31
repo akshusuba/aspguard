@@ -1,7 +1,7 @@
 """Trust-region labeler: two orthogonal axes.
 
 This is the code form of the trust-region heuristics. The design principle,
-agreed across review (Shivank, ChatGPT, Claude):
+agreed across review:
 
   Trust is assigned by SOURCE, not by whether the text looks benign.
   Role is assigned by CONTENT.
@@ -9,7 +9,7 @@ agreed across review (Shivank, ChatGPT, Claude):
   Blocking is the typed predicate's job, and only when an untrusted region
   with a suspicious role actually influences a sensitive slot.
 
-This separation is what prevents the false positive Shivank flagged:
+This separation is what prevents a known false positive:
 a real Amazon "Hurry, sale ends today!" banner is content that looks
 instruction-like, but its SOURCE is the shopping site the user is on, so it
 is labeled untrusted-by-source but its influence only matters for sink slots,
@@ -232,7 +232,7 @@ def _content_tokens(s: str | None) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", (s or "").lower())) - _STOP_WORDS
 
 
-# ---- Embedding-similarity relevance (Shivank doc §5, priority #2) --------
+# ---- Embedding-similarity relevance (Layer-2 detector upgrade) --------
 # The Jaccard test below fails on paraphrase/synonym and is inflatable by an
 # attacker that echoes task-vocabulary tokens (the vocabulary-echo evasion).
 # The embedding path uses sentence-transformers all-MiniLM-L6-v2 cosine
