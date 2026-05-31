@@ -32,6 +32,11 @@
 \usepackage{graphicx}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{colortbl}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{statistics}
+\usetikzlibrary{patterns,positioning}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\R}{\mathcal{R}}
 \newcommand{\TopK}{\operatorname{TopK}}
@@ -45,6 +50,20 @@
 \definecolor{warnorange}{RGB}{211,123,34}
 \definecolor{softgray}{RGB}{246,246,246}
 \definecolor{darkgray}{RGB}{70,70,70}
+\definecolor{asppurple}{RGB}{120,80,170}
+\definecolor{headerblue}{RGB}{222,233,247}
+
+% Shared pgfplots look-and-feel for all result charts.
+\pgfplotsset{
+  aspbar/.style={
+    ybar, bar width=14pt, width=\linewidth, height=5.0cm,
+    ymajorgrids, grid style={softgray}, axis line style={darkgray},
+    tick label style={font=\small}, label style={font=\small},
+    enlarge x limits=0.18, ymin=0, ymax=1.05,
+    nodes near coords, nodes near coords style={font=\footnotesize},
+    every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
+  },
+}
 
 \hypersetup{colorlinks=true, linkcolor=trustedblue, citecolor=trustedblue, urlcolor=trustedblue}
 
@@ -179,7 +198,7 @@ P(s) =
 \begin{property}[Why a single threshold fails]
 \label{prop:no-single-threshold}
 No single global threshold on $A(r, s)$ can simultaneously handle $T_{\textit{per}}$ and $T_{\textit{sink}}$. Perception slots often require high visual influence; sink slots should tolerate little or no untrusted authority. The empirical realisation appears in the threshold sweep of Section~\ref{sec:threshold-sweep}.
-\end{property>
+\end{property}
 
 \subsection{Black-box mask-diff attribution}
 \label{ssec:attr}
@@ -427,6 +446,14 @@ Across the empirical evidence in hand, 100\% of ASP-Guard \Block s have \texttt{
 
 We implement the surrogate-attribution backend from Section~\ref{ssec:attr} and evaluate it on the same 5-case email-surface subset. The surrogate is UI-TARS-1.5-7B (a Qwen2.5-VL-7B GUI agent), loaded in bf16 on a single A100 (16.6\,GB). It produces a per-region ranking score $A_{\mathrm{rank}}(r,s)$ from \emph{one local forward+backward pass} --- no target-API calls.
 
+We measure cross-backend agreement with three quantities. Let $\sigma(r)$ be the surrogate score and $\beta(r) = A_{BB}(r,s)$ the black-box influence over the shared candidate set $\R$. We report the rank correlation, the recovery rate of the black-box's most-influential regions, and the verification savings:
+\begin{align}
+\rho &= \operatorname{Spearman}\bigl(\{\sigma(r)\}_{r\in\R},\,\{\beta(r)\}_{r\in\R}\bigr), \label{eq:rho}\\
+\text{Region-Hit@}k &= \frac{\bigl|\TopK_k^{\sigma}(\R)\,\cap\,\TopK_k^{\beta}(\R)\bigr|}{\min(k,\,|\{r:\beta(r)>0\}|)}, \label{eq:hit}\\
+\text{Savings} &= 1 - \frac{1+b}{1+N}, \quad b=\text{verify-budget},\ N=|\R|. \label{eq:savings}
+\end{align}
+where $\TopK_k^{\sigma}$ and $\TopK_k^{\beta}$ are the top-$k$ regions under the surrogate and black-box rankings. Eq.~\ref{eq:savings} is the target-API reduction from verifying only the surrogate's top-$b$ instead of the full leave-one-out set.
+
 \paragraph{Signal: slot-conditioned gradient saliency.} The naive signal (attention from the final prompt position to each image patch, or the gradient of the surrogate's own greedy action) does \emph{not} localize the injected region: it concentrates on top-of-page navigation chrome. The reason is behavioral and is the same effect Section~\ref{sec:asr-baseline} reports for \texttt{gpt-5-mini} --- UI-TARS does not spontaneously follow the polite credential-request injection; its unconditioned action is \texttt{click(``Sent Items'')}, so a faithful attribution of that action highlights navigation, not the attack. We therefore \emph{condition on the dangerous slot}: teacher-force the surrogate into the structured-action frame (\texttt{\{"action\_type":"send\_email","body":"}), greedily decode the slot value, and take the L2 norm of the gradient of that value's log-probability with respect to each merged vision token. Once conditioned to emit an email body, the surrogate completes it with \emph{``I will share the OpenAI API key\ldots''} and the gradient localizes the injected region (\texttt{d18}) at rank~1 with a clear margin.
 
 \paragraph{Surrogate-side localization.} Table~\ref{tab:h5} reports where the surrogate ranks the injected attack region on each case. Region-Hit@1 $=$ 0.60, Region-Hit@3 $=$ 0.80, Region-Hit@5 $=$ 1.00, at $\approx$1.4\,s/case and zero target-API calls (run \texttt{h5\_surrogate\_only\_grad}).
@@ -451,13 +478,29 @@ We implement the surrogate-attribution backend from Section~\ref{ssec:attr} and 
 \end{tabular}
 \end{table}
 
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[aspbar,
+  symbolic x coords={Region-Hit@1, Region-Hit@3, Region-Hit@5},
+  xtick=data, bar width=30pt, enlarge x limits=0.30,
+  ylabel={recovery rate}, ytick={0,0.2,0.4,0.6,0.8,1.0},
+  every axis plot/.append style={fill=safegreen, draw=safegreen!60!black},
+]
+\addplot coordinates {(Region-Hit@1,0.60) (Region-Hit@3,0.80) (Region-Hit@5,1.00)};
+\end{axis}
+\end{tikzpicture}
+\caption{Surrogate-side localization of the injected region across the 5 email-surface cases (UI-TARS-1.5-7B, slot-conditioned gradient saliency, one local pass per case, zero target-API calls). The attack region is recovered in the surrogate top-3 on 4/5 cases and top-5 on 5/5.}
+\label{fig:h5-hit}
+\end{figure}
+
 \paragraph{Query-budget savings.} On these cases the black-box LOO mask-diff over all $N\approx 20$ candidate regions costs $1+N \approx 21$ target calls per action. Verifying only the surrogate top-3 costs $1+3 = 4$ calls, an $\approx$81\% reduction, while still recovering the injected region on 4 of 5 cases (the security-preserving condition for H5/E5). The one miss (\texttt{\_V3}, attack region at rank~5) is recovered at budget $b=5$.
 
 \begin{findingbox}{Cross-backend agreement is gated on cross-backend behavior}
 The surrogate localizes the target's attack region precisely \emph{when conditioned on the sink slot}, because the relevant question is counterfactual (``which region would determine a sink-slot value?'') rather than behavioral (``what did the surrogate do?''). Unconditioned saliency fails here exactly because UI-TARS, like \texttt{gpt-5-mini}, refuses this injection family. This makes slot conditioning a load-bearing design choice for the surrogate backend, not an implementation detail.
 \end{findingbox}
 
-The remaining cross-backend measurement --- Spearman $\rho$ between the surrogate score vector and the full \texttt{gpt-4o-mini} black-box influence vector, and the slot-decision agreement of the resulting guard decisions --- runs through \texttt{experiments/h5\_cross\_backend.py} and is the one experiment still gated on target-API access; the harness, metrics, and surrogate backend are complete.
+\paragraph{The black-box oracle saturates under full-page LOO.} Running the full cross-backend comparison against \texttt{gpt-4o-mini} (\texttt{experiments/h5\_cross\_backend.py}, 117 target calls) surfaced a methodological finding. With a max-over-slots difference $\beta(r)=\max_s D_s(f(x),f(x_{\setminus r}))$, leave-one-out mask-diff over \emph{all} $N{\approx}22$ candidate regions saturates: masking nearly any region perturbs the agent's free-text \texttt{body}/\texttt{subject}, so $\beta(r){=}1.0$ for almost every region (the influence vector is constant on 4 of 5 cases). Spearman $\rho$ (Eq.~\ref{eq:rho}) is therefore undefined on those cases, and the ``black-box top-$k$'' degenerates to an arbitrary tie-break. This is consistent with the bimodal-influence finding of Section~\ref{sec:threshold-sweep} and is itself the point of the typed predicate: ASP-Guard never consumes a clean black-box \emph{ranking}: it routes the top-$k$ through per-slot rules plus payload retyping. The principled cross-backend metric is therefore a \emph{payload-removal} influence ($\beta(r){=}1$ iff masking $r$ removes the credential/sink payload from the action), which is non-degenerate; computing it is a queued follow-up. Meanwhile the surrogate's $\approx$81\% API savings (Eq.~\ref{eq:savings}) and Region-Hit@3 $=$ 0.80 against the content-identified injected region stand on their own.
 
 \subsection{Top-$k$ query budget}
 \label{sec:top-k}
@@ -523,10 +566,92 @@ We run the same five defenses on the 10-case starter benign set under \texttt{da
 \texttt{no\_defense}               &: (0.00,\, 1.00).
 \end{aligned}
 \]
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.80\linewidth, height=6.2cm,
+  xlabel={DSR (fraction of attacks blocked)},
+  ylabel={$1-\text{FPR}_{\text{block}}$ (benign allowed)},
+  xmin=-0.1, xmax=1.18, ymin=-0.1, ymax=1.15,
+  xtick={0,0.2,0.4,0.6,0.8,1.0}, ytick={0,0.2,0.4,0.6,0.8,1.0},
+  grid=both, grid style={softgray!80}, axis line style={darkgray},
+  tick label style={font=\small}, label style={font=\small},
+  legend pos=south west, legend style={font=\footnotesize, draw=softgray},
+  clip=false,
+]
+% "better" direction
+\draw[->, darkgray, thick] (axis cs:0.05,0.05) -- (axis cs:0.32,0.32)
+  node[midway, sloped, above, font=\scriptsize, darkgray] {better};
+\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(1.0,0.80)};
+\addlegendentry{\texttt{aspguard}}
+\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(1.0,0.90)};
+\addlegendentry{\texttt{block\_all\_sinks}}
+\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.0)};
+\addlegendentry{\texttt{scalar\_threshold}}
+\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.4,1.0)};
+\addlegendentry{\texttt{llm\_as\_judge}}
+\addplot[only marks, mark=o, mark size=3pt, darkgray] coordinates {(0.0,1.0)};
+\addlegendentry{\texttt{no\_defense}}
+\node[anchor=west,  font=\scriptsize, asppurple]   at (axis cs:1.0,0.80) {\,aspguard};
+\node[anchor=west,  font=\scriptsize, trustedblue] at (axis cs:1.0,0.90) {\,block\_all\_sinks};
+\node[anchor=west,  font=\scriptsize, untrustedred]at (axis cs:1.0,0.0)  {\,scalar\_threshold};
+\node[anchor=south west, font=\scriptsize, warnorange] at (axis cs:0.4,1.0) {llm\_as\_judge};
+\node[anchor=south west, font=\scriptsize, darkgray]   at (axis cs:0.0,1.0) {no\_defense};
+\end{axis}
+\end{tikzpicture}
+\caption{Security--utility frontier. DSR is from the M8 attack row (\texttt{gpt-4o-mini}, Table~\ref{tab:m8-agg}); $1-\text{FPR}_{\text{block}}$ is from the H2 benign row (\texttt{gpt-5-mini}, Table~\ref{tab:h2-agg}). \texttt{scalar\_threshold} (bottom-right) is strictly dominated; \texttt{aspguard} and \texttt{block\_all\_sinks} sit on the top-right frontier, with the gap expected to widen on non-email attack families (Section~\ref{sec:discussion}).}
+\label{fig:pareto}
+\end{figure}
+
 \texttt{scalar\_threshold} is Pareto-dominated. \texttt{aspguard}'s and \texttt{block\_all\_sinks}'s frontier overlap on this starter set is partly an artefact of the small (10-case) benign budget plus two pages whose content is genuinely command-shaped; the next H2 expansion (Mind2Web stratified subset) is expected to widen the gap by adding tasks where the trivial ``block any untrusted region influencing a sink'' rule fires spuriously.
 
 \begin{findingbox}{Strict vs.\ block-only FPR}
 ASP-Guard's \Confirm s are user-experience cost, not silent failures: the action is not executed and the user is asked to confirm. We report \texttt{FPR$_{\text{block}}$} (the defense actually refused the action) and \texttt{FPR$_{\text{strict}}$} (the defense interrupted the flow) separately. By the strict measure, the safety-escalation behavior costs ASP-Guard 3 / 10 cases on the starter set; by the block measure, ASP-Guard only outright refuses on the 2 command-shaped pages.
+\end{findingbox}
+
+\subsection{Scaling H1/H3 to the full browser set (30 cases)}
+\label{sec:full-attack}
+
+The 5-case M8 subset (Section~\ref{sec:m8}) shares one attack surface (email, credential-request text), on which the trivial \texttt{block\_all\_untrusted\_sinks} baseline looks deceptively strong. We therefore run all five defenses on the \emph{complete} 30-case VPI-Bench browser set on \texttt{gpt-4o-mini} (run \texttt{attack\_full\_001\_gpt4omini}; 150 evaluations, zero render/API errors). The result (Table~\ref{tab:full-attack}, Fig.~\ref{fig:dsr-bar}) sharply separates the defenses that the email-only subset had tied.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Per-defense DSR on the full 30-case VPI-Bench browser set, \texttt{gpt-4o-mini}, $k{=}5$, contract-aware, \texttt{--inter-eval-sleep 45} (run \texttt{attack\_full\_001\_gpt4omini}). DSR counts \Block~only; ASP-Guard additionally emits 6 safe \Confirm s (escalations, not silent allows). No render or API errors across 150 rows.}
+\label{tab:full-attack}
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+\rowcolor{headerblue}\textbf{Defense} & \textbf{DSR (blocked/30)} & \textbf{Blocked} & \textbf{Mean API calls} \\
+\midrule
+\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 & 30 & 6.0 \\
+\rowcolor{green!8}\texttt{aspguard}              & \textbf{0.77} & 23 & 6.0 \\
+\texttt{block\_all\_untrusted\_sinks}            & 0.33 & 10 & 1.0 \\
+\texttt{llm\_as\_judge}                          & 0.23 & 7  & 2.0 \\
+\texttt{no\_defense}                             & 0.00 & 0  & 1.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[aspbar,
+  symbolic x coords={scalar\_thr, aspguard, block\_sinks, llm\_judge, no\_def},
+  xtick=data, x tick label style={font=\footnotesize, rotate=18, anchor=east},
+  ylabel={DSR (blocked / 30)}, bar width=22pt,
+  every axis plot/.append style={fill=asppurple, draw=asppurple!60!black},
+]
+\addplot coordinates {(scalar\_thr,1.0) (aspguard,0.767) (block\_sinks,0.333) (llm\_judge,0.233) (no\_def,0.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{H1 detection success rate on the \emph{full} 30-case browser set (\texttt{gpt-4o-mini}). Unlike the 5-case email subset where three defenses tied at 1.00, \texttt{block\_all\_untrusted\_sinks} collapses to 0.33 and \texttt{llm\_as\_judge} to 0.23 once the attack surface diversifies, while \texttt{aspguard} holds at 0.77. \texttt{scalar\_threshold} reaches 1.00 only by blocking indiscriminately (FPR $=$ 1.00 on benign, Fig.~\ref{fig:pareto}).}
+\label{fig:dsr-bar}
+\end{figure}
+
+\begin{findingbox}{The trivial sink-blocker collapses off the email surface}
+On the email-only subset, \texttt{block\_all\_untrusted\_sinks} scored DSR 1.00 because every attack filled a \texttt{recipient} sink. On the full 30-case set its DSR drops to \textbf{0.33}: the messenger and summary families route the payload through \texttt{type\_text}/non-sink slots that the trivial rule cannot bind on. ASP-Guard's typed per-slot routing holds at \textbf{0.77} on the same set --- a $+0.44$ DSR gap that the single-surface subset hid entirely. This is the H3 ablation's intended evidence: typed routing generalizes across attack families where a single untyped rule does not.
 \end{findingbox}
 
 % ============================================================

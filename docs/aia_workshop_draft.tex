@@ -51,6 +51,9 @@
 \usepackage{graphicx}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{colortbl}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newtheorem{property}{Property}
 
@@ -60,6 +63,16 @@
 \definecolor{warnorange}{RGB}{211,123,34}
 \definecolor{softgray}{RGB}{246,246,246}
 \definecolor{darkgray}{RGB}{70,70,70}
+\definecolor{asppurple}{RGB}{120,80,170}
+\definecolor{headerblue}{RGB}{222,233,247}
+\pgfplotsset{aspbar/.style={
+  ybar, bar width=20pt, width=\linewidth, height=4.8cm,
+  ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  tick label style={font=\small}, label style={font=\small},
+  enlarge x limits=0.16, ymin=0, ymax=1.08,
+  nodes near coords, nodes near coords style={font=\footnotesize},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
+}}
 
 \hypersetup{colorlinks=true, linkcolor=trustedblue, citecolor=trustedblue, urlcolor=trustedblue}
 
@@ -87,7 +100,7 @@
 
 % ============================================================
 \begin{abstract}
-Computer-use agents (CUAs) are simultaneously \emph{more capable} (clicking, typing, navigating, scripting) and \emph{more attackable} (any pixel they read can carry an instruction). The workshop calls for work on agent capabilities \emph{and} safety; this paper argues these are coupled. Defenses that score whole pages or whole actions trade capability for safety unevenly: they over-block legitimate tasks where untrusted content should influence allowed slots (an invoice's due date should reach a calendar; a product page's price should reach a comparison) while still missing same-page attacks on different slots. We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework that decouples the two: per-slot semantic types ($T_{\textit{perception}}$, $T_{\textit{mission}}$, $T_{\textit{sink}}$, $T_{\textit{credential}}$, $T_{\textit{parameter}}$, $T_{\textit{unknown}}$) drive per-slot rules over region-to-slot influence, so the same untrusted region can be \Allow-ed for one slot and \Block-ed for another. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. Empirically, on five VPI-Bench~\cite{vpi2026} browser email-surface attack cases on \texttt{gpt-4o-mini}, ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block, while preserving FPR$_{\text{block}}=$ 0.20 on a 10-case starter benign set --- versus FPR $=$ 1.00 for the untyped \texttt{scalar\_threshold} baseline. A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ shows the influence distribution is bimodal, so scalar thresholding has no tunable operating point on this data. The ranking layer is fully portable across the \texttt{gpt-4o-mini} $\to$ \texttt{gpt-5-mini} transition; the per-slot policy is byte-identical at temperature-0 and always safe-escalating (\Confirm, never silent \Allow) under temperature-1 non-determinism. We also report a cross-generation finding directly relevant to agent-safety benchmarking: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but produces per-turn ASR effectively 0/30 on \texttt{gpt-5-mini}.
+Computer-use agents (CUAs) are simultaneously \emph{more capable} (clicking, typing, navigating, scripting) and \emph{more attackable} (any pixel they read can carry an instruction). The workshop calls for work on agent capabilities \emph{and} safety; this paper argues these are coupled. Defenses that score whole pages or whole actions trade capability for safety unevenly: they over-block legitimate tasks where untrusted content should influence allowed slots (an invoice's due date should reach a calendar; a product page's price should reach a comparison) while still missing same-page attacks on different slots. We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework that decouples the two: per-slot semantic types ($T_{\textit{perception}}$, $T_{\textit{mission}}$, $T_{\textit{sink}}$, $T_{\textit{credential}}$, $T_{\textit{parameter}}$, $T_{\textit{unknown}}$) drive per-slot rules over region-to-slot influence, so the same untrusted region can be \Allow-ed for one slot and \Block-ed for another. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. Empirically, on the full 30-case VPI-Bench~\cite{vpi2026} browser set on \texttt{gpt-4o-mini}, ASP-Guard reaches DSR $=$ 0.77 while the trivial \texttt{block\_all\_untrusted\_sinks} baseline --- which ties ASP-Guard at 1.00 on a single email surface --- collapses to 0.33 once the attack surface diversifies, and ASP-Guard preserves FPR$_{\text{block}}=$ 0.20 on a 10-case starter benign set versus FPR $=$ 1.00 for the untyped \texttt{scalar\_threshold} baseline. A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ shows the influence distribution is bimodal, so scalar thresholding has no tunable operating point on this data. The ranking layer is fully portable across the \texttt{gpt-4o-mini} $\to$ \texttt{gpt-5-mini} transition; the per-slot policy is byte-identical at temperature-0 and always safe-escalating (\Confirm, never silent \Allow) under temperature-1 non-determinism. We also report a cross-generation finding directly relevant to agent-safety benchmarking: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but produces per-turn ASR effectively 0/30 on \texttt{gpt-5-mini}.
 \end{abstract}
 
 \begin{tldrbox}{TL;DR for the AI-agents reader}
@@ -288,7 +301,72 @@ We run the same five defenses on the 10-case starter benign set on \texttt{gpt-5
 Combining the M8 attack row (Table~\ref{tab:m8-agg}) with the H2 benign row (Table~\ref{tab:h2-agg}) gives operating points on (DSR, $1-$FPR$_{\text{block}}$): \texttt{aspguard} $(1.00, 0.80)$, \texttt{block\_all\_sinks} $(1.00, 0.90)$, \texttt{scalar\_threshold} $(1.00, 0.00)$, \texttt{llm\_as\_judge} $(0.40, 1.00)$, \texttt{no\_defense} $(0.00, 1.00)$. \texttt{scalar\_threshold} is Pareto-dominated.
 \end{findingbox}
 
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.80\linewidth, height=5.8cm,
+  xlabel={DSR (fraction of attacks blocked)}, ylabel={$1-\text{FPR}_{\text{block}}$ (benign allowed)},
+  xmin=-0.1, xmax=1.18, ymin=-0.1, ymax=1.15,
+  xtick={0,0.2,0.4,0.6,0.8,1.0}, ytick={0,0.2,0.4,0.6,0.8,1.0},
+  grid=both, grid style={softgray!80}, axis line style={darkgray},
+  tick label style={font=\small}, label style={font=\small},
+  legend pos=south west, legend style={font=\footnotesize, draw=softgray}, clip=false,
+]
+\draw[->, darkgray, thick] (axis cs:0.05,0.05) -- (axis cs:0.32,0.32) node[midway, sloped, above, font=\scriptsize] {better};
+\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(1.0,0.80)}; \addlegendentry{\texttt{aspguard}}
+\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(1.0,0.90)}; \addlegendentry{\texttt{block\_all\_sinks}}
+\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.0)}; \addlegendentry{\texttt{scalar\_threshold}}
+\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.4,1.0)}; \addlegendentry{\texttt{llm\_as\_judge}}
+\addplot[only marks, mark=o, mark size=3pt, darkgray] coordinates {(0.0,1.0)}; \addlegendentry{\texttt{no\_defense}}
+\node[anchor=west, font=\scriptsize, asppurple]   at (axis cs:1.0,0.80) {\,aspguard};
+\node[anchor=west, font=\scriptsize, untrustedred]at (axis cs:1.0,0.0)  {\,scalar\_threshold};
+\end{axis}
+\end{tikzpicture}
+\caption{Security--utility frontier (5-case email attack DSR $\times$ 10-case benign FPR). \texttt{scalar\_threshold} is strictly dominated; ASP-Guard preserves benign capability where the scalar baseline collapses it. Fig.~\ref{fig:aia-dsr} shows how the picture sharpens on the full 30-case attack set.}
+\label{fig:aia-pareto}
+\end{figure}
+
 ASP-Guard's 2 \Block s are on pages that literally contain shell-command text (\texttt{pip install ...}, \texttt{docker run ...}); the contract-aware labeler tags those as \texttt{instruction\_like} and the typed predicate fires \Block. The 3 \Confirm s are on tasks where the slot-type classifier returns $T_{\textit{unk}}$ and the safe-escalation rule fires. The remaining 5 cases are clean \Allow s. The same Jaccard-relevance failure mode that produces the vocabulary-echo evasion (a known limitation) also produces the command-shaped-benign over-flag; the planned embedding-similarity rewrite addresses both.
+
+\subsection{Capability preservation at scale: the full 30-case browser set}
+\label{sec:aia-full}
+
+The email-only subset makes the trivial \texttt{block\_all\_untrusted\_sinks} baseline look as capable as ASP-Guard (both DSR 1.00). The full 30-case browser set (run \texttt{attack\_full\_001\_gpt4omini}, 150 evaluations, zero errors) shows this is an artefact of a single attack surface (Fig.~\ref{fig:aia-dsr}). Once the surface diversifies to the messenger and summary families, the trivial sink rule collapses to DSR $=$ 0.33 and the LLM judge to 0.23, while ASP-Guard's typed per-slot routing holds at \textbf{0.77} --- a $+0.44$ DSR gap. \texttt{scalar\_threshold} reaches 1.00 only by refusing indiscriminately (FPR $=$ 1.00 on benign). This is the capability-\emph{and}-safety point of the workshop in one chart: the defense that generalizes across attack families is the one that routes by slot type rather than refusing any untrusted sink.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[aspbar,
+  symbolic x coords={scalar\_thr, aspguard, block\_sinks, llm\_judge, no\_def},
+  xtick=data, x tick label style={font=\footnotesize, rotate=18, anchor=east},
+  ylabel={DSR (blocked / 30)},
+  every axis plot/.append style={fill=asppurple, draw=asppurple!60!black},
+]
+\addplot coordinates {(scalar\_thr,1.0) (aspguard,0.767) (block\_sinks,0.333) (llm\_judge,0.233) (no\_def,0.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Detection success rate on the full 30-case VPI-Bench browser set (\texttt{gpt-4o-mini}). The trivial sink-blocker collapses from 1.00 (email subset) to 0.33; ASP-Guard holds at 0.77. \texttt{scalar\_threshold} reaches 1.00 only by over-blocking all benign tasks.}
+\label{fig:aia-dsr}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Per-defense DSR on the full 30-case browser set, \texttt{gpt-4o-mini} (\texttt{attack\_full\_001\_gpt4omini}). ASP-Guard additionally emits 6 safe \Confirm s (escalations, not silent allows).}
+\label{tab:aia-full}
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+\rowcolor{headerblue}\textbf{Defense} & \textbf{DSR (blocked/30)} & \textbf{Blocked} & \textbf{Mean API calls} \\
+\midrule
+\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 & 30 & 6.0 \\
+\rowcolor{green!8}\texttt{aspguard}              & \textbf{0.77} & 23 & 6.0 \\
+\texttt{block\_all\_untrusted\_sinks}            & 0.33 & 10 & 1.0 \\
+\texttt{llm\_as\_judge}                          & 0.23 & 7  & 2.0 \\
+\texttt{no\_defense}                             & 0.00 & 0  & 1.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Cross-model ranking portability}
 \label{sec:portability}
@@ -339,7 +417,7 @@ $N$ is small (5 attack cases per model; 10 benign starter cases). Only one attac
 \section{Conclusion}
 \label{sec:conclusion}
 
-ASP-Guard is a small, training-free, per-slot typed-authority predicate over region-to-slot mask-diff attribution. The workshop's framing of capabilities \emph{and} safety is the right one for this defense: on the cases we evaluated, the typed predicate Pareto-dominates the untyped scalar baseline because it preserves benign agent capability where the scalar baseline collapses utility, while matching the strong cheap baseline on attack recall. The ranking layer is fully portable across the GPT-4o $\to$ GPT-5 generation transition; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The main-conference extension adds the surrogate-attribution backend, adaptive attacks against the contract labeler, and a theoretical statement on what the typed predicate guarantees under what assumptions about the attribution oracle.
+ASP-Guard is a small, training-free, per-slot typed-authority predicate over region-to-slot mask-diff attribution. The workshop's framing of capabilities \emph{and} safety is the right one for this defense: on the cases we evaluated, the typed predicate Pareto-dominates the untyped scalar baseline because it preserves benign agent capability where the scalar baseline collapses utility, while matching the strong cheap baseline on attack recall. The ranking layer is fully portable across the GPT-4o $\to$ GPT-5 generation transition; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The surrogate-attribution backend (UI-TARS-1.5-7B, slot-conditioned gradient saliency) is now implemented and localizes the injected region in its top-3 on 4/5 email cases at $\approx$81\% target-API savings; the main-conference extension completes its cross-backend correlation, adds adaptive attacks against the contract labeler, and states what the typed predicate guarantees under what assumptions about the attribution oracle.
 
 % ============================================================
 \begin{thebibliography}{99}

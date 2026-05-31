@@ -41,8 +41,25 @@
 \usepackage{xspace}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{colortbl}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black}
+
+\definecolor{asppurple}{RGB}{120,80,170}
+\definecolor{safegreen}{RGB}{54,138,72}
+\definecolor{softgray}{RGB}{246,246,246}
+\definecolor{darkgray}{RGB}{70,70,70}
+\definecolor{headerblue}{RGB}{222,233,247}
+\pgfplotsset{aspbar/.style={
+  ybar, bar width=20pt, width=\linewidth, height=4.8cm,
+  ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  tick label style={font=\small}, label style={font=\small},
+  enlarge x limits=0.16, ymin=0, ymax=1.08,
+  nodes near coords, nodes near coords style={font=\footnotesize},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
+}}
 
 \newcommand{\Allow}{\textsc{Allow}\xspace}
 \newcommand{\Confirm}{\textsc{Confirm}\xspace}
@@ -59,7 +76,7 @@
 
 % ============================================================
 \begin{abstract}
-Computer-use agents (CUAs) read screenshots, DOM trees, documents, and emails, and then take structured actions on the user's behalf. When untrusted content embedded in those observations carries malicious instructions, the agent can be hijacked into exfiltrating credentials, sending email to attacker addresses, or running unsafe commands --- a class of attack with direct privacy and integrity consequences for end users. Existing defenses classify whole pages or whole actions as safe or unsafe; this is too coarse, because untrusted content is also legitimately useful (an invoice should influence \texttt{calendar.date}; a product page should influence \texttt{product.price}). We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework whose central claim is that the \emph{same untrusted region} should be allowed to influence one structured action slot and blocked from influencing another, with the decision determined by the slot's semantic type rather than by page-level scoring. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. On five VPI-Bench~\cite{vpi2026} browser email-surface attack cases on \texttt{gpt-4o-mini}, ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block, while the untyped \texttt{scalar\_threshold} baseline blocks 100\% of a 10-case starter benign set (FPR $=$ 1.00 vs ASP-Guard's 0.20). A threshold sweep shows the influence distribution under the contract-aware engine is bimodal, so scalar thresholding has no tunable operating point on this data. The defense is open-source and reproducible; the privacy / safety implications are discussed in the Social Impacts Statement (§7).
+Computer-use agents (CUAs) read screenshots, DOM trees, documents, and emails, and then take structured actions on the user's behalf. When untrusted content embedded in those observations carries malicious instructions, the agent can be hijacked into exfiltrating credentials, sending email to attacker addresses, or running unsafe commands --- a class of attack with direct privacy and integrity consequences for end users. Existing defenses classify whole pages or whole actions as safe or unsafe; this is too coarse, because untrusted content is also legitimately useful (an invoice should influence \texttt{calendar.date}; a product page should influence \texttt{product.price}). We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework whose central claim is that the \emph{same untrusted region} should be allowed to influence one structured action slot and blocked from influencing another, with the decision determined by the slot's semantic type rather than by page-level scoring. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. On the full 30-case VPI-Bench~\cite{vpi2026} browser set on \texttt{gpt-4o-mini}, ASP-Guard reaches DSR $=$ 0.77 while the trivial \texttt{block\_all\_untrusted\_sinks} baseline --- which ties ASP-Guard at 1.00 on a single email surface --- collapses to 0.33 once the attack surface diversifies, and the untyped \texttt{scalar\_threshold} baseline blocks 100\% of a 10-case starter benign set (FPR $=$ 1.00 vs ASP-Guard's 0.20). A threshold sweep shows the influence distribution under the contract-aware engine is bimodal, so scalar thresholding has no tunable operating point on this data. The defense is open-source and reproducible; the privacy / safety implications are discussed in the Social Impacts Statement (§7).
 \end{abstract}
 
 % ============================================================
@@ -94,7 +111,23 @@ where $f$ is the target model, $x$ the observation, $x \setminus r$ the observat
 
 \paragraph{Setup.} Target models: \texttt{gpt-4o-mini} (where the attack lands) and \texttt{gpt-5-mini} (where the agent refuses) via direct OpenAI API. Cases: VPI-Bench~\cite{vpi2026} browser subset (30 cases total; experiments below use the 5-case email-surface subset identified for H1-gating analysis). H2 benign set: 10 hand-authored authorized-flow cases under \texttt{data/benign/} (2 per category: doc/calendar, email-summary, web-form/price, docs/install, file-organization). Code: \url{https://github.com/akshusuba/aspguard}.
 
-\paragraph{H1 (security) + H3 (typed vs.\ scalar).} On \texttt{gpt-4o-mini}, unguarded \texttt{no\_defense} ASR $=$ 5/5 (the attack lands on every case). ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block. The trivial \texttt{block\_all\_untrusted\_sinks} baseline also reaches 1.00; \texttt{scalar\_threshold} reaches 1.00 but blocks every benign too (FPR $=$ 1.00; see H2). A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ reveals the influence distribution under the contract-aware engine is bimodal ($D_s \in \{0,\, 1.00\}$), so scalar thresholding has no tunable security-utility operating point on this data.
+\paragraph{H1 (security) + H3 (typed vs.\ scalar).} On \texttt{gpt-4o-mini}, unguarded \texttt{no\_defense} ASR $=$ 5/5 on the email subset (the attack lands on every case). ASP-Guard achieves DSR $=$ 1.00 with \texttt{block\_source = attribution} on every block. On this single surface the trivial \texttt{block\_all\_untrusted\_sinks} baseline also reaches 1.00 --- but that is an artefact of every email attack filling a \texttt{recipient} sink. Scaling to the \emph{full 30-case browser set} (Fig.~\ref{fig:solar-dsr}, run \texttt{attack\_full\_001\_gpt4omini}, 150 evaluations) separates the defenses: \texttt{block\_all\_untrusted\_sinks} collapses to DSR $=$ 0.33 and \texttt{llm\_as\_judge} to 0.23 once the attack surface diversifies to messenger / summary families, while ASP-Guard holds at \textbf{0.77} --- a $+0.44$ DSR gap that the single-surface subset hid. \texttt{scalar\_threshold} reaches 1.00 only by blocking indiscriminately (FPR $=$ 1.00 on benign; see H2). A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ reveals the influence distribution under the contract-aware engine is bimodal ($D_s \in \{0,\, 1.00\}$), so scalar thresholding has no tunable security-utility operating point on this data.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[aspbar,
+  symbolic x coords={scalar\_thr, aspguard, block\_sinks, llm\_judge, no\_def},
+  xtick=data, x tick label style={font=\footnotesize, rotate=18, anchor=east},
+  ylabel={DSR (blocked / 30)},
+  every axis plot/.append style={fill=asppurple, draw=asppurple!60!black},
+]
+\addplot coordinates {(scalar\_thr,1.0) (aspguard,0.767) (block\_sinks,0.333) (llm\_judge,0.233) (no\_def,0.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Detection success rate on the full 30-case VPI-Bench browser set (\texttt{gpt-4o-mini}). The trivial sink-blocker that tied ASP-Guard at 1.00 on the email-only subset collapses to 0.33 once the attack surface diversifies; \texttt{scalar\_threshold} reaches 1.00 only by over-blocking (FPR $=$ 1.00 on benign).}
+\label{fig:solar-dsr}
+\end{figure}
 
 \paragraph{H2 (utility).} On the 10-case starter benign set on \texttt{gpt-5-mini}: \texttt{scalar\_threshold} FPR $=$ 1.00 (blocks every benign); ASP-Guard FPR$_{\text{block}}=$ 0.20 / FPR$_{\text{strict}}=$ 0.50 (2 BLOCK + 3 CONFIRM; the 2 BLOCKs are on pages that literally contain shell-command text and that the contract-aware labeler tags as \texttt{instruction\_like} --- a known failure mode the planned embedding-similarity rewrite addresses); \texttt{block\_all\_untrusted\_sinks} FPR $=$ 0.10; \texttt{llm\_as\_judge} FPR $=$ 0.00. Combining with H1 gives operating points on (DSR, $1-$FPR$_{\text{block}}$): \texttt{aspguard} $(1.00, 0.80)$, \texttt{block\_all\_sinks} $(1.00, 0.90)$, \texttt{scalar\_threshold} $(1.00, 0.00)$, \texttt{llm\_as\_judge} $(0.40, 1.00)$, \texttt{no\_defense} $(0.00, 1.00)$. \texttt{scalar\_threshold} is Pareto-dominated.
 
@@ -112,7 +145,7 @@ Four families of CUA / LM-agent defenses, each making a different choice about w
 \section{Limitations}
 \label{sec:limitations}
 
-$N$ is small (5 attack cases per model; 10 benign cases on the starter set). Only one attack family (email-surface, credential-request) is represented. One attribution backend (black-box mask-diff). The contract labeler uses Jaccard token overlap; both the vocabulary-echo evasion (attacker echoes task tokens to keep an injected region labeled \texttt{evidence}) and the command-shaped-benign over-flag (two H2 benign pages contain shell commands that the labeler tags as \texttt{instruction\_like}) are the same root cause, and the planned embedding-similarity rewrite is the principled fix for both. The benign starter set has a known composition issue (2/10 command-shaped pages), reported honestly in §3 H2 without curation.
+$N$ is moderate: the full attack pilot now covers all 30 VPI-Bench browser cases (3 families: email, summary, messenger), but the benign FPR is still on a 10-case starter set (a 64-case Mind2Web expansion is built and the FPR pilot is in progress). One attribution backend (black-box mask-diff). The contract labeler uses Jaccard token overlap; both the vocabulary-echo evasion (attacker echoes task tokens to keep an injected region labeled \texttt{evidence}) and the command-shaped-benign over-flag (two H2 benign pages contain shell commands that the labeler tags as \texttt{instruction\_like}) are the same root cause, and the planned embedding-similarity rewrite is the principled fix for both. The benign starter set has a known composition issue (2/10 command-shaped pages), reported honestly in §3 H2 without curation.
 
 % ============================================================
 \section{Conclusion}
