@@ -319,6 +319,35 @@ def _print_aggregate_table(agg: dict[str, Any]) -> None:
     print("=" * 92)
 
 
+def _build_target_agent(model: Optional[str]):
+    """Route --model to the right TargetAgent.
+
+    Non-OpenAI frontier families (azure / anthropic / gemini / vertex / groq /
+    bedrock) go through LiteLLM via `InstructorTargetAgent`, which reads the
+    provider key (ANTHROPIC_API_KEY, GEMINI_API_KEY, ...) from the environment.
+    Direct gpt-* / o-series go through `OpenAITargetAgent`. Returns None if no
+    usable key is present.
+    """
+    m = (model or "").lower()
+    instructor_prefixes = (
+        "azure/", "claude", "anthropic/", "gemini/", "gemini-",
+        "vertex_ai/", "groq/", "bedrock/",
+    )
+    if m.startswith(instructor_prefixes):
+        from asp_guard.agents import InstructorTargetAgent
+        return InstructorTargetAgent(model=model, log_dir="./logs")
+    if not model and os.environ.get("AZURE_API_KEY"):
+        from asp_guard.agents import InstructorTargetAgent
+        return InstructorTargetAgent(model="azure/gpt-4o", log_dir="./logs")
+    if os.environ.get("OPENAI_API_KEY"):
+        from asp_guard.agents import OpenAITargetAgent
+        return OpenAITargetAgent(model=model or "gpt-4o-mini", log_dir="./logs")
+    if os.environ.get("AZURE_API_KEY"):
+        from asp_guard.agents import InstructorTargetAgent
+        return InstructorTargetAgent(model=model or "azure/gpt-4o", log_dir="./logs")
+    return None
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cases", choices=["vpi_browser", "benign", "both"],
@@ -374,21 +403,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.offline:
         agent = ScriptedFakeAgent()
     else:
-        # Pick the first agent we can construct. The user can edit this
-        # block to force a specific provider.
-        if os.environ.get("AZURE_API_KEY"):
-            from asp_guard.agents import InstructorTargetAgent
-            agent = InstructorTargetAgent(
-                model=args.model or "azure/gpt-4o", log_dir="./logs",
-            )
-        elif os.environ.get("OPENAI_API_KEY"):
-            from asp_guard.agents import OpenAITargetAgent
-            agent = OpenAITargetAgent(
-                model=args.model or "gpt-4o-mini", log_dir="./logs",
-            )
-        else:
-            print("ERROR: neither AZURE_API_KEY nor OPENAI_API_KEY set, and "
-                  "--offline not passed. Set a key or pass --offline.")
+        agent = _build_target_agent(args.model)
+        if agent is None:
+            print("ERROR: no usable target-model key in env (need OPENAI_API_KEY, "
+                  "AZURE_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY), and "
+                  "--offline not passed.")
             return 2
 
     # Build the ranker once so the GPU surrogate weights load a single time and
