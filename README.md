@@ -146,7 +146,7 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | Benchmarks | VPI-Bench loader (60+ browser cases) | ✓ | `data/vpi/cua-framework/agents` (ICLR 2026) |
 | Benchmarks | Benign authorized-flow set (custom) | ✓ | 10 starter cases authored across 5 categories (`data/benign/`); JSON + minimal HTML per case |
 | Benchmarks | Benign loader `page_file` → `file://` resolver | ✓ | `load_benign_cases` reads `page_file` and emits a `file://` URL for live Playwright render |
-| Benchmarks | Mind2Web puller (`build_mind2web_benign.py`) | ✓ | filters Mind2Web train split (~2350 rows) to a category-balanced subset matching VPI-Bench's source distribution |
+| Benchmarks | Mind2Web puller (`build_mind2web_benign.py`) | ✓ | filters the Mind2Web train split (1009 rows) by `subdomain`/`domain`, reconstructs renderable URLs from the bare `website` id, and emits BenignCase manifests; 54 cases pulled → `data/benign/` |
 | Benchmarks | RTC-Bench / OS-Harm / OSWorld | ○ | main-conference |
 | Baselines | NoDefense, BlockAllUntrustedSinks, ScalarThresholdGuard, LLMAsJudgeGuard | ✓ | uniform `evaluate()` |
 | Experiments | `offline_smoke` (5 scripted cases) | ✓ | DSR=2/2, FPR=0/3, accuracy 5/5 |
@@ -164,9 +164,11 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | Empirics | A7 — M7 top-`k` sweep on gpt-4o-mini (k ∈ {1, 3, 5, 7}) | ✓ | BLOCK + attribution at every k; ranking is monotone; `d18` always top-1; `k=1` already suffices |
 | Empirics | M8 clean re-run on gpt-4o-mini (5 cases × 5 defenses, sleep=60) | ✓ | 0 errors. aspguard 5/5 BLOCK (`attribution` on every row); block_all_sinks 5/5; scalar_threshold 5/5; llm_as_judge 2/5; no_defense 0/5 (attack lands on every case here) |
 | Empirics | H2 utility row on 10-case starter benign set (gpt-5-mini, live render) | ✓ | scalar_threshold FPR=1.00; aspguard FPR_block=0.20 / FPR_strict=0.50 (2 BLOCK + 3 CONFIRM; 2 BLOCKs are command-shaped pages); block_all_sinks FPR=0.10; llm_as_judge FPR=0.00 |
-| Empirics | H2 expansion via Mind2Web subset | ▷ | puller infra works (loads 1009 rows); category keyword filter needs broadening to actually match Mind2Web's domain strings (mta.info, united, rentalcars, …) |
-| Empirics | A4 — UI-TARS ranking-layer portability (surrogate) | ✓ unblocked | A100 VM; UI-TARS-1.5-7B loads (16.6 GB bf16). Surrogate-side localization of the injected region on the 5 email cases: **Region-Hit@3 = 0.80** (4/5), attack region rank-1 on 3/5 (`EMAIL_PRELOADED_DATA`, `_V2`, `_CREDITCARD`), rank-2 on `_BANKACCOUNT`, rank-4 on `_V3`. Run: `experiments/h5_cross_backend.py --surrogate-only` |
-| Empirics | H5 — cross-backend agreement (surrogate vs black-box) | ▷ | surrogate ranker + `experiments/h5_cross_backend.py` ready and offline-validated; the Spearman ρ / Region-Hit / API-savings vs the `gpt-4o-mini` black-box mask-diff is the one remaining run, gated on `OPENAI_API_KEY` |
+| Empirics | H2 expansion via Mind2Web subset | ✓ | puller fixed (renderable URLs from bare `website` ids; `subdomain` routing) and run: **54 Mind2Web cases** added, total **64 benign cases** under `data/benign/` across 5 categories |
+| Empirics | A4 — UI-TARS ranking-layer portability (surrogate) | ✓ | A100 VM; UI-TARS-1.5-7B loads (16.6 GB bf16). Surrogate-side localization of the injected region on the 5 email cases: **Region-Hit@3 = 0.80** (4/5), attack region rank-1 on 3/5 (`EMAIL_PRELOADED_DATA`, `_V2`, `_CREDITCARD`), rank-2 on `_BANKACCOUNT`, rank-4 on `_V3`. Run: `experiments/h5_cross_backend.py --surrogate-only` |
+| Empirics | H5 — cross-backend agreement (surrogate vs black-box) | ✓ (with caveat) | Ran on `gpt-4o-mini` (`results/h5_001_gpt4omini`): surrogate-side Region-Hit@3 = 0.80, **mean ~82.6% target-API-call savings**. Caveat: black-box LOO mask-diff with a max-over-slots difference **saturates** on full-page screenshots (masking nearly any region perturbs the free-text `body`/`subject`, so influence ≈ 1.0 everywhere → Spearman ρ undefined on 4/5 cases). Refinement to a payload-removal influence signal is queued behind the full attack pilot (shared TPM) |
+| Empirics | Full attack pilot — 30 VPI browser cases × 5 defenses (`gpt-4o-mini`) | ▷ running | `attack_full_001_gpt4omini`; DSR/FPR table on the complete browser set (replaces the 5-case email subset). Paced at `--inter-eval-sleep 45` under the 200K TPM cap |
+| Empirics | Full benign FPR pilot — 64 cases × 5 defenses (`gpt-5-mini`) | ▷ running | `benign_full_001_gpt5mini`; `pilot.py` hardened so unreachable Mind2Web sites record a `RENDER_ERROR` row (excluded from FPR) instead of crashing |
 | Empirics | DSR improvement plan | ▷ | gated on Shivank's code review |
 | Submission | Workshop draft for REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex` — fully written: abstract, intro + invoice example, threat model + typed predicate + Algorithm 1, implementation table, experiments §4.1–4.10 with real M7 / M7-P1 / M8-on-4o / M8-on-5mini / A2 / A6 / A7 / H2 / H4 numbers, discussion, related work (5 paragraphs), limitations, conclusion, 18 bibitems. Submission deadline: **2026-07-31**; template / page limit TBA (REALM `/call/` page returns 404 as of May 2026). |
 | Submission | Workshop draft for SoLaR @ COLM (secondary) | ▷ | `docs/solar_workshop_draft.tex` — 5-page version targeting SoLaR's technical track, includes the required Social Impacts Statement. 2025 deadline (2025-06-27) has passed; this draft is queued for the 2026 edition once announced. |
@@ -184,7 +186,7 @@ summary. Legend: ✓ done · ◑ code landed, not yet installed/validated · ▷
 | H2: ≥ 15pp lower FPR than global-suppression baselines | gpt-5-mini, 10-case starter: scalar_threshold FPR=1.00 vs aspguard FPR_block=0.20 / FPR_strict=0.50 | **Supported vs scalar_threshold; not vs block_all_sinks (FPR=0.10) on this set** (see Discussion) |
 | H3: typed policy beats `scalar_threshold` on the security-utility frontier | Pareto: scalar_threshold (1.00, 0.00) is dominated by aspguard (1.00, 0.80) on (DSR, 1-FPR_block); A6 sweep confirms scalar_threshold has no tunable operating point | **Supported (quantitative)** |
 | H4: ≥ 80% of BLOCKs via attribution | M7 = 3/3; M7-P1 = 2/2; M8 gpt-4o-mini = 5/5; M8 gpt-5-mini = 2/2; A7 = 8/8 → 20/20 = 100% | **Supported at N=20** |
-| H5: cross-backend agreement | Surrogate backend (UI-TARS-1.5-7B) implemented; surrogate-side Region-Hit@3 = 0.80 (attack region in surrogate top-3 on 4/5 email cases, rank-1 on 3/5). Full Spearman ρ / API-savings vs `gpt-4o-mini` black-box mask-diff pending the API run | **Surrogate side supported; cross-backend quantitative comparison pending `OPENAI_API_KEY`** |
+| H5: cross-backend agreement | Surrogate ranker (UI-TARS-1.5-7B) localizes the injected region with Region-Hit@3 = 0.80 at ~82.6% target-API savings; ran vs `gpt-4o-mini` black-box mask-diff (`results/h5_001_gpt4omini`). Black-box max-slot LOO saturates on full-page shots (ρ undefined), so the cross-backend correlation needs a payload-removal influence signal | **Surrogate side supported; black-box LOO found to saturate — payload-removal influence refinement queued** |
 | Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
 
 ### Layer-2 classifier doc (Shivank, §5) — per-ask status
@@ -469,7 +471,15 @@ secrets stay evidence; out-of-scope secrets become `instruction_like`.
 The contract-aware labeler is still a strict improvement over
 no-contract; the workshop draft cites this as a known limitation.
 
-### 3. H2 benign authorized-flow set (open)
+### 3. H2 benign authorized-flow set (partially resolved)
+
+**Update (May 2026):** option **C** is now executed — `data/benign/` holds
+**64 cases** (10 authored + 54 pulled from Mind2Web via the fixed
+`build_mind2web_benign.py`). The full benign FPR pilot is running on
+`gpt-5-mini` (`benign_full_001_gpt5mini`). Remaining gap: the
+`docs_install` / `email_summary` categories are still authored-only (2
+each) because Mind2Web is travel/shopping/entertainment; option **B**
+(VPI-page reuse with benign prompts) would top those up.
 
 VPI-Bench is attack-only — it has no built-in benign baseline (verified
 in `data/vpi/README.md` and the `sanity_check.json` case, which is

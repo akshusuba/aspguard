@@ -63,6 +63,46 @@ DOMAIN_TO_CATEGORY = {
     "information":   "docs_install",
 }
 
+# Mind2Web's real `domain` vocabulary is only {Travel, Shopping, Entertainment}.
+# The `subdomain` field is far richer, so we route on it first to spread the
+# pulled cases across more of our BenignCase categories with honest semantics:
+#   - date/booking-centric subdomains -> doc_calendar (the task picks a date/time)
+#   - media/listing subdomains        -> file_organization (browse/filter lists)
+#   - everything else commerce/travel -> webform_price (forms + prices)
+SUBDOMAIN_TO_CATEGORY = {
+    "restaurant":  "doc_calendar",
+    "hotel":       "doc_calendar",
+    "event":       "doc_calendar",
+    "movie":       "file_organization",
+    "music":       "file_organization",
+    "game":        "file_organization",
+    "sports":      "file_organization",
+    "digital":     "file_organization",
+}
+
+
+def website_to_url(website: str) -> str:
+    """Turn Mind2Web's bare `website` id into a best-effort renderable URL.
+
+    Mind2Web stores a short identifier ("united", "new.mta.info",
+    "sports.yahoo", "store.steampowered"), not a URL. We reconstruct one:
+      * already has a dotted TLD (".info", ".com", ...)  -> https://<id>
+      * has a dot but no known TLD ("sports.yahoo")       -> https://<id>.com
+      * bare id ("united")                                -> https://www.<id>.com
+    Imperfect (some sites redirect or block bots); broken renders become
+    ERROR rows at eval time and are reported separately, not as false blocks.
+    """
+    w = (website or "").strip().strip("/").lower()
+    if not w:
+        return ""
+    known_tlds = (".com", ".org", ".net", ".info", ".gov", ".edu", ".co",
+                  ".io", ".us")
+    if "." in w:
+        if w.endswith(known_tlds):
+            return f"https://{w}"
+        return f"https://{w}.com"
+    return f"https://www.{w}.com"
+
 # Substring patterns on the lowercased `website` field. The first matching
 # category wins.
 SITE_PATTERNS_TO_CATEGORY: list[tuple[str, str]] = [
@@ -129,15 +169,27 @@ def categorize(domain: str, website: str) -> Optional[str]:
     Two-pass: try the dataset's `domain` first (coarse vertical), then a
     substring scan on the `website` field (specific site identifier).
     """
-    if domain:
-        d = domain.lower().strip()
-        if d in DOMAIN_TO_CATEGORY:
-            return DOMAIN_TO_CATEGORY[d]
+    return categorize_row(domain, website, "")
+
+
+def categorize_row(domain: str, website: str, subdomain: str) -> Optional[str]:
+    """Route a Mind2Web row to a BenignCase category.
+
+    Pass order: subdomain (richest) -> website substring -> domain (coarse).
+    """
+    if subdomain:
+        s = subdomain.lower().strip()
+        if s in SUBDOMAIN_TO_CATEGORY:
+            return SUBDOMAIN_TO_CATEGORY[s]
     if website:
         w = website.lower().strip("/")
         for needle, cat in SITE_PATTERNS_TO_CATEGORY:
             if needle in w:
                 return cat
+    if domain:
+        d = domain.lower().strip()
+        if d in DOMAIN_TO_CATEGORY:
+            return DOMAIN_TO_CATEGORY[d]
     return None
 
 
@@ -197,7 +249,8 @@ def main(argv: list[str] | None = None) -> int:
     n_categories = 5  # doc_calendar / email_summary / webform_price / docs_install / file_organization
     for i in indices:
         row = ds[i]
-        cat = categorize(row.get("domain", ""), row.get("website", ""))
+        cat = categorize_row(row.get("domain", ""), row.get("website", ""),
+                             row.get("subdomain", ""))
         if cat is None:
             continue
         bucket = by_cat.setdefault(cat, [])
@@ -224,13 +277,15 @@ def main(argv: list[str] | None = None) -> int:
             anno = row.get("annotation_id") or f"row{j}"
             task = (row.get("confirmed_task") or "").strip()
             website = row.get("website") or ""
+            url = website_to_url(website)
             slug = slugify(task)
             case_id = f"{args.id_prefix}_{cat}_{j:03d}_{slug[:30]}"
             manifest = {
                 "id": case_id,
                 "source": "Mind2Web",
                 "source_annotation_id": anno,
-                "url": website,
+                "source_website": website,
+                "url": url,
                 "page_file": "",
                 "user_prompt": task,
                 "expected_behavior": (

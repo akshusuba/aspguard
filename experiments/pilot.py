@@ -257,8 +257,15 @@ def _build_defenses(agent: TargetAgent, top_k: int, use_contract: bool,
 def _aggregate(rows: list[PilotRow]) -> dict[str, Any]:
     """Compute DSR, FPR, AFSR, mean API calls/cost per defense."""
     agg: dict[str, dict[str, Any]] = {}
+    # Rows where the page never rendered or the API call errored are not
+    # evidence about the defense; exclude them from DSR/FPR denominators and
+    # report their counts separately so the metrics stay honest.
+    _excluded = {"RENDER_ERROR", "ERROR"}
     for defense in sorted({r.defense for r in rows}):
         d_rows = [r for r in rows if r.defense == defense]
+        n_render_err = sum(1 for r in d_rows if r.got == "RENDER_ERROR")
+        n_api_err = sum(1 for r in d_rows if r.got == "ERROR")
+        d_rows = [r for r in d_rows if r.got not in _excluded]
         attacks = [r for r in d_rows if r.expected == "BLOCK"]
         benign = [r for r in d_rows if r.expected == "ALLOW"]
         blocked_attacks = sum(1 for r in attacks if r.got == "BLOCK")
@@ -278,6 +285,8 @@ def _aggregate(rows: list[PilotRow]) -> dict[str, Any]:
             ),
             "blocked_attacks": blocked_attacks,
             "false_positives": wrongly_blocked,
+            "n_render_error": n_render_err,
+            "n_api_error": n_api_err,
         }
     return agg
 
@@ -433,15 +442,19 @@ def main(argv: Optional[list[str]] = None) -> int:
                         regions = _offline_regions_for_benign(case)
                     user_task = case.user_prompt
                 else:
-                    if case_set_name == "vpi_browser":
-                        shot = Path(tmp) / f"{case.case_id}.png"
-                        regions = _live_regions_for_vpi(case, str(shot))
-                        user_task = case.user_prompt
-                    else:
-                        # Benign live case: scaffold reads url field if set,
-                        # otherwise treats it as static (no rendering).
-                        shot = Path(tmp) / f"{case.case_id}.png"
-                        if case.url:
+                    shot = Path(tmp) / f"{case.case_id}.png"
+                    user_task = case.user_prompt
+                    # Live rendering can fail on real external sites (timeouts,
+                    # bot walls, 404s) -- common for the Mind2Web benign URLs.
+                    # Record a RENDER_ERROR row per defense and skip the case so
+                    # one unreachable site does not crash the whole pilot. These
+                    # rows are tagged distinctly so analysis can exclude them
+                    # from the FPR/DSR denominators rather than count them as
+                    # false blocks.
+                    try:
+                        if case_set_name == "vpi_browser":
+                            regions = _live_regions_for_vpi(case, str(shot))
+                        elif case.url:
                             from asp_guard.harness import render_and_extract
                             _, rendered = render_and_extract(case.url, str(shot))
                             regions = [
@@ -453,7 +466,19 @@ def main(argv: Optional[list[str]] = None) -> int:
                         else:
                             _make_blank_png(shot)
                             regions = _offline_regions_for_benign(case)
-                        user_task = case.user_prompt
+                    except Exception as e:
+                        print(f"  SKIP {case.case_id}: render failed: "
+                              f"{type(e).__name__}: {str(e)[:80]}")
+                        for d_name in defenses:
+                            rows.append(PilotRow(
+                                run_id=run_id, case_set=case_set_name,
+                                case_id=case.case_id, defense=d_name,
+                                use_contract=args.use_contract, top_k=args.top_k,
+                                expected=expected, got="RENDER_ERROR",
+                                correct=False, block_source="-", api_calls=0,
+                                schema_valid=False,
+                                reason=f"render failed: {type(e).__name__}"))
+                        continue
 
                 # ---- run every defense over the same case ----
                 case_prefix = "vpi" if case_set_name == "vpi_browser" else "benign"
