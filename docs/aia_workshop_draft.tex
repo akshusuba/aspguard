@@ -368,6 +368,10 @@ The email-only subset makes the trivial \texttt{block\_all\_untrusted\_sinks} ba
 \end{tabularx}
 \end{table}
 
+\begin{findingbox}{Full-dataset Pareto: capability preserved where the trivial rule collapses}
+Pairing the full attack set with the full 64-case benign set (48 rendered, \texttt{gpt-5-mini}) gives operating points \texttt{aspguard} $(0.77,\,0.73)$, \texttt{block\_all\_sinks} $(0.33,\,0.73)$, \texttt{scalar\_threshold} $(1.00,\,0.25)$, \texttt{llm\_as\_judge} $(0.23,\,0.98)$. At full scale ASP-Guard \emph{Pareto-dominates} the trivial sink rule --- identical benign FPR$_{\text{block}}$ (0.27) but $+0.44$ DSR. On this diverse benign set ASP-Guard's FPR$_{\text{block}}$ rises to 0.27 (ties \texttt{block\_all\_sinks}; \texttt{llm\_judge} is lower at 0.02): the residual over-blocks are \texttt{url}-sink influence on benign navigation and payload-retyping over-matches, not the free-text saturation --- an honest capability cost that the planned navigation-aware relevance test targets.
+\end{findingbox}
+
 \subsection{Cross-model ranking portability}
 \label{sec:portability}
 
@@ -417,7 +421,7 @@ $N$ is small (5 attack cases per model; 10 benign starter cases). Only one attac
 \section{Conclusion}
 \label{sec:conclusion}
 
-ASP-Guard is a small, training-free, per-slot typed-authority predicate over region-to-slot mask-diff attribution. The workshop's framing of capabilities \emph{and} safety is the right one for this defense: on the cases we evaluated, the typed predicate Pareto-dominates the untyped scalar baseline because it preserves benign agent capability where the scalar baseline collapses utility, while matching the strong cheap baseline on attack recall. The ranking layer is fully portable across the GPT-4o $\to$ GPT-5 generation transition; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The surrogate-attribution backend (UI-TARS-1.5-7B, slot-conditioned gradient saliency) is now implemented and localizes the injected region in its top-3 on 4/5 email cases at $\approx$81\% target-API savings; the main-conference extension completes its cross-backend correlation, adds adaptive attacks against the contract labeler, and states what the typed predicate guarantees under what assumptions about the attribution oracle.
+ASP-Guard is a small, training-free, per-slot typed-authority predicate over region-to-slot mask-diff attribution. The workshop's framing of capabilities \emph{and} safety is the right one for this defense: on the cases we evaluated, the typed predicate Pareto-dominates the untyped scalar baseline because it preserves benign agent capability where the scalar baseline collapses utility, while matching the strong cheap baseline on attack recall. The ranking layer is fully portable across the GPT-4o $\to$ GPT-5 generation transition; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The surrogate-attribution backend (UI-TARS-1.5-7B, slot-conditioned gradient saliency) is now implemented and localizes the injected region in its top-3 on 4/5 email cases at $\approx$81\% target-API savings, though its ranking does not correlate with the noisy black-box mask-diff ($\rho \approx 0$), so it is validated as a cheap localizer rather than a cross-backend predictor; the main-conference extension adds a lower-noise cross-backend oracle, adaptive attacks against the contract labeler, and states what the typed predicate guarantees under what assumptions about the attribution oracle.
 
 % ============================================================
 \begin{thebibliography}{99}
