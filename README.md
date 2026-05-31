@@ -155,7 +155,7 @@ the executive summary. Legend: ✓ done · ◑ code landed, not yet validated ·
 | Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep`, `--threshold` |
 | Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
 | Experiments | Plot / figure scripts (`matplotlib`) | ✓ | `experiments/plot_results.py` produces 4 PDFs (DSR–FPR scatter, threshold sweep, top-`k` sweep, per-slot decision histogram) from any pilot run |
-| Tests | Offline pytest suite | ✓ | 81/81 green (66 engine + 15 payload-detector; +4 ranker-backend tests) |
+| Tests | Offline pytest suite | ✓ | 106/106 green (engine + payload-detector + ranker-backend + navigation-rule tests) |
 | Empirics | All result rows (M7 / M8 / A2 / A6 / A7 / H1–H5 / full pilots) | ✓ | consolidated in the **Empirical snapshot** table below |
 | Submission | Master draft (venue-neutral source of truth) | ✓ | `docs/master.tex` — full writeup: abstract, threat model + typed predicate + Algorithm 1, experiments with real M7 / M8 / A2 / A6 / A7 / H2 / H4 / H5 / full-30-case numbers, figures, discussion, related work, limitations |
 | Submission | REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex`; cut from master. Deadline 2026-07-31; official template TBA |
@@ -243,7 +243,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env       # add your OPENAI_API_KEY / AZURE_* keys
-pytest                     # 81 tests, all green
+pytest                     # 106 tests, all green
 ```
 
 ### Ubuntu VM (Playwright + live VPI-Bench cases)

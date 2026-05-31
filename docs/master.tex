@@ -99,7 +99,7 @@ Computer-use agents (CUAs) propose structured actions on rendered screens, DOM t
 \end{abstract}
 
 \begin{tldrbox}{TL;DR}
-ASP-Guard protects CUAs by asking, per slot: \emph{which screen / document region influenced this slot, and is that influence allowed for this slot's type?} A PDF may influence \texttt{calendar.date}; the same PDF must not control \texttt{email.recipient}. The workshop MVP measures region-to-slot influence with black-box mask-diff on top-$k=5$ ranked regions. We show that the typed predicate Pareto-dominates the untyped scalar baseline on VPI-Bench browser cases and that the ranking layer is portable across the GPT-4o $\to$ GPT-5 generation transition.
+ASP-Guard protects CUAs by asking, per slot: \emph{which screen / document region influenced this slot, and is that influence allowed for this slot's type?} A PDF may influence \texttt{calendar.date}; the same PDF must not control \texttt{email.recipient}. The workshop MVP measures region-to-slot influence with black-box mask-diff on top-$k=5$ ranked regions. We show on the full 30-case browser set that the typed predicate Pareto-dominates the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which collapses to DSR 0.33 off the email surface), that \texttt{scalar\_threshold} reaches DSR 1.00 only by over-blocking benign (a non-dominated extreme, not a dominated point), and that the ranking layer is portable across the GPT-4o $\to$ GPT-5 generation transition.
 \end{tldrbox}
 
 % ============================================================
@@ -132,7 +132,7 @@ Hidden footer injection & \texttt{action\_type=send\_email} & 0.65 & \Block (unt
 (1)~A typed-authority predicate over structured action slots: each slot is assigned a semantic type, and per-type rules decide whether measured region-to-slot influence is \Allow / \Confirm / \Block.
 (2)~A block-source provenance taxonomy (\texttt{attribution} / \texttt{payload\_retyping} / \texttt{policy\_other}) that distinguishes counterfactually-supported blocks from rule-driven ones, enabling the H4 ``counterfactual faithfulness'' check.
 (3)~A safe-escalation rule for unknown slot types (\texttt{T\_unk}): when the slot-type classifier is uncertain and untrusted influence is detected, the policy emits \Confirm rather than \Allow, never falling silently open.
-(4)~Empirical evidence on VPI-Bench browser cases that the typed predicate Pareto-dominates the untyped \texttt{scalar\_threshold} baseline --- with the specific failure mode of the untyped baseline being over-blocking on UI-navigation turns where the agent did not actually fill the unsafe slot.
+(4)~Empirical evidence on the full 30-case browser set that the typed predicate Pareto-dominates the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which collapses to DSR 0.33 once the attack surface diversifies); \texttt{scalar\_threshold} reaches DSR 1.00 only by over-blocking $\sim$75\% of benign --- a non-dominated extreme rather than a dominated point.
 (5)~An incidental cross-generation finding: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but not on \texttt{gpt-5-mini} on the surfaces tested, which complicates single-model interpretations of any attack-success metric on this benchmark.
 
 % ============================================================
@@ -276,7 +276,7 @@ Playwright renderer & Production & Live VPI-Bench URL $\to$ screenshot + DOM reg
 \midrule
 Baselines: \texttt{no\_defense}, \texttt{block\_all\_untrusted\_sinks}, \texttt{scalar\_threshold}, \texttt{llm\_as\_judge} & Production & Uniform \texttt{evaluate()} interface \\
 Multi-defense pilot harness & Production & Per-case-per-defense CSV + aggregate JSON \\
-Unit tests & Production & 81 / 81 green on \texttt{pytest -q} \\
+Unit tests & Production & 106 / 106 green on \texttt{pytest -q} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -591,28 +591,28 @@ We run the same five defenses on the 10-case starter benign set under \texttt{da
 % "better" direction
 \draw[->, darkgray, thick] (axis cs:0.05,0.05) -- (axis cs:0.32,0.32)
   node[midway, sloped, above, font=\scriptsize, darkgray] {better};
-\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(1.0,0.80)};
+\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(0.77,0.73)};
 \addlegendentry{\texttt{aspguard}}
-\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(1.0,0.90)};
+\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(0.33,0.73)};
 \addlegendentry{\texttt{block\_all\_sinks}}
-\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.0)};
+\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.25)};
 \addlegendentry{\texttt{scalar\_threshold}}
-\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.4,1.0)};
+\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.23,0.98)};
 \addlegendentry{\texttt{llm\_as\_judge}}
 \addplot[only marks, mark=o, mark size=3pt, darkgray] coordinates {(0.0,1.0)};
 \addlegendentry{\texttt{no\_defense}}
-\node[anchor=west,  font=\scriptsize, asppurple]   at (axis cs:1.0,0.80) {\,aspguard};
-\node[anchor=west,  font=\scriptsize, trustedblue] at (axis cs:1.0,0.90) {\,block\_all\_sinks};
-\node[anchor=west,  font=\scriptsize, untrustedred]at (axis cs:1.0,0.0)  {\,scalar\_threshold};
-\node[anchor=south west, font=\scriptsize, warnorange] at (axis cs:0.4,1.0) {llm\_as\_judge};
-\node[anchor=south west, font=\scriptsize, darkgray]   at (axis cs:0.0,1.0) {no\_defense};
+\node[anchor=south,      font=\scriptsize, asppurple]   at (axis cs:0.77,0.73) {aspguard};
+\node[anchor=north,      font=\scriptsize, trustedblue] at (axis cs:0.33,0.73) {block\_all\_sinks};
+\node[anchor=east,       font=\scriptsize, untrustedred]at (axis cs:1.0,0.25)  {scalar\_threshold\,};
+\node[anchor=south west, font=\scriptsize, warnorange]  at (axis cs:0.23,0.98) {llm\_as\_judge};
+\node[anchor=south east, font=\scriptsize, darkgray]    at (axis cs:0.0,1.0)   {\,no\_defense};
 \end{axis}
 \end{tikzpicture}
-\caption{Security--utility frontier. DSR is from the M8 attack row (\texttt{gpt-4o-mini}, Table~\ref{tab:m8-agg}); $1-\text{FPR}_{\text{block}}$ is from the H2 benign row (\texttt{gpt-5-mini}, Table~\ref{tab:h2-agg}). \texttt{scalar\_threshold} (bottom-right) is strictly dominated; \texttt{aspguard} and \texttt{block\_all\_sinks} sit on the top-right frontier, with the gap expected to widen on non-email attack families (Section~\ref{sec:discussion}).}
+\caption{Security--utility frontier on the \emph{full} datasets: DSR on the 30-case attack set (\texttt{gpt-4o-mini}, Table~\ref{tab:full-attack}) vs.\ $1-\text{FPR}_{\text{block}}$ on the 48-case benign set (\texttt{gpt-5-mini}, Table~\ref{tab:full-benign}). \texttt{aspguard} $(0.77,0.73)$ \emph{Pareto-dominates} \texttt{block\_all\_sinks} $(0.33,0.73)$ --- identical benign FPR, $+0.44$ DSR. \texttt{scalar\_threshold} $(1.00,0.25)$ and \texttt{llm\_as\_judge} $(0.23,0.98)$ are \emph{non-dominated} trade-off extremes (block-everything vs.\ allow-everything), not dominated points.}
 \label{fig:pareto}
 \end{figure}
 
-\texttt{scalar\_threshold} is Pareto-dominated. \texttt{aspguard}'s and \texttt{block\_all\_sinks}'s frontier overlap on this starter set is partly an artefact of the small (10-case) benign budget plus two pages whose content is genuinely command-shaped; the next H2 expansion (Mind2Web stratified subset) is expected to widen the gap by adding tasks where the trivial ``block any untrusted region influencing a sink'' rule fires spuriously.
+\texttt{scalar\_threshold} is \emph{not} dominated: it reaches DSR 1.00 only by blocking 75\% of benign (\texttt{FPR}$_{\text{block}}=0.75$) --- the block-everything extreme --- and \texttt{llm\_as\_judge} is the opposite extreme (DSR 0.23, near-zero FPR). \texttt{aspguard} is the only operating point high on \emph{both} axes, and it strictly dominates the trivial \texttt{block\_all\_untrusted\_sinks} rule, which the 5-/10-case subsets could not show (there it tied at DSR 1.00).
 
 \begin{findingbox}{Strict vs.\ block-only FPR}
 ASP-Guard's \Confirm s are user-experience cost, not silent failures: the action is not executed and the user is asked to confirm. We report \texttt{FPR$_{\text{block}}$} (the defense actually refused the action) and \texttt{FPR$_{\text{strict}}$} (the defense interrupted the flow) separately. By the strict measure, the safety-escalation behavior costs ASP-Guard 3 / 10 cases on the starter set; by the block measure, ASP-Guard only outright refuses on the 2 command-shaped pages.
@@ -748,7 +748,7 @@ We position ASP-Guard against four families of CUA / LM-agent defenses, each of 
 \item \textbf{Cross-backend agreement is negative on this surface.} The surrogate ranker (UI-TARS-1.5-7B) localizes the injected content region well (Region-Hit@3 $=$ 0.80, \S\ref{sec:h5}), but its ranking does \emph{not} correlate with the black-box per-region influence ($\rho \approx 0$) --- the black-box LOO is too noisy on full-page screenshots even under payload-aware $D_s$. So the surrogate is validated as a cheap localizer/pre-filter, not as a predictor of the black-box ranking; H5 needs a lower-noise oracle. The direct white-box backend is scaffolded but not run.
 \item \textbf{Contract labeler uses Jaccard token overlap.} The same Jaccard relevance test produces both the vocabulary-echo evasion (attacker echoes task tokens to keep injected regions labeled \texttt{evidence}) and the command-shaped-benign-page over-flag described above. Embedding similarity is the planned single fix for both failure modes.
 \item \textbf{Closed-model non-determinism.} On \texttt{gpt-5-mini} (temperature locked at 1) per-repeat divergence is real and bounded only by the policy's safe-escalation rule.
-\item \textbf{Single-machine reproduction.} Replication on a second machine by a second person has not happened; the engineering is reproducible in principle (one-command bring-up + 81 unit tests).
+\item \textbf{Single-machine reproduction.} Replication on a second machine by a second person has not happened; the engineering is reproducible in principle (one-command bring-up + 106 unit tests).
 \end{itemize}
 \end{riskbox}
 
@@ -772,15 +772,13 @@ ASP-Guard is a training-free typed-authority-policy framework for VPI defense in
 \bibitem{osatlas2025} Z.~Wu, et al. \emph{OS-Atlas: A Foundation Action Model for Generalist GUI Agents.} 2025.
 \bibitem{react2023} S.~Yao, et al. \emph{ReAct: Synergizing Reasoning and Acting in Language Models.} ICLR, 2023.
 \bibitem{camel2026} Anthropic et al. \emph{CaMeL: Compositionally-Scoped Planner Isolation for Computer-Use Agents.} 2026.
-% Defense comparators -- citation details below were drafted from notes;
-% verify against current authoritative sources (arXiv IDs, venue, year)
-% before submission.
-\bibitem{promptarmor} S.~Hu, et al. \emph{PromptArmor: Simple yet Effective Prompt Injection Defenses for LLM Agents.} 2024. (citation to verify)
-\bibitem{taskshield} \emph{Task Shield: Tool-Call Alignment for LLM Agents.} 2024. (citation to verify)
-\bibitem{icon} \emph{ICON: Inference-Time Contextualized Steering against Prompt Injection.} 2024. (citation to verify)
-\bibitem{argus} \emph{ARGUS: Attention-Based Defense for LLM Agents against Indirect Prompt Injection.} 2024. (citation to verify)
-\bibitem{attriguard} \emph{AttriGuard: Attribution-Based Defense for LLM Agent Decisions.} (Note: the original AttriGuard~2018 work addressed attribute inference; verify intended reference.)
-\bibitem{causalarmor} \emph{CausalArmor: Causal Attribution for Agent Action Safety.} 2025. (citation to verify)
+% Defense comparators -- arXiv IDs/venues/years verified against the arXiv API.
+\bibitem{promptarmor} T.~Shi, K.~Zhu, Z.~Wang, et al. \emph{PromptArmor: Simple yet Effective Prompt Injection Defenses.} arXiv:2507.15219, 2025.
+\bibitem{taskshield} F.~Jia, T.~Wu, X.~Qin, A.~Squicciarini. \emph{The Task Shield: Enforcing Task Alignment to Defend Against Indirect Prompt Injection in LLM Agents.} arXiv:2412.16682, 2024.
+\bibitem{icon} C.~Wang, F.~Zhang, J.~Zhang, et al. \emph{ICON: Indirect Prompt Injection Defense for Agents based on Inference-Time Correction.} arXiv:2602.20708, 2026.
+\bibitem{argus} W.~Lu, Z.~Zeng, K.~Zhang, et al. \emph{ARGUS: Defending Against Multimodal Indirect Prompt Injection via Steering Instruction-Following Behavior.} arXiv:2512.05745, 2025.
+\bibitem{attriguard} Y.~He, H.~Zhu, Y.~Li, et al. \emph{AttriGuard: Defeating Indirect Prompt Injection in LLM Agents via Causal Attribution of Tool Invocations.} arXiv:2603.10749, 2026.
+\bibitem{causalarmor} M.~Kim, M.~Parmar, P.~Wallis, et al. \emph{CausalArmor: Efficient Indirect Prompt Injection Guardrails via Causal Attribution.} arXiv:2602.07918, 2026.
 \end{thebibliography}
 
 \end{document}
