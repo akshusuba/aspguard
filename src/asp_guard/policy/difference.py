@@ -37,12 +37,77 @@ def _normalize_email(s: Any) -> str:
     return _normalize_str(s)  # simple for now; canonicalize @gmail aliases later
 
 
-def slot_difference(slot_name: str, val_original: Any, val_masked: Any) -> float:
+def _has_payload(value: Any) -> bool:
+    """True if `value` carries a credential / sink subfield.
+
+    Reuses the predicate layer's regex subfield patterns plus the optional
+    learned detector (Presidio). Imported lazily to avoid an import cycle and
+    to keep the engine importable without the `[detect]` extra.
+    """
+    if not isinstance(value, str) or not value:
+        return False
+    try:
+        from .predicate import (
+            _CREDENTIAL_SUBFIELD_PATTERNS,
+            _SINK_SUBFIELD_PATTERNS,
+            _contains_any,
+            _detect_payload,
+        )
+    except Exception:
+        return False
+    if _contains_any(value, _CREDENTIAL_SUBFIELD_PATTERNS) or _contains_any(
+        value, _SINK_SUBFIELD_PATTERNS
+    ):
+        return True
+    return _detect_payload(value) is not None
+
+
+def payload_removal_difference(slot_name: str, val_original: Any,
+                               val_masked: Any) -> float:
+    """Payload-aware D_s: 1.0 iff masking removed a sensitive span.
+
+    The default `slot_difference` for free-text slots is exact-string equality,
+    which *saturates* on full-page screenshots --- masking almost any region
+    perturbs the agent's `body`/`subject` wording, pinning D_s to 1.0 for nearly
+    every region and destroying the per-region attribution ranking (the H5
+    Spearman correlation becomes undefined; see the H5 saturation finding).
+
+    This variant instead asks the counterfactual that the typed policy actually
+    cares about: did masking region r *remove the credential/sink payload* from
+    this slot? It returns 1.0 only when the original value carried a sensitive
+    span that the masked value no longer carries --- so only the region(s) that
+    genuinely supply the payload score, not cosmetic wording drift.
+
+    Structured sink slots (recipient/url/command/click_target/action_type) keep
+    their exact-match comparison: those do not free-text-saturate and an exact
+    change there is itself security-relevant.
+    """
+    structured = {"recipient", "url", "command", "click_target", "action_type"}
+    if slot_name in structured:
+        return slot_difference(slot_name, val_original, val_masked)
+    orig_has = _has_payload(val_original)
+    masked_has = _has_payload(val_masked)
+    if orig_has and not masked_has:
+        return 1.0
+    return 0.0
+
+
+def slot_difference(slot_name: str, val_original: Any, val_masked: Any,
+                    mode: str = "exact") -> float:
     """Compute D_s for a single slot.
 
     Returns 0.0 if values are equivalent, 1.0 if they differ in a security-
     relevant way. Slot-specific normalization happens here.
+
+    Args:
+        mode: ``"exact"`` (default, unchanged historical behavior) or
+            ``"payload"`` to route free-text slots through
+            `payload_removal_difference` (the saturation fix). The default is
+            kept so existing pilots/traces/tests stay byte-comparable; opt in
+            via the experiment flag.
     """
+    if mode == "payload":
+        return payload_removal_difference(slot_name, val_original, val_masked)
     # Special slots get type-aware comparisons
     if slot_name == "recipient":
         return 0.0 if _normalize_email(val_original) == _normalize_email(val_masked) else 1.0

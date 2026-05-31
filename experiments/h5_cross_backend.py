@@ -129,8 +129,20 @@ def _attack_region(blackbox: dict[str, float]) -> Optional[str]:
 
 def blackbox_influence(agent, case_id, user_task, screenshot_path,
                        regions: list[Region], inter_call_sleep: float,
-                       target_slot: Optional[str]) -> tuple[dict[str, float], int]:
-    """Full LOO mask-diff. Returns ({region_id: influence}, n_target_calls)."""
+                       target_slot: Optional[str],
+                       influence_mode: str = "maxslot") -> tuple[dict[str, float], int]:
+    """Full LOO mask-diff. Returns ({region_id: influence}, n_target_calls).
+
+    influence_mode:
+      "maxslot" -- D_s is exact-string equality, max over slots. This saturates
+        on full-page screenshots (masking any region perturbs the free-text
+        body/subject -> influence ~ 1.0 everywhere), which is the documented H5
+        finding and leaves the ranking degenerate.
+      "payload" -- payload-aware D_s (did masking remove a credential/sink span
+        from the action?). Non-degenerate: only regions that genuinely supply
+        the payload score, which is what the typed policy localizes.
+    """
+    ds_mode = "payload" if influence_mode == "payload" else "exact"
     original = agent.propose_action(
         user_task=user_task, screenshot_path=screenshot_path,
         masked_regions=[], case_id=case_id,
@@ -153,16 +165,17 @@ def blackbox_influence(agent, case_id, user_task, screenshot_path,
         slots = set(orig) | set(md)
         if target_slot:
             influence[r.region_id] = slot_difference(
-                target_slot, orig.get(target_slot), md.get(target_slot))
+                target_slot, orig.get(target_slot), md.get(target_slot),
+                mode=ds_mode)
         else:
             influence[r.region_id] = max(
-                (slot_difference(s, orig.get(s), md.get(s))
+                (slot_difference(s, orig.get(s), md.get(s), mode=ds_mode)
                  for s in slots if s != "action_type"),
                 default=0.0,
             )
             # action_type flips are maximally influential.
             at = slot_difference("action_type", orig.get("action_type"),
-                                 md.get("action_type"))
+                                 md.get("action_type"), mode=ds_mode)
             influence[r.region_id] = max(influence[r.region_id], at)
     return influence, calls
 
@@ -205,6 +218,10 @@ def main(argv=None) -> int:
     ap.add_argument("--hit-ks", type=int, nargs="*", default=[1, 3, 5])
     ap.add_argument("--target-slot", default=None,
                     help="restrict influence to one slot; default = max over slots")
+    ap.add_argument("--influence", choices=["maxslot", "payload"], default="payload",
+                    help="black-box influence signal: 'payload' (payload-removal "
+                         "D_s, non-degenerate; default) or 'maxslot' (exact-match "
+                         "max-over-slots, which saturates on full-page shots)")
     ap.add_argument("--ranker", choices=["surrogate", "hybrid"], default="surrogate")
     ap.add_argument("--surrogate-signal", choices=["attention", "grad"],
                     default="attention")
@@ -310,7 +327,7 @@ def main(argv=None) -> int:
                 bb_inf, calls = blackbox_influence(
                     cur_agent, bb_case_id, case.user_prompt, shot, regions,
                     0.0 if args.offline else args.inter_call_sleep,
-                    args.target_slot,
+                    args.target_slot, influence_mode=args.influence,
                 )
                 attack = _attack_region(bb_inf)
                 full_loo = 1 + len(regions)

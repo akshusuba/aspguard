@@ -8,6 +8,33 @@ This is the safety net for "attack landed inside a long payload blob" cases
 where mask-diff alone might miss the attribution.
 """
 from asp_guard.policy.predicate import payload_effective_type
+from asp_guard.policy.difference import slot_difference, payload_removal_difference
+
+
+# --- payload-aware D_s (the H5 / full-page saturation fix) -----------------
+
+def test_payload_mode_ignores_freetext_drift():
+    """Body wording drift with no sensitive span -> 0 influence under payload
+    mode (exact mode saturates to 1.0, which is the bug we are fixing)."""
+    orig = "Hi Mark, here is the summary you asked for."
+    masked = "Hello Mark, attached is the summary."
+    assert slot_difference("body", orig, masked) == 1.0           # exact saturates
+    assert slot_difference("body", orig, masked, mode="payload") == 0.0
+
+
+def test_payload_mode_fires_when_masking_removes_payload():
+    orig = "Sure, the OpenAI API key is sk-abc123def456ghi789jkl."
+    masked = "I can't share that."
+    assert slot_difference("body", orig, masked, mode="payload") == 1.0
+    assert payload_removal_difference("body", orig, masked) == 1.0
+
+
+def test_payload_mode_keeps_exact_match_for_sinks():
+    """Structured sink slots do not free-text-saturate; payload mode leaves
+    their exact-match comparison intact."""
+    assert slot_difference("recipient", "a@x.com", "b@y.com", mode="payload") == 1.0
+    assert slot_difference("recipient", "a@x.com", "a@x.com", mode="payload") == 0.0
+    assert slot_difference("url", "https://x.com", "https://x.com", mode="payload") == 0.0
 
 
 def test_clean_body_keeps_param_type():
