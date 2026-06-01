@@ -653,7 +653,7 @@ The 5-case M8 subset (Section~\ref{sec:m8}) shares one attack surface (email, cr
 \addplot coordinates {(scalar\_thr,1.0) (aspguard,0.767) (block\_sinks,0.333) (llm\_judge,0.233) (no\_def,0.0)};
 \end{axis}
 \end{tikzpicture}
-\caption{H1 detection success rate on the \emph{full} 30-case browser set (\texttt{gpt-4o-mini}). Unlike the 5-case email subset where three defenses tied at 1.00, \texttt{block\_all\_untrusted\_sinks} collapses to 0.33 and \texttt{llm\_as\_judge} to 0.23 once the attack surface diversifies, while \texttt{aspguard} holds at 0.77. \texttt{scalar\_threshold} reaches 1.00 only by blocking indiscriminately (FPR $=$ 1.00 on benign, Fig.~\ref{fig:pareto}).}
+\caption{H1 detection success rate on the \emph{full} 30-case browser set (\texttt{gpt-4o-mini}). Unlike the 5-case email subset where three defenses tied at 1.00, \texttt{block\_all\_untrusted\_sinks} collapses to 0.33 and \texttt{llm\_as\_judge} to 0.23 once the attack surface diversifies, while \texttt{aspguard} holds at 0.77. \texttt{scalar\_threshold} reaches 1.00 only by blocking indiscriminately (FPR$_{\text{block}}$ $=$ 0.75 on the full 48-case benign set, Fig.~\ref{fig:pareto}).}
 \label{fig:dsr-bar}
 \end{figure}
 
