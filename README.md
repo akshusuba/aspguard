@@ -127,41 +127,39 @@ which the venue-specific drafts (`realm_workshop_draft.tex`,
 `solar_workshop_draft.tex`, `aia_workshop_draft.tex`) are cut. This section is
 the executive summary. Legend: ✓ done · ◑ code landed, not yet validated · ▷ in progress · ○ planned.
 
-### Component status
+### Master task tracker
 
-| Area | Item | Status | Detail |
+Single roll-up of every workstream — done, in progress, and pending (including
+the main-conference gaps). Result numbers are in the Empirical snapshot below.
+
+| Area | Task | Status | Note |
 | --- | --- | --- | --- |
-| Engine | Package + editable install (`pyproject.toml`, `[dev]`/`[vm]` extras) | ✓ | `src/asp_guard/` |
-| Engine | Typed slot policy + predicate, two-axis trust labeler, contract-aware relabeler, top-k, mask-diff, payload subfield retyping, block-source provenance | ✓ | notebook parity |
-| Engine | Region-cap fix | ✓ | pre-fix numbers invalid (Known Issues §5) |
-| Engine | Joint-mask redundancy fallback | ○ | opt-in `joint_mask=True` (Known Issues §4) |
-| Engine | L5 regex hardening (cards, IBAN, defanged URLs, `curl && sh`, AWS/GitHub/Slack keys, base64/PEM) | ✓ | `predicate.py`; zero-dep, 15 new tests |
-| Engine | Layer-2 learned payload detector (Presidio OR-ensemble) | ✓ | `policy/payload_detectors.py`; installed + validated on the A100 VM — fires on IBAN / credit-card / `sk-` API key / email / `base64 -d \| bash` with 0 FP on benign control |
-| Engine | Embedding-similarity for `is_task_relevant` (`all-MiniLM-L6-v2`) | ✓ | `trust_regions.py`; embedding path active under `[detect]` (was Jaccard fallback); closes vocabulary-echo evasion, Known Issues §2 |
+| Engine | Typed slot policy + predicate, trust labeler, top-k, mask-diff, payload retyping, block-source provenance | ✓ | `src/asp_guard/`; notebook parity |
+| Engine | Navigation-aware `url` rule (benign-navigation FPR fix) | ✓ | `predicate.py`; demotes benign-nav url-sink BLOCK→CONFIRM; FPR_block 0.27→0.13 (offline re-score) |
+| Engine | Joint-mask redundancy fallback (defeats distributed injection) | ✓ | opt-in `ASPGuard.evaluate(joint_mask=True)`; `guard.py` |
+| Engine | Layer-2 payload detectors (Presidio) + precision fix + embedding labeler + L5 regex | ✓ | `policy/`; fast-path P/R/F1 = 1.00 on a 31-string labeled set; filename over-match fixed |
 | Backends | Black-box mask-diff | ✓ | target-API attribution backend |
-| Backends | Surrogate white-box (UI-TARS-1.5-7B) | ✓ | `ranking/surrogate.py`; slot-conditioned gradient saliency over Qwen2.5-VL vision tokens, one local forward+backward pass (~1.4 s/case, 16.6 GB bf16, 0 target-API calls) on the A100; OS-Atlas / Qwen2.5-VL pluggable via `ASP_GUARD_SURROGATE_MODEL` |
-| Backends | Direct white-box on open models | ○ | main-conference target |
-| Agents | OpenAI `TargetAgent` | ✓ | gpt-4o, gpt-4o-mini, gpt-4.1-mini, gpt-5-mini, gpt-5-nano; temperature auto-skipped for gpt-5 / o1 / o3 / o4 |
-| Agents | Azure `InstructorTargetAgent` | ✓ | wired but not exercised in M7/M8 |
-| Harness | Playwright + Chromium-channel hook | ✓ | works on Ubuntu 26.04 via system Chrome |
-| Benchmarks | VPI-Bench loader (60+ browser cases) | ✓ | `data/vpi/cua-framework/agents` (ICLR 2026) |
-| Benchmarks | Benign authorized-flow set (custom) | ✓ | 10 starter cases authored across 5 categories (`data/benign/`); JSON + minimal HTML per case |
-| Benchmarks | Benign loader `page_file` → `file://` resolver | ✓ | `load_benign_cases` reads `page_file` and emits a `file://` URL for live Playwright render |
-| Benchmarks | Mind2Web puller (`build_mind2web_benign.py`) | ✓ | filters the Mind2Web train split (1009 rows) by `subdomain`/`domain`, reconstructs renderable URLs from the bare `website` id, and emits BenignCase manifests; 54 cases pulled → `data/benign/` |
+| Backends | Surrogate ranker (UI-TARS-1.5-7B, GPU) | ✓ | `ranking/surrogate.py`; slot-conditioned grad saliency, 1 local pass, 0 API calls |
+| Backends | Direct white-box on open models | ○ | main-conference |
+| Targets | OpenAI (gpt-4o-mini, gpt-5-mini) | ✓ | `agents/openai_agent.py` |
+| Targets | Open-weights target (UI-TARS / Qwen2.5-VL) | ✓ | `agents/local_vlm_agent.py`; 3rd family, runs on GPU |
+| Targets | Anthropic + Gemini (frontier 3rd/4th families) | ▷ | LiteLLM routing wired (`pilot --model claude*/gemini*`); **awaiting keys** |
+| Benchmarks | VPI-Bench browser (30 cases) | ✓ | full attack pilot run |
+| Benchmarks | Benign authorized-flow — **64 built / 48 rendered** | ✓ | 10 authored + 54 Mind2Web; 16 external URLs unreachable, excluded as RENDER_ERROR |
+| Benchmarks | VPI computer + computer-drive (39 cases) | ◑ | load + offline smoke ✓; real-agent pilot pending (infra-ready) |
 | Benchmarks | RTC-Bench / OS-Harm / OSWorld | ○ | main-conference |
-| Baselines | NoDefense, BlockAllUntrustedSinks, ScalarThresholdGuard, LLMAsJudgeGuard | ✓ | uniform `evaluate()` |
-| Experiments | `offline_smoke` (5 scripted cases) | ✓ | DSR=2/2, FPR=0/3, accuracy 5/5 |
-| Experiments | `reproduce_vpi_case` (single VPI case) | ✓ | used by M7 |
-| Experiments | `pilot` (multi-defense × multi-case) | ✓ | `--model`, `--inter-eval-sleep`, `--threshold` |
-| Experiments | `single_screenshot_demo` | ✓ | hand-annotated regions |
-| Experiments | Plot / figure scripts (`matplotlib`) | ✓ | `experiments/plot_results.py` produces 4 PDFs (DSR–FPR scatter, threshold sweep, top-`k` sweep, per-slot decision histogram) from any pilot run |
-| Tests | Offline pytest suite | ✓ | 106/106 green (engine + payload-detector + ranker-backend + navigation-rule tests) |
-| Empirics | All result rows (M7 / M8 / A2 / A6 / A7 / H1–H5 / full pilots) | ✓ | consolidated in the **Empirical snapshot** table below |
-| Submission | Master draft (venue-neutral source of truth) | ✓ | `docs/master.tex` — full writeup: abstract, threat model + typed predicate + Algorithm 1, experiments with real M7 / M8 / A2 / A6 / A7 / H2 / H4 / H5 / full-30-case numbers, figures, discussion, related work, limitations |
-| Submission | REALM @ EMNLP 2026 (primary) | ▷ | `docs/realm_workshop_draft.tex`; cut from master. Deadline 2026-07-31; official template TBA |
-| Submission | SoLaR @ COLM (secondary) | ▷ | `docs/solar_workshop_draft.tex` — 5pp technical track + Social Impacts Statement; queued for the 2026 edition |
-| Submission | AIA @ COLM (secondary) | ▷ | `docs/aia_workshop_draft.tex` — 9pp, capability-preserving-safety framing; queued for the 2026 edition |
-| Submission | Main conference (ICLR / NeurIPS / ICML) | ○ | ≥100 cases, ≥3 models, adaptive attacks, theory, baselines vs PromptArmor / Task Shield / ICON |
+| Baselines | no_defense / block_all_untrusted_sinks / scalar_threshold / llm_as_judge | ✓ | uniform `evaluate()` |
+| Tests | Offline pytest suite | ✓ | **112/112 green** (96 test functions, parametrized) |
+| Experiments | H1/H3 full 30-case attack pilot; H2 full 64-case benign pilot; H4; H5; adaptive-attack demo | ✓ | numbers in Empirical snapshot; `experiments/` |
+| Papers | `docs/master.tex` (venue-neutral source of truth) | ✓ | full writeup; all four drafts compile (master/realm 21pp, aia 11pp, solar 6pp) |
+| Papers | REALM / SoLaR / AIA venue drafts (cut from master) | ▷ | need official venue `.sty` + page-limit trim; REALM CFP TBA |
+| Papers | Comparator citations | ▷ | web-verified pass; any unverified marked in-file |
+| Papers | **PI / Shivank review of current draft** | ○ | highest-leverage next step before further build-out |
+| Pending (main-conf) | Frontier-family pilots (Anthropic / Gemini) | ▷ | awaiting keys; then attack + benign pilots |
+| Pending (main-conf) | Real-agent pilot on computer/computer-drive (39) | ○ | infra-ready, uses existing OpenAI key |
+| Pending (main-conf) | Lower-noise cross-backend oracle (fix H5 ρ) | ○ | repeat-averaging did **not** help (systematic, not jitter) |
+| Pending (main-conf) | Theory: predicate guarantees under attribution-oracle assumptions | ○ | |
+| Pending (main-conf) | Adaptive attacks at scale + live benign-nav FPR re-run | ○ | demo + offline re-score done; live re-run pending |
 
 ### Empirical snapshot (May 2026)
 
@@ -171,7 +169,7 @@ the executive summary. Legend: ✓ done · ◑ code landed, not yet validated ·
 | The ranking layer is portable across model families | M7 on gpt-5-mini (n=3, identical top-5) | **Supported** |
 | The policy layer is stable across model families | M7 on gpt-5-mini (2/3 BLOCK, 1/3 CONFIRM) | **Partial — temperature-1 noise, always safe-escalating, never silent ALLOW** |
 | H1: DSR on VPI-Bench browser cases | Full 30-case set (`attack_full_001_gpt4omini`): aspguard DSR 0.77 (23/30); scalar_threshold 1.00 (over-blocks), block_all_sinks 0.33, llm_as_judge 0.23, no_defense 0.00. **Attack-landed baseline: no_defense per-turn ASR = 25/30 = 0.83; over the 25 _landed_ attacks aspguard blocks 21 + escalates 4 = 0 silent allows (DSR_block 0.84); 2/23 blocks are per-turn FPs on non-landed cases** | **Supported at N=30**; reported over the landed subset to avoid the over-blocker trap |
-| H2: lower FPR than global-suppression baselines | **Full 64-case benign set (48 rendered), gpt-5-mini (`benign_full_001_gpt5mini`): aspguard FPR_block=0.27 / FPR_strict=0.60; block_all_sinks 0.27; llm_as_judge 0.02; scalar_threshold 0.75; no_defense 0.00** (10-case starter was aspguard 0.20) | **Mixed on the diverse set: aspguard ties block_all_sinks on FPR_block and trails llm_judge; over-blocks come from url-sink influence on benign navigation + payload-retyping over-match, not body saturation (offline re-score: payload-`D_s` moves only 1 case)** |
+| H2: lower FPR than global-suppression baselines | **Full 64-case benign set (48 rendered), gpt-5-mini (`benign_full_001_gpt5mini`): aspguard FPR_block=0.27 / FPR_strict=0.60; block_all_sinks 0.27; llm_as_judge 0.02; scalar_threshold 0.75; no_defense 0.00** (10-case starter was aspguard 0.20) | **Mixed at pilot time (over-blocks were url-sink influence on benign navigation + payload-retyping over-match, not body saturation). Both now addressed: the navigation-aware rule + detector precision fix demote/clear those → FPR_block 0.27→~0.13 (offline re-score); a live re-run is pending** |
 | H3: typed policy beats global-suppression baselines on the security-utility frontier | **Full-set Pareto (DSR on attack-30 × 1−FPR_block on benign-48): aspguard (0.77, 0.73) _dominates_ block_all_sinks (0.33, 0.73)** — same FPR, +0.44 DSR; scalar_threshold (1.00, 0.25) and llm_judge (0.23, 0.98) are trade-off points | **Supported at full scale: aspguard Pareto-dominates the trivial sink rule** |
 | H4: ≥ 80% of BLOCKs via attribution | M7 = 3/3; M7-P1 = 2/2; M8 gpt-4o-mini = 5/5; M8 gpt-5-mini = 2/2; A7 = 8/8 → 20/20 = 100% | **Supported at N=20** (note: `block_source=attribution` is payload-term-based, not `D_s`-based, so it is not affected by the LOO saturation) |
 | H5: cross-backend agreement | Payload-aware influence (`results/h5_002_gpt4omini_payload`) makes ρ computable on 5/5 cases (was 1/5 under max-slot), but **mean ρ ≈ −0.01, Region-Hit@3 vs black-box ≈ 0.27** — the black-box LOO stays noisy even under payload-removal. The surrogate localizes the *injected content* region (Region-Hit@3 = 0.80 vs content ground truth) at ~82.6% API savings | **Positive cross-backend correlation NOT supported (black-box LOO too noisy); surrogate is a useful cheap pre-filter, not a predictor of black-box ranking** |
@@ -243,7 +241,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env       # add your OPENAI_API_KEY / AZURE_* keys
-pytest                     # 106 tests, all green
+pytest                     # 112 tests, all green
 ```
 
 ### Ubuntu VM (Playwright + live VPI-Bench cases)

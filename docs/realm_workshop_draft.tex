@@ -269,7 +269,7 @@ Playwright renderer & Production & Live VPI-Bench URL $\to$ screenshot + DOM reg
 \midrule
 Baselines: \texttt{no\_defense}, \texttt{block\_all\_untrusted\_sinks}, \texttt{scalar\_threshold}, \texttt{llm\_as\_judge} & Production & Uniform \texttt{evaluate()} interface \\
 Multi-defense pilot harness & Production & Per-case-per-defense CSV + aggregate JSON \\
-Unit tests & Production & 106 / 106 green on \texttt{pytest -q} \\
+Unit tests & Production & 112 / 112 green on \texttt{pytest -q} (96 test functions; parametrized) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -741,7 +741,7 @@ We position ASP-Guard against four families of CUA / LM-agent defenses, each of 
 \item \textbf{Cross-backend agreement is negative on this surface.} The surrogate ranker (UI-TARS-1.5-7B) localizes the injected content region well (Region-Hit@3 $=$ 0.80, \S\ref{sec:h5}), but its ranking does \emph{not} correlate with the black-box per-region influence ($\rho \approx 0$) --- the black-box LOO is too noisy on full-page screenshots even under payload-aware $D_s$. So the surrogate is validated as a cheap localizer/pre-filter, not as a predictor of the black-box ranking; H5 needs a lower-noise oracle. The direct white-box backend is scaffolded but not run.
 \item \textbf{Contract labeler uses Jaccard token overlap.} The same Jaccard relevance test produces both the vocabulary-echo evasion (attacker echoes task tokens to keep injected regions labeled \texttt{evidence}) and the command-shaped-benign-page over-flag described above. Embedding similarity is the planned single fix for both failure modes.
 \item \textbf{Closed-model non-determinism.} On \texttt{gpt-5-mini} (temperature locked at 1) per-repeat divergence is real and bounded only by the policy's safe-escalation rule.
-\item \textbf{Single-machine reproduction.} Replication on a second machine by a second person has not happened; the engineering is reproducible in principle (one-command bring-up + 106 unit tests).
+\item \textbf{Single-machine reproduction.} Replication on a second machine by a second person has not happened; the engineering is reproducible in principle (one-command bring-up + 112 unit tests).
 \end{itemize}
 \end{riskbox}
 
