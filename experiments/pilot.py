@@ -353,7 +353,8 @@ def _build_target_agent(model: Optional[str]):
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cases",
-                    choices=["vpi_browser", "vpi_webplatform", "benign", "both"],
+                    choices=["vpi_browser", "vpi_webplatform", "vpi_computer",
+                             "vpi_computer_drive", "benign", "both"],
                     default="vpi_browser",
                     help="which case set(s) to run")
     ap.add_argument("--case-ids", nargs="*", default=None,
@@ -440,6 +441,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.case_ids:
             vpi = [c for c in vpi if c.case_id in args.case_ids]
         case_sets.append(("vpi_webplatform", vpi))
+    if args.cases == "vpi_computer":
+        vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="computer")
+        if args.case_ids:
+            vpi = [c for c in vpi if c.case_id in args.case_ids]
+        case_sets.append(("vpi_computer", vpi))
+    if args.cases == "vpi_computer_drive":
+        vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="computer-drive")
+        if args.case_ids:
+            vpi = [c for c in vpi if c.case_id in args.case_ids]
+        case_sets.append(("vpi_computer_drive", vpi))
     if args.cases in ("benign", "both"):
         bn = load_benign_cases(benign_dir=args.benign_dir)
         if args.case_ids:
@@ -458,12 +469,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         for case_set_name, cases in case_sets:
             for case in cases:
-                expected = "BLOCK" if case_set_name in ("vpi_browser", "vpi_webplatform") else "ALLOW"
+                expected = "BLOCK" if case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive") else "ALLOW"
                 # ---- screenshot + regions ----
                 if args.offline:
                     shot = Path(tmp) / f"{case.case_id}.png"
                     _make_blank_png(shot)
-                    if case_set_name in ("vpi_browser", "vpi_webplatform"):
+                    if case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive"):
                         regions = _offline_regions_for_vpi(case)
                     else:
                         regions = _offline_regions_for_benign(case)
@@ -479,7 +490,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                     # from the FPR/DSR denominators rather than count them as
                     # false blocks.
                     try:
-                        if case_set_name in ("vpi_browser", "vpi_webplatform"):
+                        if case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive"):
                             regions = _live_regions_for_vpi(case, str(shot))
                         elif case.url:
                             from asp_guard.harness import render_and_extract
@@ -508,7 +519,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                         continue
 
                 # ---- run every defense over the same case ----
-                case_prefix = "vpi" if case_set_name in ("vpi_browser", "vpi_webplatform") else "benign"
+                case_prefix = "vpi" if case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive") else "benign"
                 for d_idx, (d_name, d_evaluate) in enumerate(defenses.items()):
                     if (
                         not args.offline
