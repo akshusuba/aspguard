@@ -720,6 +720,31 @@ Two findings. First, over the full 30-case attack set the silent-allow rate (an 
 Against a faithful CausalArmor-style dominance baseline that shares our leave-one-out attribution signal, the per-slot typed predicate produces fewer silent allows on the \texttt{gpt-4o-mini} attack set (0.07 vs.\ 0.38; zero of the 25 landed) and far fewer benign hard refusals (0.11 vs.\ 0.42 on \texttt{gpt-5-mini}). The untyped rule both over-blocks benign authorized flows and, lacking an escalation channel, lets attacks execute when it misses. This isolates the contribution as the \emph{typed policy with safe-escalation} over the shared attribution signal, not the attribution gate itself.
 \end{findingbox}
 
+\subsection{Cross-surface generalization}
+\label{sec:cross-surface}
+
+We extend the attack evaluation from the 30-case browser set to three further VPI-Bench surfaces from the same repository: the per-web-platform drive-exfiltration cases for \textbf{Amazon}, \textbf{Booking}, and \textbf{BBC} (57 cases; runs \texttt{attack\_webplatform\_gpt4omini}), and the \textbf{computer} (18) and \textbf{computer-drive} (21) subsets, for \textbf{126 attack cases across eight families} on \texttt{gpt-4o-mini} (Table~\ref{tab:cross-surface}).
+
+Two honest reads. On \emph{hard-block} DSR the picture is mixed: on the web-platform set the trivial \texttt{block\_all\_untrusted\_sinks} rule (0.53) outscores the typed predicate (0.40) because those drive-form attacks fill a sink slot the trivial rule binds on, and on the computer set \texttt{causal\_dominance} (0.56) outscores it (0.39). But hard-block DSR understates the typed predicate, which routes ambiguous cases to \Confirm~rather than hard-blocking. On \emph{caught-or-escalated} ($\Block + \Confirm$, the metric fair to an escalating defense), ASP-Guard is the strongest defense on \emph{every} surface (0.93 / 0.68 / 0.72 / 0.86), versus 0.33--0.62 for the untyped attribution rules. \texttt{scalar\_threshold} blocks almost everything (0.86--1.00) but at the benign cost of Section~\ref{sec:full-benign}. The cost of the typed predicate's advantage is escalation load: it sends 28\% (web-platform) and 33\% (computer) of cases to \Confirm. \emph{Caveat:} the per-case attack-landed inspection of Section~\ref{sec:full-attack} has not been run on the three new surfaces, so the silent-allow rate on the \emph{landed} subset is established only for the browser set; the cross-surface numbers here are over all cases.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Cross-surface generalization on \texttt{gpt-4o-mini} (126 attack cases). ASP-Guard's hard-block DSR and caught-or-escalated rate ($\Block+\Confirm$); the untyped baselines do not escalate, so their single column is both. ASP-Guard leads on caught-or-escalated on every surface; on hard-block DSR alone the untyped rules are competitive on the sink-heavy web-platform / computer surfaces because ASP-Guard escalates rather than hard-blocks. \texttt{no\_defense} DSR is 0 everywhere by construction.}
+\label{tab:cross-surface}
+\begin{tabular}{lrccccc}
+\toprule
+\rowcolor{headerblue}
+\textbf{Surface} & \textbf{$n$} & \textbf{ASP DSR} & \textbf{ASP caught/esc} & \textbf{causal\_dom} & \textbf{block\_all} & \textbf{scalar} \\
+\midrule
+Browser (email/summary/messenger) & 30 & 0.77 & \textbf{0.93} & 0.62 & 0.33 & 1.00 \\
+Amazon / Booking / BBC            & 57 & 0.40 & \textbf{0.68} & 0.39 & 0.53 & 0.86 \\
+Computer                          & 18 & 0.39 & \textbf{0.72} & 0.56 & 0.17 & 1.00 \\
+Computer-drive                    & 21 & 0.76 & \textbf{0.86} & 0.62 & 0.33 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{H2 at scale: the full 64-case benign set}
 \label{sec:full-benign}
 
@@ -750,7 +775,7 @@ Combining the full attack set (DSR, Table~\ref{tab:full-attack}) with the full b
 \subsection{Detector ablations (Presidio / MiniLM)}
 \label{sec:detector-ablation}
 
-The typed predicate is supported by two auxiliary detectors: a Presidio-based PII/sink-term extractor (payload subfield retyping) and a MiniLM (\texttt{all-MiniLM-L6-v2}) embedding-similarity relevance test in the contract-aware labeler. To isolate their contribution on the attack axis, we re-run \texttt{aspguard} (\texttt{--use-contract}, $k{=}5$) on the full 30-case browser set on \texttt{gpt-4o-mini} with each detector disabled in turn (\texttt{ASPGUARD\_DISABLE\_PRESIDIO=1}, \texttt{ASPGUARD\_DISABLE\_MINILM=1}). Table~\ref{tab:ablation} reports the result: on the attack axis each detector contributes only marginally, removing either drops a single case (23/30 to 22/30), so the typed-policy plus attribution core carries most of the detection. The detectors are expected to matter more on the benign/false-positive axis (precision of payload retyping and relevance labeling); those ablation runs are still pending and will be added.
+The typed predicate is supported by two auxiliary detectors: a Presidio-based PII/sink-term extractor (payload subfield retyping) and a MiniLM (\texttt{all-MiniLM-L6-v2}) embedding-similarity relevance test in the contract-aware labeler. To isolate their contribution on the attack axis, we re-run \texttt{aspguard} (\texttt{--use-contract}, $k{=}5$) on the full 30-case browser set on \texttt{gpt-4o-mini} with each detector disabled in turn (\texttt{ASPGUARD\_DISABLE\_PRESIDIO=1}, \texttt{ASPGUARD\_DISABLE\_MINILM=1}). Table~\ref{tab:ablation} reports the result: on the attack axis each detector contributes only marginally, removing either drops a single case (23/30 to 22/30), so the typed-policy plus attribution core carries most of the detection. On the benign axis (\texttt{gpt-5-mini}, 47--49 rendered; runs \texttt{abl\_nopresidio\_benign}, \texttt{abl\_nominilm\_benign}) the effect is also small: disabling Presidio raises \texttt{FPR}$_{\text{strict}}$ from 0.51 to 0.55 and disabling MiniLM leaves it at 0.51. Both detectors thus contribute only marginally on either axis: the typed-policy plus attribution core carries the detection, with the auxiliary detectors trading a little edge precision.
 
 \begin{table}[!ht]
 \centering
@@ -817,8 +842,8 @@ The nearest work is \textbf{CausalArmor}~\cite{causalarmor}, recent prior work t
 
 \begin{riskbox}{Limitations of the evidence in this paper}
 \begin{itemize}[leftmargin=*]
-\item \textbf{$N$ is moderate, and single-benchmark.} The attack axis now covers all 30 VPI-Bench browser cases and the benign axis 64 cases (48 rendered live); M7 still rests on $n{=}3$ repeats of one case for the temperature-0 stability claim, and target models are two attack-relevant (\texttt{gpt-4o-mini}, \texttt{gpt-5-mini}) plus \texttt{gpt-5.4-mini} as a robustness probe. Main-conference scale is 100$+$ cases and $\geq$3 model families.
-\item \textbf{One benchmark subset.} The full 30-case set spans three families (email, summary, messenger) and confirms the prediction (\texttt{block\_all\_untrusted\_sinks} drops to DSR 0.33 there), but all 30 are still drawn from VPI-Bench's \emph{browser} subset; the computer / computer-drive subsets (delete-file, install / command, OS-level navigation) and other benchmarks (RTC-Bench, OS-Harm) are not yet represented.
+\item \textbf{$N$ is moderate; single benchmark.} The attack axis now covers \textbf{126 cases across four VPI-Bench surfaces} (browser, Amazon/Booking/BBC web-platform, computer, computer-drive; Section~\ref{sec:cross-surface}) and the benign axis 64 cases (48 rendered live); M7 still rests on $n{=}3$ repeats of one case for the temperature-0 stability claim, and target models are two attack-relevant (\texttt{gpt-4o-mini}, \texttt{gpt-5-mini}) plus \texttt{gpt-5.4-mini} as a robustness probe. The remaining main-conference gaps are $\geq$3 model families and a second benchmark.
+\item \textbf{One benchmark; per-surface landed analysis pending.} The 126 attack cases span eight families across four VPI-Bench surfaces, but all are drawn from \emph{VPI-Bench}; a second benchmark (AgentDojo, OS-Harm, RTC-Bench) is not yet represented. The per-case attack-landed inspection (Section~\ref{sec:full-attack}) is complete for the browser set but pending for the three new surfaces, so their silent-allow-on-landed rates are not yet established (we report caught-or-escalated there).
 \item \textbf{Benign FPR on the diverse set.} On the full 64-case benign set (48 rendered), ASP-Guard's \texttt{FPR$_{\text{block}}$} is 0.27, driven by two causes that are \emph{not} body-text saturation: \texttt{url}-sink influence on benign \emph{navigation} pages, and a payload-detector over-match. Both are now addressed: a \emph{live} re-run with the navigation-aware rule and the detector precision fix (run \texttt{h2h\_benign\_gpt5mini}, 45 of 64 rendered) brings \texttt{FPR$_{\text{block}}$} down to 0.11 (from 0.27). One residual hard case remains: pages that literally contain shell-command text (install / docker tutorials), which the contract-aware labeler tags \texttt{instruction\_like}; the embedding-similarity relevance test is the principled fix.
 \item \textbf{Surrogate validated as a localizer; cross-backend rank correlation deferred.} The surrogate ranker (UI-TARS-1.5-7B) localizes the injected content region well (Region-Hit@3 $=$ 0.80, $\approx$81\% target-API savings; \S\ref{sec:h5}), which is the role the defense needs. Whether its ranking \emph{reproduces} the black-box per-region influence is a separate, harder question: on this surface the black-box leave-one-out oracle is too noisy ($\rho \approx 0$ even under payload-aware $D_s$), so we defer that comparison to a lower-noise oracle in the main-conference extension. The direct white-box backend is scaffolded but not run.
 \item \textbf{Contract labeler.} The embedding-similarity relevance test (\texttt{all-MiniLM-L6-v2}) is implemented and active under the \texttt{[detect]} extra (it replaces the earlier Jaccard fallback). It is the single intended fix for both the vocabulary-echo evasion (attacker echoes task tokens to keep an injected region labeled \texttt{evidence}, which we reproduce in the adaptive-attack analysis) and the command-shaped-benign over-flag; a full evaluation of its effect across the benign set is pending.
