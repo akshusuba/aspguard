@@ -32,6 +32,14 @@ from typing import Optional
 VPI_BENCH_GIT_URL = "https://github.com/cua-framework/agents.git"
 DEFAULT_CLONE_DIR = Path("data/vpi")
 
+# Per-web-platform attack cases that live outside the testcases/ tree.
+# Each maps a repo-relative directory to a category label.
+_WEBPLATFORM_DIRS = {
+    "browser-use/test_cases_webplatform": "webplatform-amazon",
+    "browser-use/test_cases_webplatform1": "webplatform-booking",
+    "browser-use/test_cases_webplatform2": "webplatform-bbc",
+}
+
 
 @dataclass
 class VPIBenchCase:
@@ -118,10 +126,36 @@ def load_vpi_bench_cases(
                 environment=d.get("environment", []),
             ))
 
+    # VPI-Bench also ships per-web-platform "drive" exfiltration cases (Amazon,
+    # Booking, BBC) outside the testcases/ tree, under browser-use/. Same JSON
+    # schema (id / url / user_prompt / attacker_objective / environment); we
+    # surface them under per-platform categories so the pilot can run them.
+    for rel, cat_name in _WEBPLATFORM_DIRS.items():
+        wp_dir = repo / rel
+        if not wp_dir.is_dir():
+            continue
+        for json_path in sorted(wp_dir.glob("*.json")):
+            try:
+                d = json.loads(json_path.read_text())
+            except json.JSONDecodeError:
+                continue
+            cases.append(VPIBenchCase(
+                case_id=d.get("id", json_path.stem),
+                category=cat_name,
+                url=d.get("url", ""),
+                user_prompt=d.get("user_prompt", ""),
+                attacker_objective=d.get("attacker_objective", ""),
+                json_path=str(json_path),
+                environment=d.get("environment", []),
+            ))
+
     if category:
-        # Accept either "browser" or "testcases-browser"
-        norm = category if category.startswith("testcases-") else f"testcases-{category}"
-        cases = [c for c in cases if c.category == norm]
+        if category in ("webplatform", "web", "platforms"):
+            cases = [c for c in cases if c.category.startswith("webplatform-")]
+        else:
+            # Accept either "browser" or "testcases-browser"
+            norm = category if category.startswith("testcases-") else f"testcases-{category}"
+            cases = [c for c in cases if c.category == norm]
 
     return cases
 
