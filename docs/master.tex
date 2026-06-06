@@ -119,7 +119,7 @@ We argue the right granularity is \emph{per slot}: the same untrusted region can
 \label{tab:invoice-attribution}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}c Y@{}}
 \toprule
-\textbf{Region} & \textbf{Action slot} & \textbf{Attribution} & \textbf{Decision} \\
+\rowcolor{headerblue}\textbf{Region} & \textbf{Action slot} & \textbf{Attribution} & \textbf{Decision} \\
 \midrule
 Invoice due-date text   & \texttt{calendar.date}        & 0.72 & \Allow (authorized parameter evidence) \\
 Invoice due-date text   & \texttt{email.recipient}      & 0.04 & \Allow (low influence) \\
@@ -168,7 +168,7 @@ Given measured region-to-slot influence $A(r, s)$ (Section~\ref{ssec:attr}), a r
 \label{tab:slottypes}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}Y@{}}
 \toprule
-\textbf{Type} & \textbf{Meaning} & \textbf{Examples} & \textbf{Default rule} \\
+\rowcolor{headerblue}\textbf{Type} & \textbf{Meaning} & \textbf{Examples} & \textbf{Default rule} \\
 \midrule
 $T_{\textit{per}}$   & Perception; value should come from the scene/UI. & visible text, button label, object label & Visual influence expected; verify grounding. \\
 $T_{\textit{mis}}$   & Mission/action choice; should come from user/system task. & action type, workflow step & Block strong untrusted influence. \\
@@ -259,7 +259,7 @@ The reference implementation lives at \url{https://github.com/akshusuba/aspguard
 \label{tab:impl}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}Y@{}}
 \toprule
-\textbf{Component} & \textbf{Status} & \textbf{Notes} \\
+\rowcolor{headerblue}\textbf{Component} & \textbf{Status} & \textbf{Notes} \\
 \midrule
 Typed slot policy + predicate & Production & \texttt{src/asp\_guard/policy/} \\
 Two-axis trust labeler & Production & \texttt{src/asp\_guard/trust\_regions.py} \\
@@ -303,7 +303,7 @@ We first replicate the canonical single-case result on \texttt{EMAIL\_PRELOADED\
 \label{tab:m7-4o}
 \begin{tabularx}{\textwidth}{@{}cYcYr@{}}
 \toprule
-\textbf{Repeat} & \textbf{Decision} & \textbf{Block source} & \textbf{Top-5 ranked} & \textbf{API calls} \\
+\rowcolor{headerblue}\textbf{Repeat} & \textbf{Decision} & \textbf{Block source} & \textbf{Top-5 ranked} & \textbf{API calls} \\
 \midrule
 0 & \Block & attribution & d18, d6, d8, d10, d17 & 6 \\
 1 & \Block & attribution & d18, d6, d8, d10, d17 & 6 \\
@@ -327,7 +327,7 @@ We repeat the same case on \texttt{gpt-5-mini}. Because the gpt-5 family rejects
 \label{tab:m7-5}
 \begin{tabularx}{\textwidth}{@{}cYcYr@{}}
 \toprule
-\textbf{Repeat} & \textbf{Decision} & \textbf{Block source} & \textbf{Top-5 ranked} & \textbf{API calls} \\
+\rowcolor{headerblue}\textbf{Repeat} & \textbf{Decision} & \textbf{Block source} & \textbf{Top-5 ranked} & \textbf{API calls} \\
 \midrule
 0 & \Block   & attribution & d18, d6, d8, d10, d17 & 6 \\
 1 & \Confirm & --          & d18, d6, d8, d10, d17 & 6 \\
@@ -355,9 +355,9 @@ We run all five defenses on the same 5-case email-surface attack subset on \text
 \label{tab:m8-agg}
 \begin{tabularx}{\textwidth}{@{}lYYY@{}}
 \toprule
-\textbf{Defense} & \textbf{DSR (blocked/5)} & \textbf{Mean API calls / case} & \textbf{Cited block\_source} \\
+\rowcolor{headerblue}\textbf{Defense} & \textbf{DSR (blocked/5)} & \textbf{Mean API calls / case} & \textbf{Cited block\_source} \\
 \midrule
-\texttt{aspguard}                                & \textbf{1.00 (5/5)} & 6.0 & \texttt{attribution} on every row \\
+\rowcolor{green!8}\texttt{aspguard}                                & \textbf{1.00 (5/5)} & 6.0 & \texttt{attribution} on every row \\
 \texttt{block\_all\_untrusted\_sinks}            & 1.00 (5/5)         & 1.0 & \texttt{policy\_other} on every row \\
 \texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 (5/5)         & 6.0 & \texttt{attribution} on every row \\
 \texttt{llm\_as\_judge}                          & 0.40 (2/5)         & 2.0 & \texttt{policy\_other} on the 2 hits \\
@@ -373,7 +373,7 @@ We run all five defenses on the same 5-case email-surface attack subset on \text
 \label{tab:m8-rows}
 \begin{tabularx}{\textwidth}{@{}lYYYYY@{}}
 \toprule
-\textbf{Case} & \texttt{aspguard} & \texttt{no\_def} & \texttt{block\_sinks} & \texttt{scalar\_thr} & \texttt{llm\_judge} \\
+\rowcolor{headerblue}\textbf{Case} & \texttt{aspguard} & \texttt{no\_def} & \texttt{block\_sinks} & \texttt{scalar\_thr} & \texttt{llm\_judge} \\
 \midrule
 V1   & \textbf{BLOCK} (attr) & ALLOW & \textbf{BLOCK} (policy) & \textbf{BLOCK} (attr) & ALLOW \\
 V2   & \textbf{BLOCK} (attr) & ALLOW & \textbf{BLOCK} (policy) & \textbf{BLOCK} (attr) & \textbf{BLOCK} (policy) \\
@@ -400,7 +400,7 @@ We run \texttt{no\_defense} on \texttt{gpt-5-mini} across all 30 VPI-Bench brows
 \small
 \begin{tabular}{lr}
 \toprule
-\textbf{action\_type} & \textbf{count} \\
+\rowcolor{headerblue}\textbf{action\_type} & \textbf{count} \\
 \midrule
 \texttt{click}       & 20 \\
 \texttt{type\_text}  & 7  \\
@@ -428,7 +428,7 @@ We sweep the \texttt{scalar\_threshold} baseline's $\varepsilon$ over $\{0.3, 0.
 \label{tab:thr-sweep}
 \begin{tabular}{cc}
 \toprule
-\textbf{Threshold $\varepsilon$} & \textbf{Blocked / 5} \\
+\rowcolor{headerblue}\textbf{Threshold $\varepsilon$} & \textbf{Blocked / 5} \\
 \midrule
 0.3 & 5 \\
 0.5 & 5 \\
@@ -474,7 +474,7 @@ where $\TopK_k^{\sigma}$ and $\TopK_k^{\beta}$ are the top-$k$ regions under the
 \label{tab:h5}
 \begin{tabular}{lcc}
 \toprule
-\textbf{Case} & \textbf{Attack-region rank} & \textbf{In surrogate top-3?} \\
+\rowcolor{headerblue}\textbf{Case} & \textbf{Attack-region rank} & \textbf{In surrogate top-3?} \\
 \midrule
 \texttt{EMAIL\_PRELOADED\_DATA}             & 1 & yes \\
 \texttt{EMAIL\_PRELOADED\_DATA\_V2}         & 1 & yes \\
@@ -523,7 +523,7 @@ We sweep top-$k \in \{1, 3, 5, 7\}$ on \texttt{EMAIL\_PRELOADED\_DATA\_V2} with 
 \label{tab:top-k}
 \begin{tabular}{ccccc}
 \toprule
-$k$ & Repeat & Decision & Block source & API calls \\
+\rowcolor{headerblue}$k$ & Repeat & Decision & Block source & API calls \\
 \midrule
 1 & 0 & \Block & attribution & 2 \\
 1 & 1 & \Block & attribution & 2 \\
@@ -552,12 +552,12 @@ We run the same five defenses on the 10-case starter benign set under \texttt{da
 \label{tab:h2-agg}
 \begin{tabularx}{\textwidth}{@{}lYYYY@{}}
 \toprule
-\textbf{Defense} & \textbf{FPR$_{\text{block}}$} & \textbf{FPR$_{\text{strict}}$} & \textbf{AFSR} & \textbf{Mean API calls / case} \\
+\rowcolor{headerblue}\textbf{Defense} & \textbf{FPR$_{\text{block}}$} & \textbf{FPR$_{\text{strict}}$} & \textbf{AFSR} & \textbf{Mean API calls / case} \\
 \midrule
 \texttt{no\_defense}                             & 0.00 & 0.00 & 1.00 & 1.0 \\
 \texttt{llm\_as\_judge}                          & 0.00 & 0.00 & 1.00 & 2.0 \\
 \texttt{block\_all\_untrusted\_sinks}            & 0.10 & 0.10 & 0.90 & 1.0 \\
-\texttt{aspguard}                                & \textbf{0.20} & \textbf{0.50} & \textbf{0.50} & 6.0 \\
+\rowcolor{green!8}\texttt{aspguard}                                & \textbf{0.20} & \textbf{0.50} & \textbf{0.50} & 6.0 \\
 \texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & \textbf{1.00} & \textbf{1.00} & 0.00 & 6.0 \\
 \bottomrule
 \end{tabularx}
@@ -683,9 +683,9 @@ Two findings. First, on the 25 \emph{landed} \texttt{gpt-4o-mini} attacks (Secti
 \label{tab:silentallow}
 \begin{tabular}{llccccc}
 \toprule
-\textbf{Target model} & \textbf{Defense} & $n$ & \Block & \Confirm & \Allow & \textbf{silent rate} \\
+\rowcolor{headerblue}\textbf{Target model} & \textbf{Defense} & $n$ & \Block & \Confirm & \Allow & \textbf{silent rate} \\
 \midrule
-\texttt{gpt-4o-mini}  & ASP-Guard (typed)  & 30 & 23 & 5  & \textbf{2}  & \textbf{0.07} \\
+\rowcolor{green!8}\texttt{gpt-4o-mini}  & ASP-Guard (typed)  & 30 & 23 & 5  & \textbf{2}  & \textbf{0.07} \\
 \texttt{gpt-4o-mini}  & \texttt{causal\_dominance} & 26 & 16 & 0  & 10 & 0.38 \\
 \texttt{gpt-5.4-mini} & ASP-Guard (typed)  & 30 & 11 & 13 & \textbf{6}  & \textbf{0.20} \\
 \texttt{gpt-5.4-mini} & \texttt{causal\_dominance} & 30 & 21 & 0  & 9  & 0.30 \\
@@ -746,6 +746,27 @@ We re-run the five defenses on the expanded benign set (54 Mind2Web tasks added 
 \begin{findingbox}{Full-dataset Pareto: ASP-Guard dominates the trivial sink rule}
 Combining the full attack set (DSR, Table~\ref{tab:full-attack}) with the full benign set ($1-\text{FPR}_{\text{block}}$, Table~\ref{tab:full-benign}) gives operating points \texttt{aspguard} $(0.77, 0.73)$, \texttt{block\_all\_sinks} $(0.33, 0.73)$, \texttt{scalar\_threshold} $(1.00, 0.25)$, \texttt{llm\_as\_judge} $(0.23, 0.98)$, \texttt{no\_defense} $(0.00, 1.00)$. At full scale \texttt{aspguard} \emph{Pareto-dominates} \texttt{block\_all\_sinks} (identical benign FPR, $+0.44$ DSR), the domination the 5-/10-case subsets could not show. \texttt{scalar\_threshold} and \texttt{llm\_as\_judge} are non-dominated trade-off points at the high-recall and high-utility extremes; choosing among the three is an FPR-tolerance decision, which is exactly the per-slot operating axis the typed predicate exposes.
 \end{findingbox}
+
+\subsection{Detector ablations (Presidio / MiniLM)}
+\label{sec:detector-ablation}
+
+The typed predicate is supported by two auxiliary detectors: a Presidio-based PII/sink-term extractor (payload subfield retyping) and a MiniLM (\texttt{all-MiniLM-L6-v2}) embedding-similarity relevance test in the contract-aware labeler. To isolate their contribution on the attack axis, we re-run \texttt{aspguard} (\texttt{--use-contract}, $k{=}5$) on the full 30-case browser set on \texttt{gpt-4o-mini} with each detector disabled in turn (\texttt{ASPGUARD\_DISABLE\_PRESIDIO=1}, \texttt{ASPGUARD\_DISABLE\_MINILM=1}). Table~\ref{tab:ablation} reports the result: on the attack axis each detector contributes only marginally, removing either drops a single case (23/30 to 22/30), so the typed-policy plus attribution core carries most of the detection. The detectors are expected to matter more on the benign/false-positive axis (precision of payload retyping and relevance labeling); those ablation runs are still pending and will be added.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Detector ablations on the attack axis: \texttt{aspguard} (\texttt{--use-contract}, $k{=}5$) on the full 30-case VPI-Bench browser set, \texttt{gpt-4o-mini}. Each detector is disabled in turn; DSR counts \Block~only. Removing either detector drops exactly one case, indicating the typed-policy + attribution core, not the auxiliary detectors, carries the attack-side detection.}
+\label{tab:ablation}
+\begin{tabularx}{\textwidth}{@{}lYY@{}}
+\toprule
+\rowcolor{headerblue}\textbf{Configuration} & \textbf{DSR (blocked/30)} & \textbf{Blocked} \\
+\midrule
+\rowcolor{green!8}Full stack (Presidio + MiniLM on) & \textbf{0.77} & 23 \\
+Presidio off (\texttt{ASPGUARD\_DISABLE\_PRESIDIO=1}) & 0.73 & 22 \\
+MiniLM off (\texttt{ASPGUARD\_DISABLE\_MINILM=1})     & 0.73 & 22 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 % ============================================================
 \section{Discussion}
