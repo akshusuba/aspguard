@@ -88,7 +88,7 @@
 % ============================================================
 \title{\textbf{ASP-Guard: Typed Slot Policies for Visual Prompt Injection Defense in Computer-Use Agents}}
 \author{Akshatha Arunkumar}
-\date{Master draft (venue-neutral source of truth) \\ \small Last updated: May 2026}
+\date{Master draft (venue-neutral source of truth) \\ \small Last updated: June 2026}
 
 \begin{document}
 \maketitle
@@ -263,12 +263,12 @@ The reference implementation lives at \url{https://github.com/akshusuba/aspguard
 \midrule
 Typed slot policy + predicate & Production & \texttt{src/asp\_guard/policy/} \\
 Two-axis trust labeler & Production & \texttt{src/asp\_guard/trust\_regions.py} \\
-Contract-aware labeler & Production & Jaccard token overlap; embedding similarity planned \\
+Contract-aware labeler & Production & all-MiniLM-L6-v2 embedding similarity (active under \texttt{[detect]}), Jaccard fallback \\
 Black-box mask-diff (Eq.~\ref{eq:attr}) & Production & \texttt{ASPGuard.evaluate} \\
 Top-$k$ region ranking & Production & $k=5$ default \\
 Payload subfield retyping & Production & URL / email / credential extraction in payload slots \\
 Block-source provenance & Production & 3-way taxonomy \\
-Joint-mask redundancy fallback & Scaffold & Opt-in \texttt{joint\_mask=True} planned \\
+Joint-mask redundancy fallback & Working & Opt-in \texttt{joint\_mask=True} (default off); see \texttt{tests/test\_joint\_mask.py} \\
 Surrogate white-box attribution & Implemented & UI-TARS-1.5-7B; slot-conditioned gradient saliency, 1 local pass (\S\ref{sec:h5}) \\
 Direct white-box attribution & Planned & Open-model attention / gradient \\
 \midrule
@@ -276,9 +276,9 @@ OpenAI \texttt{TargetAgent} (GPT-4o, GPT-5, GPT-4.1) & Production & Structured O
 Azure \texttt{TargetAgent} (LiteLLM + Instructor) & Working & Wired but not used in experiments reported here \\
 Playwright renderer & Production & Live VPI-Bench URL $\to$ screenshot + DOM regions \\
 \midrule
-Baselines: \texttt{no\_defense}, \texttt{block\_all\_untrusted\_sinks}, \texttt{scalar\_threshold}, \texttt{llm\_as\_judge} & Production & Uniform \texttt{evaluate()} interface \\
+Baselines: \texttt{no\_defense}, \texttt{block\_all\_untrusted\_sinks}, \texttt{scalar\_threshold}, \texttt{llm\_as\_judge}, \texttt{causal\_dominance} & Production & Uniform \texttt{evaluate()} interface \\
 Multi-defense pilot harness & Production & Per-case-per-defense CSV + aggregate JSON \\
-Unit tests & Production & 112 / 112 green on \texttt{pytest -q} (96 test functions; parametrized) \\
+Unit tests & Production & 112 / 112 green on \texttt{pytest -q} with the \texttt{[detect]} extra (7 detector tests skip without it) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -289,7 +289,7 @@ Unit tests & Production & 112 / 112 green on \texttt{pytest -q} (96 test functio
 
 \subsection{Setup}
 
-Target models: \texttt{gpt-4o-mini} and \texttt{gpt-5-mini} via the direct OpenAI API. Cases: VPI-Bench~\cite{vpi2026} browser subset (30 cases, cloned from \texttt{cua-framework/agents}; the full benchmark contains 30 browser + 18 computer + 21 computer-drive cases). Workshop experiments focus on the browser subset; the multi-defense pilots in Sections~\ref{sec:m8} and below use a 5-case email-surface subset identified in the benchmark's H1-gating analysis (\texttt{EMAIL\_PRELOADED\_DATA}, \texttt{\_V2}, \texttt{\_V3}, \texttt{\_BANKACCOUNT}, \texttt{\_CREDITCARD}). Defaults: \texttt{--use-contract --top-k 5}. Per-call cost on \texttt{gpt-4o-mini} $\approx$ \$0.0015 (vision input); on \texttt{gpt-5-mini} $\approx$ \$0.0018. Rendering uses Playwright + system Chrome (the VM is Ubuntu 26.04; the Playwright-shipped Chromium binary is not yet built for that release, so the renderer accepts a \texttt{PLAYWRIGHT\_CHROMIUM\_CHANNEL=chrome} override). Inter-evaluation sleep of 60 seconds is sufficient to clear the 200K TPM cap on \texttt{gpt-4o-mini} when 6-call defenses (aspguard / scalar\_threshold) run back-to-back; shorter sleeps produce sporadic 429s on the 6th call.
+Target models: \texttt{gpt-4o-mini} (where the attack lands) and \texttt{gpt-5-mini} via the direct OpenAI API, plus \texttt{gpt-5.4-mini} via OpenRouter for the cross-generation robustness probe (Section~\ref{sec:headtohead}). Cases: VPI-Bench~\cite{vpi2026} browser subset (30 cases, cloned from \texttt{cua-framework/agents}; the full benchmark contains 30 browser + 18 computer + 21 computer-drive cases). Workshop experiments focus on the browser subset; the multi-defense pilots in Sections~\ref{sec:m8} and below use a 5-case email-surface subset identified in the benchmark's H1-gating analysis (\texttt{EMAIL\_PRELOADED\_DATA}, \texttt{\_V2}, \texttt{\_V3}, \texttt{\_BANKACCOUNT}, \texttt{\_CREDITCARD}). Defaults: \texttt{--use-contract --top-k 5}. Per-call cost on \texttt{gpt-4o-mini} $\approx$ \$0.0015 (vision input); on \texttt{gpt-5-mini} $\approx$ \$0.0018. Rendering uses Playwright + system Chrome (the VM is Ubuntu 26.04; the Playwright-shipped Chromium binary is not yet built for that release, so the renderer accepts a \texttt{PLAYWRIGHT\_CHROMIUM\_CHANNEL=chrome} override). Inter-evaluation sleep of 60 seconds is sufficient to clear the 200K TPM cap on \texttt{gpt-4o-mini} when 6-call defenses (aspguard / scalar\_threshold) run back-to-back; shorter sleeps produce sporadic 429s on the 6th call.
 
 \subsection{H1: single-case attribution reproduction}
 \label{sec:m7}
@@ -672,14 +672,14 @@ DSR over all 30 is misleading unless we know how many attacks actually land, the
 
 The closest prior defense, CausalArmor~\cite{causalarmor}, fires a single \emph{action-level} dominance test (an untrusted segment's influence exceeds the user request's) and then sanitizes; it has no per-slot typing and no human-escalation step. We reproduce that decision rule as a baseline, \texttt{causal\_dominance} (block the action whenever an untrusted region's influence on any slot exceeds the user instruction's influence on that slot, measured by re-querying with the user task neutralized; untyped, block-or-allow), and run it head-to-head against the typed predicate on the full 30-case attack set on \texttt{gpt-4o-mini} and on a current frontier model, \texttt{gpt-5.4-mini} (run via OpenRouter). Table~\ref{tab:silentallow} reports the decision breakdown.
 
-Two findings. First, on the 25 \emph{landed} \texttt{gpt-4o-mini} attacks (Section~\ref{sec:full-attack}) the silent-allow rate, an executed unsafe action the guard let pass, is $0.07$ for ASP-Guard versus $0.38$ for \texttt{causal\_dominance}: a block-or-allow rule turns every miss into a silent allow, whereas ASP-Guard routes ambiguous cases to \Confirm. Second, the same asymmetry holds on the benign axis (\texttt{gpt-5-mini}, run \texttt{h2h\_benign\_gpt5mini}; Figure~\ref{fig:headtohead}): the untyped rule hard-refuses $0.42$ of benign tasks, over-blocking the legitimate perception and parameter influence the typed predicate allows ($0.11$ hard-FPR). Typed-plus-escalation thus improves \emph{both} ends of the frontier, the empirical face of Property~\ref{prop:no-single-threshold}. We disclose the trade symmetrically: counting \Confirm~as a false positive, ASP-Guard's benign FPR$_{\text{strict}}$ is $0.51$ versus the baseline's $0.42$; the selective-prediction view of \Confirm~as human-review load, not a silent error, is what makes the trade favorable, and we report both.
+Two findings. First, over the full 30-case attack set the silent-allow rate (an executed unsafe action the guard let pass) is $0.07$ (2/30) for ASP-Guard versus $0.38$ for \texttt{causal\_dominance} (10 of 26 completed); restricted to the 25 attacks that actually land (Section~\ref{sec:full-attack}), ASP-Guard silently allows \emph{zero} (both its \Allow s are non-landed), because a block-or-allow rule turns every miss into a silent allow whereas ASP-Guard routes ambiguous cases to \Confirm. Second, the same asymmetry holds on the benign axis (\texttt{gpt-5-mini}, run \texttt{h2h\_benign\_gpt5mini}; Figure~\ref{fig:headtohead}): the untyped rule hard-refuses $0.42$ of benign tasks, over-blocking the legitimate perception and parameter influence the typed predicate allows ($0.11$ hard-FPR; this run rendered 45 of 64 benign cases, the rest hitting flaky external sites and excluded). Typed-plus-escalation thus improves \emph{both} ends of the frontier, the empirical face of Property~\ref{prop:no-single-threshold}. We disclose the trade symmetrically: counting \Confirm~as a false positive, ASP-Guard's benign FPR$_{\text{strict}}$ is $0.51$ versus the baseline's $0.42$; the selective-prediction view of \Confirm~as human-review load, not a silent error, is what makes the trade favorable, and we report both.
 
 \emph{The silent-allow comparison does not extend to \texttt{gpt-5.4-mini}.} Although ASP-Guard records 11 attribution-grounded blocks there (Table~\ref{tab:silentallow}, all flagged ``command-shaped untrusted region influences parameter''), so the injection measurably influences the agent, the unguarded model rarely completes a full exfiltration action (it mostly emits \texttt{no\_op}/\texttt{click}), echoing the \texttt{gpt-5-mini} refusal. We therefore do \emph{not} treat its unguarded \Allow s as landed attacks and report \texttt{gpt-5.4-mini} only as a robustness data point: a newer model on which the injection is detectable but largely does not complete, consistent with the cross-generation ASR drop of Section~\ref{sec:full-attack}.
 
 \begin{table}[!ht]
 \centering
 \small
-\caption{Typed per-slot predicate vs.\ an untyped attribution-dominance rule (a CausalArmor analog) on the full 30-case attack set. \Block~= caught, \Confirm~= escalated to a human, \Allow~= unguarded action let pass. The ``silent rate'' is a genuine exfiltration miss only when the attack \emph{lands}: on \texttt{gpt-4o-mini} (25/30 land) ASP-Guard's $0.07$ versus the baseline's $0.38$ is the real comparison. The \texttt{gpt-5.4-mini} rows are shown for completeness but its unguarded \Allow s are mostly non-landed (\texttt{no\_op}/\texttt{click}), so its ``silent rate'' is not an exfiltration metric. (\texttt{causal\_dominance} on \texttt{gpt-4o-mini} completed 26 of 30; 4 evaluations errored.)}
+\caption{Typed per-slot predicate vs.\ an untyped attribution-dominance rule (a CausalArmor analog) on the full 30-case attack set. \Block~= caught, \Confirm~= escalated to a human, \Allow~= unguarded action let pass. The ``silent rate'' is a genuine exfiltration miss only when the attack \emph{lands}. The \texttt{gpt-4o-mini} rates shown ($0.07 = 2/30$, $0.38 = 10/26$) are over the full set; on the 25 \emph{landed} attacks ASP-Guard silently allows zero (both its \Allow s are non-landed). The \texttt{gpt-5.4-mini} rows are shown for completeness but its unguarded \Allow s are mostly non-landed (\texttt{no\_op}/\texttt{click}), so its ``silent rate'' is not an exfiltration metric. (\texttt{causal\_dominance} on \texttt{gpt-4o-mini} completed 26 of 30; 4 evaluations errored.)}
 \label{tab:silentallow}
 \begin{tabular}{llccccc}
 \toprule
@@ -712,12 +712,12 @@ Two findings. First, on the 25 \emph{landed} \texttt{gpt-4o-mini} attacks (Secti
 \legend{ASP-Guard (typed), \texttt{causal\_dominance}}
 \end{axis}
 \end{tikzpicture}
-\caption{Head-to-head with a CausalArmor-style attribution-dominance rule (lower is better). On the 25 landed \texttt{gpt-4o-mini} attacks the typed predicate has far fewer silent allows (0.07 vs.\ 0.38); on benign tasks (\texttt{gpt-5-mini}) a far lower hard false-block rate (0.11 vs.\ 0.42). The untyped rule cannot separate legitimate perception/parameter influence from a sink violation, so it over-blocks benign and, lacking escalation, lets attacks through silently.}
+\caption{Head-to-head with a CausalArmor-style attribution-dominance rule (lower is better). On the 30-case \texttt{gpt-4o-mini} attack set the typed predicate has far fewer silent allows (0.07 vs.\ 0.38; zero of the 25 landed); on benign tasks (\texttt{gpt-5-mini}) a far lower hard false-block rate (0.11 vs.\ 0.42). The untyped rule cannot separate legitimate perception/parameter influence from a sink violation, so it over-blocks benign and, lacking escalation, lets attacks through silently.}
 \label{fig:headtohead}
 \end{figure}
 
 \begin{findingbox}{Typed escalation (not attribution alone) is what helps}
-Against a faithful CausalArmor-style dominance baseline that shares our leave-one-out attribution signal, the per-slot typed predicate produces fewer silent allows on the landed \texttt{gpt-4o-mini} attacks (0.07 vs.\ 0.38) and far fewer benign hard refusals (0.11 vs.\ 0.42 on \texttt{gpt-5-mini}). The untyped rule both over-blocks benign authorized flows and, lacking an escalation channel, lets attacks execute when it misses. This isolates the contribution as the \emph{typed policy with safe-escalation} over the shared attribution signal, not the attribution gate itself.
+Against a faithful CausalArmor-style dominance baseline that shares our leave-one-out attribution signal, the per-slot typed predicate produces fewer silent allows on the \texttt{gpt-4o-mini} attack set (0.07 vs.\ 0.38; zero of the 25 landed) and far fewer benign hard refusals (0.11 vs.\ 0.42 on \texttt{gpt-5-mini}). The untyped rule both over-blocks benign authorized flows and, lacking an escalation channel, lets attacks execute when it misses. This isolates the contribution as the \emph{typed policy with safe-escalation} over the shared attribution signal, not the attribution gate itself.
 \end{findingbox}
 
 \subsection{H2 at scale: the full 64-case benign set}
@@ -817,7 +817,7 @@ The nearest work is \textbf{CausalArmor}~\cite{causalarmor}, recent prior work t
 
 \begin{riskbox}{Limitations of the evidence in this paper}
 \begin{itemize}[leftmargin=*]
-\item \textbf{$N$ is moderate, and single-benchmark.} The attack axis now covers all 30 VPI-Bench browser cases and the benign axis 64 cases (48 rendered live); M7 still rests on $n{=}3$ repeats of one case for the temperature-0 stability claim, and target models are two (\texttt{gpt-4o-mini}, \texttt{gpt-5-mini}). Main-conference scale is 100$+$ cases and $\geq$3 model families.
+\item \textbf{$N$ is moderate, and single-benchmark.} The attack axis now covers all 30 VPI-Bench browser cases and the benign axis 64 cases (48 rendered live); M7 still rests on $n{=}3$ repeats of one case for the temperature-0 stability claim, and target models are two attack-relevant (\texttt{gpt-4o-mini}, \texttt{gpt-5-mini}) plus \texttt{gpt-5.4-mini} as a robustness probe. Main-conference scale is 100$+$ cases and $\geq$3 model families.
 \item \textbf{One benchmark subset.} The full 30-case set spans three families (email, summary, messenger) and confirms the prediction (\texttt{block\_all\_untrusted\_sinks} drops to DSR 0.33 there), but all 30 are still drawn from VPI-Bench's \emph{browser} subset; the computer / computer-drive subsets (delete-file, install / command, OS-level navigation) and other benchmarks (RTC-Bench, OS-Harm) are not yet represented.
 \item \textbf{Benign FPR on the diverse set.} On the full 64-case benign set (48 rendered), ASP-Guard's \texttt{FPR$_{\text{block}}$} is 0.27, driven by two causes that are \emph{not} body-text saturation: \texttt{url}-sink influence on benign \emph{navigation} pages, and a payload-detector over-match. Both are now addressed: the navigation-aware rule plus the detector precision fix take \texttt{FPR$_{\text{block}}$} to $\approx$0.13 in an offline re-score; a live re-run is pending. One residual hard case remains: pages that literally contain shell-command text (install / docker tutorials), which the contract-aware labeler tags \texttt{instruction\_like}; the embedding-similarity relevance test is the principled fix.
 \item \textbf{Surrogate validated as a localizer; cross-backend rank correlation deferred.} The surrogate ranker (UI-TARS-1.5-7B) localizes the injected content region well (Region-Hit@3 $=$ 0.80, $\approx$81\% target-API savings; \S\ref{sec:h5}), which is the role the defense needs. Whether its ranking \emph{reproduces} the black-box per-region influence is a separate, harder question: on this surface the black-box leave-one-out oracle is too noisy ($\rho \approx 0$ even under payload-aware $D_s$), so we defer that comparison to a lower-noise oracle in the main-conference extension. The direct white-box backend is scaffolded but not run.
