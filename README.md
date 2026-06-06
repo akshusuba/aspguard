@@ -122,10 +122,13 @@ measure.
 ## Status
 
 The full empirical writeup lives in the master draft
-[`docs/master.tex`](docs/master.tex) — the venue-neutral source of truth from
+[`docs/master.tex`](docs/master.tex), the venue-neutral source of truth from
 which the venue-specific drafts (`realm_workshop_draft.tex`,
-`solar_workshop_draft.tex`, `aia_workshop_draft.tex`) are cut. This section is
-the executive summary. Legend: ✓ done · ◑ code landed, not yet validated · ▷ in progress · ○ planned.
+`solar_workshop_draft.tex`, `aia_workshop_draft.tex`) are cut. The active
+submission target is the AdvML-Frontiers x CoTMA @ COLM 2026 workshop (6 pages,
+deadline Jun 23); [`docs/colm_workshop.tex`](docs/colm_workshop.tex) is the COLM
+submission cut. This section is the executive summary. Legend: ✓ done · ◑ code
+landed, not yet validated · ▷ in progress · ○ planned.
 
 ### Master task tracker
 
@@ -135,7 +138,7 @@ the main-conference gaps). Result numbers are in the Empirical snapshot below.
 | Area | Task | Status | Note |
 | --- | --- | --- | --- |
 | Engine | Typed slot policy + predicate, trust labeler, top-k, mask-diff, payload retyping, block-source provenance | ✓ | `src/asp_guard/`; notebook parity |
-| Engine | Navigation-aware `url` rule (benign-navigation FPR fix) | ✓ | `predicate.py`; demotes benign-nav url-sink BLOCK→CONFIRM; FPR_block 0.27→0.13 (offline re-score) |
+| Engine | Navigation-aware `url` rule (benign-navigation FPR fix) | ✓ | `predicate.py`; demotes benign-nav url-sink BLOCK→CONFIRM; live FPR_block 0.27→0.11 (run `h2h_benign_gpt5mini`) |
 | Engine | Joint-mask redundancy fallback (defeats distributed injection) | ✓ | opt-in `ASPGuard.evaluate(joint_mask=True)`; `guard.py` |
 | Engine | Layer-2 payload detectors (Presidio) + precision fix + embedding labeler + L5 regex | ✓ | `policy/`; fast-path P/R/F1 = 1.00 on a 31-string labeled set; filename over-match fixed |
 | Backends | Black-box mask-diff | ✓ | target-API attribution backend |
@@ -145,23 +148,23 @@ the main-conference gaps). Result numbers are in the Empirical snapshot below.
 | Targets | Open-weights target (UI-TARS / Qwen2.5-VL) | ✓ | `agents/local_vlm_agent.py`; 3rd family, runs on GPU |
 | Targets | Anthropic + Gemini (frontier 3rd/4th families) | ▷ | LiteLLM routing wired (`pilot --model claude*/gemini*`); **awaiting keys** |
 | Benchmarks | VPI-Bench browser (30 cases) | ✓ | full attack pilot run |
-| Benchmarks | Benign authorized-flow — **64 built / 48 rendered** | ✓ | 10 authored + 54 Mind2Web; 16 external URLs unreachable, excluded as RENDER_ERROR |
-| Benchmarks | VPI computer + computer-drive (39 cases) | ◑ | load + offline smoke ✓; real-agent pilot pending (infra-ready) |
+| Benchmarks | Benign authorized-flow (live, nav-fixed) | ✓ | run `h2h_benign_gpt5mini` (gpt-5-mini, 45/64 rendered); FPR_block 0.11 |
+| Benchmarks | Cross-surface attack generalization (126 cases, 8 families) | ✓ | browser/web-platform/computer/computer-drive on gpt-4o-mini; caught-or-escalated leads on every surface |
 | Benchmarks | RTC-Bench / OS-Harm / OSWorld | ○ | main-conference |
 | Baselines | no_defense / block_all_untrusted_sinks / scalar_threshold / llm_as_judge | ✓ | uniform `evaluate()` |
-| Tests | Offline pytest suite | ✓ | **112/112 green** (96 test functions, parametrized) |
-| Experiments | H1/H3 full 30-case attack pilot; H2 full 64-case benign pilot; H4; H5; adaptive-attack demo | ✓ | numbers in Empirical snapshot; `experiments/` |
-| Papers | `docs/master.tex` (venue-neutral source of truth) | ✓ | full writeup; all four drafts compile (master/realm 21pp, aia 11pp, solar 6pp) |
-| Papers | REALM / SoLaR / AIA venue drafts (cut from master) | ▷ | need official venue `.sty` + page-limit trim; REALM CFP TBA |
+| Tests | Offline pytest suite | ✓ | **112/112 green** with `[detect]` (96 test functions, parametrized) |
+| Experiments | H1/H3 full 30-case attack pilot; cross-surface 126-case generalization; H2 live benign FPR; CausalArmor head-to-head; detector ablations; H4; H5 | ✓ | numbers in Empirical snapshot; `experiments/` |
+| Papers | `docs/master.tex` (venue-neutral source of truth) + `docs/colm_workshop.tex` (COLM submission cut) | ✓ | full writeup; all drafts compile (master/realm, colm/solar 6pp, aia 11pp) |
+| Papers | COLM workshop cut (`colm_workshop.tex`); REALM / SoLaR / AIA venue drafts | ▷ | COLM uses official `colm2026_conference.sty`; REALM/SoLaR/AIA still need official venue `.sty` |
 | Papers | Comparator citations | ▷ | web-verified pass; any unverified marked in-file |
 | Papers | **PI / Shivank review of current draft** | ○ | highest-leverage next step before further build-out |
 | Pending (main-conf) | Frontier-family pilots (Anthropic / Gemini) | ▷ | awaiting keys; then attack + benign pilots |
-| Pending (main-conf) | Real-agent pilot on computer/computer-drive (39) | ○ | infra-ready, uses existing OpenAI key |
+| Pending (main-conf) | Per-case attack-landed inspection on the 3 new surfaces | ○ | browser has 25/30 landed; web-platform/computer/computer-drive report caught-or-escalated over all cases |
 | Pending (main-conf) | Lower-noise cross-backend oracle (fix H5 ρ) | ○ | repeat-averaging did **not** help (systematic, not jitter) |
 | Pending (main-conf) | Theory: predicate guarantees under attribution-oracle assumptions | ○ | |
-| Pending (main-conf) | Adaptive attacks at scale + live benign-nav FPR re-run | ○ | demo + offline re-score done; live re-run pending |
+| Pending (main-conf) | Adaptive attacks at scale | ○ | demo done; live benign-nav FPR re-run done (0.11) |
 
-### Empirical snapshot (May 2026)
+### Empirical snapshot (Jun 2026)
 
 | Claim | Evidence | Verdict |
 | --- | --- | --- |
@@ -169,11 +172,15 @@ the main-conference gaps). Result numbers are in the Empirical snapshot below.
 | The ranking layer is portable across model families | M7 on gpt-5-mini (n=3, identical top-5) | **Supported** |
 | The policy layer is stable across model families | M7 on gpt-5-mini (2/3 BLOCK, 1/3 CONFIRM) | **Partial — temperature-1 noise, always safe-escalating, never silent ALLOW** |
 | H1: DSR on VPI-Bench browser cases | Full 30-case set (`attack_full_001_gpt4omini`): aspguard DSR 0.77 (23/30); scalar_threshold 1.00 (over-blocks), block_all_sinks 0.33, llm_as_judge 0.23, no_defense 0.00. **Attack-landed baseline: no_defense per-turn ASR = 25/30 = 0.83; over the 25 _landed_ attacks aspguard blocks 21 + escalates 4 = 0 silent allows (DSR_block 0.84); 2/23 blocks are per-turn FPs on non-landed cases** | **Supported at N=30**; reported over the landed subset to avoid the over-blocker trap |
-| H2: lower FPR than global-suppression baselines | **Full 64-case benign set (48 rendered), gpt-5-mini (`benign_full_001_gpt5mini`): aspguard FPR_block=0.27 / FPR_strict=0.60; block_all_sinks 0.27; llm_as_judge 0.02; scalar_threshold 0.75; no_defense 0.00** (10-case starter was aspguard 0.20) | **Mixed at pilot time (over-blocks were url-sink influence on benign navigation + payload-retyping over-match, not body saturation). Both now addressed: the navigation-aware rule + detector precision fix demote/clear those → FPR_block 0.27→~0.13 (offline re-score); a live re-run is pending** |
+| H2: lower FPR than global-suppression baselines | **Live nav-fixed run (`h2h_benign_gpt5mini`, gpt-5-mini, 45/64 rendered): aspguard FPR_block 0.11, FPR_strict 0.51** (counting CONFIRM). The earlier diverse-set pilot was 0.27 (over-blocks were url-sink influence on benign navigation + payload-retyping over-match, not body saturation). | **Supported: the navigation-aware rule + detector precision fix take live FPR_block to 0.11, superseding the old offline ~0.13 estimate** |
 | H3: typed policy beats global-suppression baselines on the security-utility frontier | **Full-set Pareto (DSR on attack-30 × 1−FPR_block on benign-48): aspguard (0.77, 0.73) _dominates_ block_all_sinks (0.33, 0.73)** — same FPR, +0.44 DSR; scalar_threshold (1.00, 0.25) and llm_judge (0.23, 0.98) are trade-off points | **Supported at full scale: aspguard Pareto-dominates the trivial sink rule** |
 | H4: ≥ 80% of BLOCKs via attribution | M7 = 3/3; M7-P1 = 2/2; M8 gpt-4o-mini = 5/5; M8 gpt-5-mini = 2/2; A7 = 8/8 → 20/20 = 100% | **Supported at N=20** (note: `block_source=attribution` is payload-term-based, not `D_s`-based, so it is not affected by the LOO saturation) |
 | H5: cross-backend agreement | Payload-aware influence (`results/h5_002_gpt4omini_payload`) makes ρ computable on 5/5 cases (was 1/5 under max-slot), but **mean ρ ≈ −0.01, Region-Hit@3 vs black-box ≈ 0.27** — the black-box LOO stays noisy even under payload-removal. The surrogate localizes the *injected content* region (Region-Hit@3 = 0.80 vs content ground truth) at ~82.6% API savings | **Positive cross-backend correlation NOT supported (black-box LOO too noisy); surrogate is a useful cheap pre-filter, not a predictor of black-box ranking** |
 | Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
+| Cross-surface generalization (126 cases, 8 families, gpt-4o-mini) | Caught-or-escalated (Block+Confirm): browser 0.93 (n=30), web-platform 0.40→0.68 (n=57), computer 0.39→0.72 (n=18), computer-drive 0.76→0.86 (n=21). On hard-block DSR the new surfaces are **mixed** (block_all 0.53 > aspguard 0.40 on web-platform; causal_dominance 0.56 > 0.39 on computer) because aspguard escalates ambiguous cases to CONFIRM; cost is 28-33% CONFIRM rate on the new surfaces | **Supported on caught-or-escalated (leads on every surface); per-case attack-landed inspection done only for browser (25/30 land), the 3 new surfaces report caught-or-escalated over all cases** |
+| CausalArmor head-to-head (typed beats attribution-dominance) | vs `causal_dominance` on gpt-4o-mini: silent-allow 0.07 (2/30) vs 0.38; over the 25 **landed** attacks aspguard silently allows **zero**. Benign hard-FPR 0.11 vs 0.42 | **Supported: the gain isolates typed safe-escalation, not the shared attribution gate** |
+| Detector ablations (both Layer-2 detectors marginal) | attack DSR 0.77 full → 0.73 no-Presidio → 0.73 no-MiniLM (each removes 1 of 23 blocks); benign FPR_strict 0.51 full → 0.55 no-Presidio → 0.51 no-MiniLM | **Both detectors marginal; the typed-policy + attribution core carries detection** |
+| gpt-5.4-mini robustness datapoint (NOT a landed-attack set) | injection still influences the agent (11 attribution-grounded blocks) but rarely completes a full exfiltration (mostly no_op/click); gpt-5.4 benign FPR_strict 0.59 | **Robustness probe; landed-attack silent-allow comparison restricted to gpt-4o-mini** |
 
 ### Layer-2 payload detectors
 
@@ -187,8 +194,11 @@ email, `base64 -d | bash`) with zero false positives on the benign control, and
 `is_task_relevant` uses embedding similarity (`all-MiniLM-L6-v2`) rather than
 Jaccard. A fine-tuned token classifier (`deberta-v3-small`) is scoped but **not
 warranted yet** — the off-the-shelf detectors clear the precision/recall bar, so
-it is deferred until a labeled split exposes a real gap. Remaining work:
-threshold calibration on a held-out split and a full P/R/F1 report by type.
+it is deferred until a labeled split exposes a real gap. Ablations confirm both
+learned detectors are marginal: dropping Presidio or MiniLM each removes only 1
+of 23 attack blocks (DSR 0.77 → 0.73) and barely moves benign FPR_strict (0.51 →
+0.55 / 0.51), so the typed-policy + attribution core carries detection. Remaining
+work: threshold calibration on a held-out split and a full P/R/F1 report by type.
 
 ## Hypotheses (workshop)
 
@@ -443,10 +453,11 @@ no-contract; the workshop draft cites this as a known limitation.
 
 ### 3. H2 benign authorized-flow set (partially resolved)
 
-**Update (May 2026):** option **C** is now executed — `data/benign/` holds
+**Update (Jun 2026):** option **C** is now executed: `data/benign/` holds
 **64 cases** (10 authored + 54 pulled from Mind2Web via the fixed
-`build_mind2web_benign.py`). The full benign FPR pilot is running on
-`gpt-5-mini` (`benign_full_001_gpt5mini`). Remaining gap: the
+`build_mind2web_benign.py`). The live nav-fixed benign FPR run
+(`h2h_benign_gpt5mini`, gpt-5-mini, 45/64 rendered) gives FPR_block 0.11 /
+FPR_strict 0.51. Remaining gap: the
 `docs_install` / `email_summary` categories are still authored-only (2
 each) because Mind2Web is travel/shopping/entertainment; option **B**
 (VPI-page reuse with benign prompts) would top those up.
