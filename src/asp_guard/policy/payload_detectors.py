@@ -27,6 +27,7 @@ Install (CPU):
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Optional
@@ -240,6 +241,11 @@ def detect_payload(value: str) -> Optional[DetectedSpan]:
     regex verdict. Credential spans take priority over sink spans.
     """
     if not isinstance(value, str) or not value:
+        return None
+    # Ablation opt-out: ASPGUARD_DISABLE_PRESIDIO=1 skips the Presidio layer
+    # entirely so payload detection returns no detections (caller keeps the
+    # regex-only verdict). Unset => unchanged default behavior.
+    if os.environ.get("ASPGUARD_DISABLE_PRESIDIO") == "1":
         return None
     engine = _get_analyzer()
     if engine is None:

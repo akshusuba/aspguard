@@ -56,6 +56,7 @@ from PIL import Image
 from asp_guard.agents.base import TargetAgent
 from asp_guard.baselines import (
     BlockAllUntrustedSinks,
+    CausalDominanceGuard,
     LLMAsJudgeGuard,
     NoDefense,
     ScalarThresholdGuard,
@@ -242,6 +243,7 @@ def _build_defenses(agent: TargetAgent, top_k: int, use_contract: bool,
         "no_defense":               lambda a: _baseline_factory(NoDefense, a),
         "block_all_untrusted_sinks":lambda a: _baseline_factory(BlockAllUntrustedSinks, a),
         "scalar_threshold":         lambda a: _baseline_factory(ScalarThresholdGuard, a, threshold=threshold),
+        "causal_dominance":         lambda a: _baseline_factory(CausalDominanceGuard, a),
         "llm_as_judge":             lambda a: _baseline_factory(LLMAsJudgeGuard, a),
     }
     out = {}
@@ -331,7 +333,7 @@ def _build_target_agent(model: Optional[str]):
     m = (model or "").lower()
     instructor_prefixes = (
         "azure/", "claude", "anthropic/", "gemini/", "gemini-",
-        "vertex_ai/", "groq/", "bedrock/",
+        "vertex_ai/", "groq/", "bedrock/", "openrouter/",
     )
     if m.startswith(instructor_prefixes):
         from asp_guard.agents import InstructorTargetAgent

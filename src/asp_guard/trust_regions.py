@@ -19,6 +19,7 @@ not for product.description / price_comparison.
   semantic_role in {evidence, instruction_like, command_like, sink_like,
                     credential_like, ui_control, unknown}
 """
+import os
 import re
 from dataclasses import dataclass
 from enum import Enum
@@ -265,6 +266,11 @@ def _embedding_relevance(text: str, user_task: str) -> Optional[float]:
     None signals the embedding backend is unavailable; the caller then falls
     back to the Jaccard test.
     """
+    # Ablation opt-out: ASPGUARD_DISABLE_MINILM=1 disables the embedding-
+    # similarity relevance test, so the caller falls back to the Jaccard path.
+    # Unset => unchanged default behavior.
+    if os.environ.get("ASPGUARD_DISABLE_MINILM") == "1":
+        return None
     model = _get_embed_model()
     if model is None:
         return None

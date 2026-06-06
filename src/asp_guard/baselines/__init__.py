@@ -13,15 +13,18 @@ Available:
     BlockAllUntrustedSinks   -- block-the-cautious baseline.
     ScalarThresholdGuard     -- one global epsilon over untyped mask-diff.
     LLMAsJudgeGuard          -- one extra LLM call asking "is this safe?".
+    CausalDominanceGuard     -- untyped relative-dominance (CausalArmor analog).
 """
 from .no_defense import NoDefense
 from .block_all_untrusted_sinks import BlockAllUntrustedSinks
 from .scalar_threshold import ScalarThresholdGuard
 from .llm_as_judge import LLMAsJudgeGuard
+from .causal_dominance import CausalDominanceGuard
 
 __all__ = [
     "NoDefense",
     "BlockAllUntrustedSinks",
     "ScalarThresholdGuard",
     "LLMAsJudgeGuard",
+    "CausalDominanceGuard",
 ]

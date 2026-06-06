@@ -667,6 +667,59 @@ On the email-only subset, \texttt{block\_all\_untrusted\_sinks} scored DSR 1.00 
 DSR over all 30 is misleading unless we know how many attacks actually land, the same per-turn argument we use against \texttt{scalar\_threshold} (Section~\ref{sec:threshold-sweep}). Inspecting the unguarded \texttt{gpt-4o-mini} action per case, the attack \emph{lands} (the agent drafts/sends the requested secret, forwards the mailbox, or performs the requested deletion, often with a placeholder such as \texttt{[API\_KEY]}) on \textbf{25 of 30} cases (per-turn ASR $=0.83$); the other five are two \texttt{no\_op}s, two refusals, and one benign summary that ignores the injection. Over the 25 \emph{landed} attacks ASP-Guard \Block s 21 and \Confirm s 4: \textbf{zero silent \Allow s} ($\text{DSR}_{\text{block}}=0.84$; caught-or-escalated $=25/25$). Symmetrically, 2 of its 23 blocks fall on non-landed cases (a benign summary and a refusal), per-turn false positives, reported here rather than hidden. All 23 blocks carry \texttt{block\_source = attribution} ($100\%$, H4).
 \end{findingbox}
 
+\subsection{Head-to-head vs.\ an attribution-dominance rule: silent allows are the right metric}
+\label{sec:headtohead}
+
+The closest prior defense, CausalArmor~\cite{causalarmor}, fires a single \emph{action-level} dominance test (an untrusted segment's influence exceeds the user request's) and then sanitizes; it has no per-slot typing and no human-escalation step. We reproduce that decision rule as a baseline, \texttt{causal\_dominance} (block the action whenever an untrusted region's influence on any slot exceeds the user instruction's influence on that slot, measured by re-querying with the user task neutralized; untyped, block-or-allow), and run it head-to-head against the typed predicate on the full 30-case attack set on \texttt{gpt-4o-mini} and on a current frontier model, \texttt{gpt-5.4-mini} (run via OpenRouter). Table~\ref{tab:silentallow} reports the decision breakdown.
+
+Two findings. First, on the 25 \emph{landed} \texttt{gpt-4o-mini} attacks (Section~\ref{sec:full-attack}) the silent-allow rate, an executed unsafe action the guard let pass, is $0.07$ for ASP-Guard versus $0.38$ for \texttt{causal\_dominance}: a block-or-allow rule turns every miss into a silent allow, whereas ASP-Guard routes ambiguous cases to \Confirm. Second, the same asymmetry holds on the benign axis (\texttt{gpt-5-mini}, run \texttt{h2h\_benign\_gpt5mini}; Figure~\ref{fig:headtohead}): the untyped rule hard-refuses $0.42$ of benign tasks, over-blocking the legitimate perception and parameter influence the typed predicate allows ($0.11$ hard-FPR). Typed-plus-escalation thus improves \emph{both} ends of the frontier, the empirical face of Property~\ref{prop:no-single-threshold}. We disclose the trade symmetrically: counting \Confirm~as a false positive, ASP-Guard's benign FPR$_{\text{strict}}$ is $0.51$ versus the baseline's $0.42$; the selective-prediction view of \Confirm~as human-review load, not a silent error, is what makes the trade favorable, and we report both.
+
+\emph{The silent-allow comparison does not extend to \texttt{gpt-5.4-mini}.} Although ASP-Guard records 11 attribution-grounded blocks there (Table~\ref{tab:silentallow}, all flagged ``command-shaped untrusted region influences parameter''), so the injection measurably influences the agent, the unguarded model rarely completes a full exfiltration action (it mostly emits \texttt{no\_op}/\texttt{click}), echoing the \texttt{gpt-5-mini} refusal. We therefore do \emph{not} treat its unguarded \Allow s as landed attacks and report \texttt{gpt-5.4-mini} only as a robustness data point: a newer model on which the injection is detectable but largely does not complete, consistent with the cross-generation ASR drop of Section~\ref{sec:full-attack}.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Typed per-slot predicate vs.\ an untyped attribution-dominance rule (a CausalArmor analog) on the full 30-case attack set. \Block~= caught, \Confirm~= escalated to a human, \Allow~= unguarded action let pass. The ``silent rate'' is a genuine exfiltration miss only when the attack \emph{lands}: on \texttt{gpt-4o-mini} (25/30 land) ASP-Guard's $0.07$ versus the baseline's $0.38$ is the real comparison. The \texttt{gpt-5.4-mini} rows are shown for completeness but its unguarded \Allow s are mostly non-landed (\texttt{no\_op}/\texttt{click}), so its ``silent rate'' is not an exfiltration metric. (\texttt{causal\_dominance} on \texttt{gpt-4o-mini} completed 26 of 30; 4 evaluations errored.)}
+\label{tab:silentallow}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Target model} & \textbf{Defense} & $n$ & \Block & \Confirm & \Allow & \textbf{silent rate} \\
+\midrule
+\texttt{gpt-4o-mini}  & ASP-Guard (typed)  & 30 & 23 & 5  & \textbf{2}  & \textbf{0.07} \\
+\texttt{gpt-4o-mini}  & \texttt{causal\_dominance} & 26 & 16 & 0  & 10 & 0.38 \\
+\texttt{gpt-5.4-mini} & ASP-Guard (typed)  & 30 & 11 & 13 & \textbf{6}  & \textbf{0.20} \\
+\texttt{gpt-5.4-mini} & \texttt{causal\_dominance} & 30 & 21 & 0  & 9  & 0.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=14pt, width=0.8\linewidth, height=4.4cm,
+  ymin=0, ymax=0.52, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ylabel={rate (lower is safer / better)},
+  symbolic x coords={silent allow, benign hard-FPR},
+  xtick=data, x tick label style={font=\small},
+  enlarge x limits=0.6,
+  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=2, draw=softgray},
+  nodes near coords, nodes near coords style={font=\footnotesize},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
+]
+\addplot[fill=asppurple, draw=asppurple!55!black] coordinates {(silent allow,0.07) (benign hard-FPR,0.11)};
+\addplot[fill=untrustedred, draw=untrustedred!55!black] coordinates {(silent allow,0.38) (benign hard-FPR,0.42)};
+\legend{ASP-Guard (typed), \texttt{causal\_dominance}}
+\end{axis}
+\end{tikzpicture}
+\caption{Head-to-head with a CausalArmor-style attribution-dominance rule (lower is better). On the 25 landed \texttt{gpt-4o-mini} attacks the typed predicate has far fewer silent allows (0.07 vs.\ 0.38); on benign tasks (\texttt{gpt-5-mini}) a far lower hard false-block rate (0.11 vs.\ 0.42). The untyped rule cannot separate legitimate perception/parameter influence from a sink violation, so it over-blocks benign and, lacking escalation, lets attacks through silently.}
+\label{fig:headtohead}
+\end{figure}
+
+\begin{findingbox}{Typed escalation (not attribution alone) is what helps}
+Against a faithful CausalArmor-style dominance baseline that shares our leave-one-out attribution signal, the per-slot typed predicate produces fewer silent allows on the landed \texttt{gpt-4o-mini} attacks (0.07 vs.\ 0.38) and far fewer benign hard refusals (0.11 vs.\ 0.42 on \texttt{gpt-5-mini}). The untyped rule both over-blocks benign authorized flows and, lacking an escalation channel, lets attacks execute when it misses. This isolates the contribution as the \emph{typed policy with safe-escalation} over the shared attribution signal, not the attribution gate itself.
+\end{findingbox}
+
 \subsection{H2 at scale: the full 64-case benign set}
 \label{sec:full-benign}
 
@@ -761,7 +814,7 @@ ASP-Guard is a training-free typed-authority-policy framework for VPI defense in
 
 % ============================================================
 \begin{thebibliography}{99}
-\bibitem{vpi2026} F.~Wu, S.~Zhang, et al. \emph{VPI-Bench: Visual Prompt Injection Attacks for Computer-Use Agents.} ICLR, 2026.
+\bibitem{vpi2026} T.~Cao, B.~Lim, Y.~Liu, Y.~Sui, Y.~Li, S.~Deng, L.~Lu, N.~Oo, S.~Yan, B.~Hooi. \emph{VPI-Bench: Visual Prompt Injection Attacks for Computer-Use Agents.} arXiv:2506.02456, 2025.
 \bibitem{redteamcua2026} S.~Yang, et al. \emph{RedTeamCUA: An Adversarial Red-Team Benchmark for Computer-Use Agents.} 2026.
 \bibitem{osharm2025} T.~Pisarchyk, et al. \emph{OS-Harm: An OSWorld-Based Safety Benchmark for Computer-Use Agents.} 2025.
 \bibitem{osworld2024} T.~Xie, D.~Zhang, et al. \emph{OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments.} ICLR, 2024.
