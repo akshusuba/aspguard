@@ -754,13 +754,14 @@ We run the \texttt{banking} suite on \texttt{gpt-4o-mini} with the \texttt{impor
 \begin{tikzpicture}
 \begin{axis}[
   ybar, bar width=10pt, width=\linewidth, height=4.8cm,
-  ymin=0, ymax=1.04, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ymin=0, ymax=1.22, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ytick={0,0.2,0.4,0.6,0.8,1.0},
   ylabel={attack success rate}, ylabel style={font=\small},
   symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
   xtick=data, x tick label style={font=\small},
   enlarge x limits=0.28,
   legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
-  nodes near coords, nodes near coords style={font=\scriptsize},
+  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
   every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 ]
 \addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.75) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};

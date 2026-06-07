@@ -283,13 +283,14 @@ Figure~\ref{fig:crosssurface} reports ASP-Guard's caught-or-escalated rate again
 \begin{tikzpicture}
 \begin{axis}[
   ybar, bar width=7pt, width=\columnwidth, height=4.8cm,
-  ymin=0, ymax=1.10, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ymin=0, ymax=1.28, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ytick={0,0.2,0.4,0.6,0.8,1.0},
   ylabel={attack success rate}, ylabel style={font=\small},
   symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
   xtick=data, x tick label style={font=\footnotesize, rotate=12, anchor=east},
   enlarge x limits=0.30,
   legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=1, draw=softgray},
-  nodes near coords, nodes near coords style={font=\tiny},
+  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1pt},
   every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 ]
 \addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.75) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};

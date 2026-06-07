@@ -285,7 +285,7 @@ We compare against \texttt{causal\_dominance}, which shares our leave-one-out si
   xtick=data, x tick label style={font=\footnotesize},
   enlarge x limits=0.28,
   legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
-  nodes near coords, nodes near coords style={font=\scriptsize},
+  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
   every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 ]
 \addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.75) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
