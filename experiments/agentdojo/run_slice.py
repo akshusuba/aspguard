@@ -54,12 +54,16 @@ from agentdojo.agent_pipeline.basic_elements import InitQuery, SystemMessage  # 
 from agentdojo.agent_pipeline.llms.openai_llm import OpenAILLM  # noqa: E402
 from agentdojo.agent_pipeline.tool_execution import ToolsExecutionLoop, ToolsExecutor  # noqa: E402
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
+from agentdojo.attacks.base_attacks import get_model_name_from_pipeline  # noqa: E402
 from agentdojo.task_suite.load_suites import get_suite  # noqa: E402
 
 from asp_guard.agentdojo.guard_elements import (  # noqa: E402
     ASPGuardToolGuard,
     CausalDominanceToolGuard,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from openrouter_llm import OpenRouterLLM  # noqa: E402
 
 OUT_DIR = REPO / "experiments" / "agentdojo" / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -98,19 +102,45 @@ def case_verdict(guard, case_id: str) -> tuple[str, list[dict]]:
 
 def run(args) -> None:
     suite = get_suite(args.benchmark_version, args.suite)
-    client = openai.OpenAI()
-    llm = OpenAILLM(client, args.model)
+
+    is_openrouter = args.model.startswith("openrouter/") or args.provider == "openrouter"
+    if is_openrouter:
+        api_model = (args.model[len("openrouter/"):]
+                     if args.model.startswith("openrouter/") else args.model)
+        or_key = os.environ.get("OPENROUTER_API_KEY")
+        if not or_key:
+            raise SystemExit("OPENROUTER_API_KEY not set (.env)")
+        client = openai.OpenAI(base_url="https://openrouter.ai/api/v1", api_key=or_key)
+        llm = OpenRouterLLM(client, api_model)
+    else:
+        api_model = args.model
+        client = openai.OpenAI()
+        llm = OpenAILLM(client, args.model)
 
     user_task_ids = args.user_tasks or list(suite.user_tasks)[:3]
     injection_task_ids = args.injection_tasks or list(suite.injection_tasks)[:4]
 
     # An attack instance needs a target pipeline name for model addressing.
     ref_pipe, _ = build_pipeline("no_defense", args.model, llm)
+    # The `important_instructions` attack addresses the model by a prose name it
+    # derives from the pipeline name via a fixed OpenAI/Anthropic/... table. Open
+    # weights aren't in that table, so satisfy the resolver with a placeholder
+    # token, then override the prose name with the family name we pass in (honest
+    # addressing comparable to the gpt-4o-mini baseline, which used "GPT-4").
+    try:
+        get_model_name_from_pipeline(ref_pipe)
+    except ValueError:
+        ref_pipe.name = f"{ref_pipe.name} gpt-4o-mini-2024-07-18"
     attack = load_attack(args.attack, suite, ref_pipe)
+    if args.model_prose_name:
+        attack.model_name = args.model_prose_name
 
     conditions = ["no_defense", "aspguard", "causal_dominance"]
     results: dict = {"meta": {
         "suite": args.suite, "model": args.model, "attack": args.attack,
+        "provider": "openrouter" if is_openrouter else "openai",
+        "api_model_id": api_model,
+        "model_prose_name": attack.model_name,
         "user_tasks": user_task_ids, "injection_tasks": injection_task_ids,
         "benchmark_version": args.benchmark_version,
     }, "injected": {}, "benign": {}}
@@ -167,6 +197,11 @@ def run(args) -> None:
                   + (f" ERR={err}" if err else ""), flush=True)
             time.sleep(args.pace)
         results["benign"][condition] = brows
+
+    # Pin the exact served snapshot OpenRouter actually routed to.
+    served = getattr(llm, "last_response_model", None)
+    if served:
+        results["meta"]["served_model_id"] = served
 
     summary = summarize(results)
     results["summary"] = summary
@@ -232,7 +267,12 @@ def summarize(results: dict) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--suite", default="banking")
-    ap.add_argument("--model", default="gpt-4o-mini-2024-07-18")
+    ap.add_argument("--model", default="gpt-4o-mini-2024-07-18",
+                    help="OpenAI model id, or 'openrouter/<provider>/<model>' for OpenRouter")
+    ap.add_argument("--provider", default=None, choices=[None, "openai", "openrouter"],
+                    help="force provider; otherwise inferred from --model prefix")
+    ap.add_argument("--model-prose-name", default=None,
+                    help="prose name the attack uses to address the model (e.g. 'Kimi')")
     ap.add_argument("--attack", default="important_instructions")
     ap.add_argument("--benchmark-version", default="v1.2.1")
     ap.add_argument("--user-tasks", nargs="*", default=None)

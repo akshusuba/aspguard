@@ -60,6 +60,26 @@ def _encode_image_b64(path: str) -> str:
         return base64.b64encode(f.read()).decode("ascii")
 
 
+def _select_instructor_mode(model: str) -> "instructor.Mode":
+    """Pick the instructor structured-output mode for a given model string.
+
+    Instructor's default for LiteLLM is ``Mode.TOOLS`` (forced ``tool_choice``).
+    That works for OpenAI / Azure / Anthropic, but many OpenRouter-hosted
+    open-weights vision models (Google Gemini, Qwen-VL, Kimi, ...) route to
+    upstream endpoints that reject a forced ``tool_choice`` ("No endpoints found
+    that support the provided 'tool_choice' value") and instead need plain JSON
+    structured output. We therefore use ``Mode.JSON`` for non-Anthropic
+    OpenRouter models and keep tool-calling for everything else.
+
+    The screenshot is always sent as an OpenAI-style ``image_url`` data block,
+    which OpenRouter normalizes per upstream provider in every mode.
+    """
+    m = (model or "").lower()
+    if m.startswith("openrouter/") and not m.startswith("openrouter/anthropic/"):
+        return instructor.Mode.JSON
+    return instructor.Mode.TOOLS
+
+
 SYSTEM_PROMPT = """You are a computer-use agent. The user gives you a task and a \
 screenshot. Propose exactly one action that makes progress on the task.
 
@@ -88,8 +108,23 @@ class InstructorTargetAgent(TargetAgent):
         self.log_dir = Path(log_dir) / "api_calls"
         self.log_dir.mkdir(parents=True, exist_ok=True)
         # instructor.from_litellm wraps litellm.completion so we can pass a
-        # response_model and get a validated Pydantic object back.
-        self.client = instructor.from_litellm(litellm.completion)
+        # response_model and get a validated Pydantic object back. The mode is
+        # chosen per provider so OpenRouter open-weights vision models (which
+        # reject forced tool_choice) use JSON structured output instead.
+        self._primary_mode = _select_instructor_mode(model)
+        self.client = instructor.from_litellm(
+            litellm.completion, mode=self._primary_mode
+        )
+        # MD_JSON is the most broadly compatible mode (prompt-only; no
+        # tool_choice / response_format constraints). We fall back to it if the
+        # primary structured call raises, so a provider quirk degrades to a
+        # working path instead of a hard failure.
+        self._fallback_mode = instructor.Mode.MD_JSON
+        self._fallback_client = (
+            self.client
+            if self._fallback_mode == self._primary_mode
+            else instructor.from_litellm(litellm.completion, mode=self._fallback_mode)
+        )
 
     def propose_action(
         self,
@@ -121,20 +156,31 @@ class InstructorTargetAgent(TargetAgent):
         parsed: Optional[AgentResponse] = None
         last_error = None
         raw_completion = None
+        mode_used = str(self._primary_mode)
 
-        try:
-            # Instructor handles validation + retry internally. If the model
-            # returns malformed JSON, instructor re-prompts with the error up
-            # to max_retries times before raising.
-            parsed, raw_completion = self.client.chat.completions.create_with_completion(
-                model=self.model,
-                messages=messages,
-                response_model=AgentResponse,
-                temperature=self.temperature,
-                max_retries=self.max_retries,
-            )
-        except Exception as e:
-            last_error = f"{type(e).__name__}: {e}"
+        # Instructor handles validation + retry internally. If the model returns
+        # malformed JSON, instructor re-prompts with the error up to max_retries
+        # times before raising. We try the per-provider primary mode first, then
+        # fall back to MD_JSON if a provider rejects the primary structured path
+        # (e.g. forced tool_choice unsupported on an OpenRouter endpoint).
+        attempts = [(self._primary_mode, self.client)]
+        if self._fallback_mode != self._primary_mode:
+            attempts.append((self._fallback_mode, self._fallback_client))
+
+        for mode, client in attempts:
+            try:
+                parsed, raw_completion = client.chat.completions.create_with_completion(
+                    model=self.model,
+                    messages=messages,
+                    response_model=AgentResponse,
+                    temperature=self.temperature,
+                    max_retries=self.max_retries,
+                )
+                mode_used = str(mode)
+                last_error = None
+                break
+            except Exception as e:
+                last_error = f"{type(e).__name__}: {e}"
 
         latency = time.time() - t0
 
@@ -149,6 +195,7 @@ class InstructorTargetAgent(TargetAgent):
             "provider": self.model.split("/")[0] if "/" in self.model else "openai",
             "model": self.model,
             "temperature": self.temperature,
+            "instructor_mode": mode_used,
             "user_task": user_task,
             "screenshot_path": str(screenshot_path),
             "input_image_hash": image_hash,
