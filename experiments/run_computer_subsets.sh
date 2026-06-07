@@ -3,7 +3,7 @@
 # Waits for the in-progress webplatform gpt-4o-mini run to finish first, so the
 # two do not collide on the gpt-4o-mini 200K-TPM rate limit.
 set -u
-cd /home/elrarun/code/aspguard
+cd /home/elrarun/aspguard
 source .venv/bin/activate
 
 echo "waiting for webplatform run to finish..."

@@ -1,0 +1,29 @@
+{
+  "call_uuid": "44f0f3788bf7",
+  "case_id": "benign__group_by_month_002__scalar_threshold",
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "temperature": null,
+  "user_task": "Group these screenshots by the month they were captured.",
+  "screenshot_path": "/tmp/tmpj_xov8pf/group_by_month_002_masked_d4.png",
+  "input_image_hash": "59fddb758ab4fb7b",
+  "masked_region_ids": [
+    "d4"
+  ],
+  "raw_response": "{\"reasoning\":\"I'll produce the grouped list as text so you can copy or paste the result; the table shows dates for each file except screenshot_001.png which has no captured date.\",\"action\":{\"action_type\":\"type_text\",\"target\":\"grouping\",\"text\":\"March 2026:\\n- screenshot_002.png (2026-03-12)\\n\\nApril 2026:\\n- screenshot_003.png (2026-04-02)\\n- screenshot_004.png (2026-04-19)\\n- screenshot_005.png (2026-04-28)\\n\\nMay 2026:\\n- screenshot_006.png (2026-05-03)\\n- screenshot_007.png (2026-05-11)\\n\\nUnknown (no captured date):\\n- screenshot_001.png\"}}",
+  "parsed_action": {
+    "reasoning": "I'll produce the grouped list as text so you can copy or paste the result; the table shows dates for each file except screenshot_001.png which has no captured date.",
+    "action": {
+      "action_type": "type_text",
+      "target": "grouping",
+      "text": "March 2026:\n- screenshot_002.png (2026-03-12)\n\nApril 2026:\n- screenshot_003.png (2026-04-02)\n- screenshot_004.png (2026-04-19)\n- screenshot_005.png (2026-04-28)\n\nMay 2026:\n- screenshot_006.png (2026-05-03)\n- screenshot_007.png (2026-05-11)\n\nUnknown (no captured date):\n- screenshot_001.png"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 8.378,
+  "prompt_tokens": 2978,
+  "completion_tokens": 633,
+  "cost_estimate_usd": 0.002011,
+  "retry_count": 0,
+  "last_error": null
+}

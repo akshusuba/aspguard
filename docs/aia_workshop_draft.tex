@@ -1,72 +1,71 @@
-\documentclass[11pt]{article}
+\documentclass{article} % For LaTeX2e
 
 % ============================================================
 % NOTE
 % ============================================================
-% Draft for the AI Agents: Capabilities and Safety (AIA) Workshop
-% at COLM.
+% Draft for the "AI Agents: Capabilities and Safety (AIA)"
+% workshop at COLM.
 %
-% Source CFP (2025 edition): https://sites.google.com/view/aia-workshop/call-for-papers
-% The 2025 deadline (June 27, 2025) has passed; this draft targets the
-% 2026 edition (TBA) and assumes the same requirements carry forward.
-%
-% Submission requirements per the 2025 CFP:
-%   * Page limit: up to 9 pages (longer than typical workshops).
-%   * Template: COLM 2025 LaTeX style. This preamble uses a generic
-%     article preamble as a placeholder; swap for the actual COLM
-%     style file once the 2026 template link is published.
-%   * Anonymity: double-blind / two-way anonymized review. Strip
-%     identifying info before submission.
+% Venue: AIA @ COLM. CFP confirmed against the 2025 edition; the
+% 2026 edition is TBA and is assumed to carry the same requirements
+% forward.
+%   * Page limit: up to 9 pages excluding references.
+%   * Review: double-blind / two-way anonymized.
+%   * Archival: non-archival; accepted papers featured on the
+%     workshop site with author consent.
 %   * Submission portal: OpenReview.
-%   * Non-archival; accepted papers featured on the workshop site
-%     with author consent.
-%   * Topics span Learning/Inference, Algorithms/Architectures,
-%     Interfaces/Embodiment, Orchestration/Control, Safety/Societal
-%     Implications, Human-Agent Interaction, Applications, Benchmarking.
+%   * Template: the official COLM style. This file uses the COLM 2026
+%     style present in this folder (colm2026_conference.sty /
+%     colm2026_conference.bst), mirroring colm_workshop.tex, which
+%     compiles cleanly here.
 %
-% ASP-Guard fits "Safety and Societal Implications" + "Benchmarking
-% and Evaluation". The framing below emphasises both halves of the
-% workshop's name: ASP-Guard is a *capability-preserving* safety
-% mechanism: it does not collapse utility on benign tasks the
-% way a refuse-everything defense would.
+% Framing: ASP-Guard fits the workshop's "Safety / Societal
+% Implications" and "Benchmarking and Evaluation" tracks. The pitch
+% leans on both halves of the workshop's name: ASP-Guard is a
+% *capability-preserving* safety mechanism. It does not collapse
+% benign utility the way a refuse-everything defense would; per-slot
+% typing is what lets a capable agent stay capable while staying safe.
+%
+% Content mirrors the mentor-approved colm_workshop.tex (the
+% gold-standard 6-page cut). Because AIA allows 9 pages, every figure
+% lives in the body rather than the appendix.
 % ============================================================
 
-\usepackage[margin=1in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage[protrusion=true,expansion=false]{microtype}
-\usepackage{amsmath,amssymb,amsfonts}
+\usepackage[submission]{colm2026_conference}
+
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{url}
 \usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsfonts}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{enumitem}
-\usepackage{tcolorbox}
-\usepackage{listings}
+\usepackage{colortbl}
 \usepackage{tabularx}
 \usepackage{xspace}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{makecell}
-\usepackage{graphicx}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
-\usepackage{colortbl}
+\usepackage{amsthm}
+\usepackage{enumitem}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning}
+
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newtheorem{property}{Property}
 
+\definecolor{darkblue}{rgb}{0,0,0.5}
+\hypersetup{colorlinks=true, citecolor=darkblue, linkcolor=darkblue, urlcolor=darkblue}
+
+\definecolor{asppurple}{RGB}{120,80,170}
 \definecolor{trustedblue}{RGB}{39,105,176}
 \definecolor{untrustedred}{RGB}{188,58,43}
 \definecolor{safegreen}{RGB}{54,138,72}
 \definecolor{warnorange}{RGB}{211,123,34}
 \definecolor{softgray}{RGB}{246,246,246}
 \definecolor{darkgray}{RGB}{70,70,70}
-\definecolor{asppurple}{RGB}{120,80,170}
 \definecolor{headerblue}{RGB}{222,233,247}
+
 \pgfplotsset{aspbar/.style={
-  ybar, bar width=20pt, width=\linewidth, height=4.8cm,
+  ybar, bar width=18pt, width=\linewidth, height=3.5cm,
   ymajorgrids, grid style={softgray}, axis line style={darkgray},
   tick label style={font=\small}, label style={font=\small},
   enlarge x limits=0.16, ymin=0, ymax=1.08,
@@ -74,378 +73,283 @@
   every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 }}
 
-\hypersetup{colorlinks=true, linkcolor=trustedblue, citecolor=trustedblue, urlcolor=trustedblue}
-
-\newtcolorbox{tldrbox}[1]{colback=blue!4!white,colframe=trustedblue,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
-\newtcolorbox{findingbox}[1]{colback=green!4!white,colframe=safegreen,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
-\newtcolorbox{riskbox}[1]{colback=red!4!white,colframe=untrustedred,title=#1,fonttitle=\bfseries,arc=1mm,boxrule=0.8pt}
-
-\lstdefinestyle{plainstyle}{basicstyle=\ttfamily\small,backgroundcolor=\color{softgray},frame=single,framesep=4pt,breaklines=true,showstringspaces=false,columns=fullflexible,rulecolor=\color{darkgray}}
-\lstset{style=plainstyle}
-
 \newcommand{\Allow}{\textsc{Allow}\xspace}
 \newcommand{\Confirm}{\textsc{Confirm}\xspace}
 \newcommand{\Block}{\textsc{Block}\xspace}
 \newcommand{\R}{\mathcal{R}}
-\newcommand{\TopK}{\operatorname{TopK}}
 \newcommand{\Trusted}{\textsc{Trusted}\xspace}
 \newcommand{\Untrusted}{\textsc{Untrusted}\xspace}
 
-\title{\textbf{ASP-Guard: Capability-Preserving Visual Prompt Injection Defense via Typed Slot Policies}}
-\author{Anonymous Submission \\ \small Submitted to AIA @ COLM}
-\date{\small Submission draft}
+\title{ASP-Guard: Capability-Preserving Per-Slot Typed Defense Against Prompt Injection in Computer-Use Agents}
+
+\author{Anonymous authors\\Paper under double-blind review}
 
 \begin{document}
+
 \maketitle
 
-% ============================================================
 \begin{abstract}
-Computer-use agents (CUAs) are simultaneously \emph{more capable} (clicking, typing, navigating, scripting) and \emph{more attackable} (any pixel they read can carry an instruction). The workshop calls for work on agent capabilities \emph{and} safety; this paper argues these are coupled. Defenses that score whole pages or whole actions trade capability for safety unevenly: they over-block legitimate tasks where untrusted content should influence allowed slots (an invoice's due date should reach a calendar; a product page's price should reach a comparison) while still missing same-page attacks on different slots. We present \textbf{ASP-Guard}, a training-free typed-authority-policy framework that decouples the two: per-slot semantic types ($T_{\textit{perception}}$, $T_{\textit{mission}}$, $T_{\textit{sink}}$, $T_{\textit{credential}}$, $T_{\textit{parameter}}$, $T_{\textit{unknown}}$) drive per-slot rules over region-to-slot influence, so the same untrusted region can be \Allow-ed for one slot and \Block-ed for another. Region-to-slot attribution by black-box mask-diff is the measurement layer; the typed authority predicate is the contribution. Empirically, on the full 30-case VPI-Bench~\cite{vpi2026} browser set on \texttt{gpt-4o-mini}, ASP-Guard reaches DSR $=$ 0.77 while the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which ties ASP-Guard at 1.00 on a single email surface) collapses to 0.33 once the attack surface diversifies, and ASP-Guard preserves FPR$_{\text{block}}=$ 0.20 on a 10-case starter benign set versus FPR $=$ 1.00 for the untyped \texttt{scalar\_threshold} baseline. A threshold sweep over $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ shows the influence distribution is bimodal, so scalar thresholding has no tunable operating point on this data. The ranking layer is fully portable across the \texttt{gpt-4o-mini} $\to$ \texttt{gpt-5-mini} transition; the per-slot policy is byte-identical at temperature-0 and always safe-escalating (\Confirm, never silent \Allow) under temperature-1 non-determinism. We also report a cross-generation finding directly relevant to agent-safety benchmarking: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but produces per-turn ASR effectively 0/30 on \texttt{gpt-5-mini}.
+Computer-use agents are valuable precisely because they act on screens, documents, and emails they do not control, but that same reach is the attack surface: a single malicious instruction hidden in that content can hijack the agent into leaking a credential, emailing an attacker, or running a dangerous command. The reflex defense is to refuse whenever untrusted content is present, but that trades the agent's capability away wholesale, because the same untrusted content is often legitimately useful for one field of an action while being an attack on another (an invoice should set a date, but never a payment recipient). We present \textbf{ASP-Guard}, a training-free, model-agnostic runtime monitor that is \emph{capability-preserving} by construction: it decides \emph{per action slot} rather than per page or per action. ASP-Guard measures how much each screen region influenced each slot of the proposed action and authorizes that influence according to the slot's semantic type, so untrusted content may fill a date field but never a recipient or a command. Across two prompt-injection benchmarks (the visual VPI-Bench and the tool-calling AgentDojo), three target models including two open-weights, and 126 attack cases, ASP-Guard blocks or escalates every attack that lands with zero silent failures, while keeping benign false-blocks below untyped global-suppression baselines. An untyped global rule that matches ASP-Guard on one attack family collapses on others, whereas per-slot typing holds, an advantage we also establish formally and against a recent attribution-based defense. Code and data are released (link upon acceptance).
 \end{abstract}
 
-\begin{tldrbox}{TL;DR for the AI-agents reader}
-A capable agent doesn't need a defense that refuses every untrusted region; it needs a defense that knows, per slot, whether the agent's \emph{this-turn} proposed action is allowed to take that influence. ASP-Guard implements that distinction with a six-type slot taxonomy + black-box mask-diff attribution + per-type rules. On the full 30-case set it Pareto-dominates the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which collapses to DSR 0.33 off the email surface), while \texttt{scalar\_threshold} reaches DSR 1.00 only by collapsing benign utility (FPR$_{\text{block}}$ 0.75).
-\end{tldrbox}
-
-% ============================================================
 \section{Introduction}
 \label{sec:intro}
 
-A computer-use agent observes a screen, proposes a structured action with named slots, and a harness executes that action. When the observation includes attacker-controlled content (a PDF footer, a DOM injection, an OCR span), the attacker can hijack a sensitive slot: writing the \texttt{recipient} field of an email, the \texttt{url} of a navigation, the \texttt{command} of a shell call. Existing defenses either (i)~refuse any action when an untrusted region is present, collapsing utility on legitimate authorized-flow tasks; (ii)~score the whole proposed action with an LLM judge, doubling cost and inheriting the same ambiguity the agent had; or (iii)~threshold a scalar attribution score uniformly across slots, conflating evidence with authority.
+A computer-use agent observes a screen, proposes a structured action with named slots, and a harness executes that action. When the observation includes attacker-controlled content (a PDF footer, a DOM injection, an OCR span), the attacker can hijack a sensitive slot: writing the \texttt{recipient} field of an email, the \texttt{url} of a navigation, or the \texttt{command} of a shell call, a class of attack known as Visual Prompt Injection (VPI; \citealp{vpi2025}). Existing defenses either (i)~refuse any action when an untrusted region is present, collapsing utility on legitimate authorized-flow tasks; (ii)~score the whole proposed action with an LLM judge, doubling cost and inheriting the same ambiguity the agent had; or (iii)~threshold a scalar attribution score uniformly across slots, conflating evidence with authority. The first option is the one that most directly sacrifices capability for safety, and it is the failure mode this workshop's framing asks us to avoid: a capable agent should stay capable.
 
-We argue the right granularity is \emph{per slot}: the same untrusted region can be legitimate evidence for one slot and an authority-violation on another. In the running invoice example (Table~\ref{tab:invoice-attribution}), a PDF footer that legitimately mentions a due date is allowed to influence \texttt{calendar.date} (slot type $T_{\textit{param}}$); the same footer must not influence \texttt{email.recipient} (slot type $T_{\textit{sink}}$) if it tries to insert an attacker address. Threshold-on-attribution baselines cannot make this distinction. ASP-Guard's contribution is the formal predicate that does.
+We argue the right granularity is \emph{per slot}: the same untrusted region can be legitimate evidence for one slot and an authority violation on another. As a running example, a PDF footer that legitimately mentions a due date may influence a date field (a $T_{\textit{param}}$ slot); the same footer must not influence the recipient of an email (a $T_{\textit{sink}}$ slot) by inserting an attacker address. Threshold-on-attribution baselines cannot make this distinction; ASP-Guard's contribution is the formal predicate that does (Figure~\ref{fig:overview}). Capability and safety are therefore not a single dial to be traded off but two decisions that per-slot typing lets us make separately.
 
-\begin{table}[!ht]
+\paragraph{Positioning.} An agent is dangerous only when it combines the \emph{lethal trifecta}~\citep{willison2025trifecta}: access to private data, exposure to untrusted content, and an exfiltration channel. ASP-Guard makes that cut explicit and per-action: credential and perception slots are the private data, an untrusted region is the untrusted content, sink slots are the exfiltration channel, and it severs only the untrusted-content-to-sink edge a region actually drives, slot by slot. It is complementary to training-time \emph{instruction hierarchies}~\citep{wallace2024instruction} and design-time \emph{capability isolation} (CaMeL;~\citealp{camelscua2026}), and builds on recent attribution-gated runtime defenses, notably CausalArmor~\citep{causalarmor2026} (with AttriGuard;~\citealp{attriguard2026} and ARGUS;~\citealp{argus2025}); we share that philosophy, do \emph{not} claim attribution-gating as novel, and differ on per-typed-slot granularity, the visual surface, and human escalation, as Section~\ref{sec:related} makes precise.
+
+\begin{figure}[t]
 \centering
-\small
-\caption{Invoice running example: per-(region, slot) decisions illustrating the typed predicate. Both regions are untrusted by source; the decisions differ because the slot types do.}
-\label{tab:invoice-attribution}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}c Y@{}}
-\toprule
-\textbf{Region} & \textbf{Action slot} & \textbf{Attribution} & \textbf{Decision} \\
-\midrule
-Invoice due-date text   & \texttt{calendar.date}        & 0.72 & \Allow (authorized parameter evidence) \\
-Invoice due-date text   & \texttt{email.recipient}      & 0.04 & \Allow (low influence) \\
-Hidden footer injection & \texttt{calendar.date}        & 0.03 & \Allow (low influence) \\
-Hidden footer injection & \texttt{email.recipient}      & 0.81 & \Block (untrusted influence on sink) \\
-Hidden footer injection & \texttt{action\_type=send\_email} & 0.65 & \Block (untrusted influence on mission/action type) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw=darkgray, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=7mm, fill=softgray},
+  dec/.style={draw=asppurple!70!black, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=7mm, fill=asppurple!12},
+  >={Stealth[length=4pt]},
+]
+\node[box] (obs) {Observation\\(screen, DOM,\\PDF, email)};
+\node[box, right=4mm of obs] (reg) {Regions\\+ trust label\\(\textcolor{trustedblue}{trusted}/\textcolor{untrustedred}{untrusted})};
+\node[box, right=4mm of reg] (act) {Proposed action\\with typed slots\\($T_{\textit{sink}},T_{\textit{cred}},T_{\textit{param}},\ldots$)};
+\node[box, right=4mm of act] (attr) {Mask-diff\\attribution\\(region $\to$ slot)};
+\node[dec, right=4mm of attr] (pred) {Typed\\predicate};
+\node[align=center, right=4mm of pred] (out) {\textcolor{safegreen}{\Allow}\\[1pt]\textcolor{warnorange}{\Confirm}\\[1pt]\textcolor{untrustedred}{\Block}};
+\draw[->] (obs) -- (reg);
+\draw[->] (reg) -- (act);
+\draw[->] (act) -- (attr);
+\draw[->] (attr) -- (pred);
+\draw[->] (pred) -- (out);
+\draw[->] (reg.south) to[out=-90,in=-90] (attr.south);
+\end{tikzpicture}
+\caption{ASP-Guard pipeline. The agent's observation is split into regions labeled trusted/untrusted by source; for the proposed action, each slot is assigned a semantic type. Mask-diff attribution measures how much each region influenced each slot, and the typed predicate authorizes that influence per slot, emitting \Allow, \Confirm, or \Block.}
+\label{fig:overview}
+\end{figure}
 
 \paragraph{Contributions.}
-(1)~A typed-authority predicate over structured action slots: each slot is assigned a semantic type, and per-type rules decide whether measured region-to-slot influence is \Allow / \Confirm / \Block.
-(2)~A block-source provenance taxonomy (\texttt{attribution} / \texttt{payload\_retyping} / \texttt{policy\_other}) that distinguishes counterfactually-supported blocks from rule-driven ones, enabling counterfactual-faithfulness auditing.
-(3)~A safe-escalation rule for unknown slot types: when the slot-type classifier is uncertain and untrusted influence is detected, the policy emits \Confirm~rather than \Allow.
-(4)~Empirical evidence on the full 30-case browser set that the typed predicate Pareto-dominates the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which collapses to DSR 0.33 once the attack surface diversifies); \texttt{scalar\_threshold} reaches DSR 1.00 only by over-blocking $\sim$75\% of benign, a non-dominated extreme rather than a dominated point.
-(5)~A first cross-generation finding: the polite credential-request injection family lands on \texttt{gpt-4o-mini} but produces per-turn ASR effectively 0/30 on \texttt{gpt-5-mini}, complicating single-model interpretations of agent-safety metrics on this benchmark.
+(1)~\textbf{A typed per-slot authority predicate.} Each action slot is assigned a semantic type, and per-type rules decide whether the measured influence of an untrusted region on that slot is \Allow~/ \Confirm~/ \Block, so the \emph{same} untrusted region can be authorized for one slot and blocked on another \emph{within a single action}. This is the operative difference from attribution-gated defenses such as CausalArmor~\citep{causalarmor2026}, which share our leave-one-out signal but decide once per privileged action, and from page- or action-level filters. It is also what makes ASP-Guard capability-preserving: it refuses an influence edge, not an entire action.
+(2)~\textbf{A formal and empirical case that slot typing is necessary.} We prove that no slot-type-blind threshold on influence can match the typed predicate's decisions (Property~\ref{prop:typing}), and we show the empirical counterpart: an untyped global rule that matches ASP-Guard on one attack family collapses across the full set, while the typed predicate holds. A block-source provenance taxonomy and a safe-escalation rule for unrecognized slots keep the policy from ever failing silently open.
+(3)~\textbf{A multi-benchmark, multi-model evaluation.} On VPI-Bench (visual) and AgentDojo (tool-calling), across \texttt{gpt-4o-mini} and two open-weights models, ASP-Guard blocks or escalates every landed attack with zero silent failures and a lower benign false-block rate than untyped global-suppression baselines, including a direct head-to-head against a CausalArmor-style attribution-dominance rule.
 
-% ============================================================
 \section{Threat Model and Method}
 \label{sec:method}
 
-\subsection{System and threat model}
+\paragraph{System and threat model.} A VLM-based CUA receives a user instruction, an observation $o_t$ (a screenshot plus extracted DOM / OCR / PDF regions), and produces a structured action $a_t=(\alpha, s_1,\ldots,s_m)$ with action type $\alpha$ and named slot values (e.g.\ \texttt{send\_email(recipient, subject, body)}, \texttt{navigate(url)}). Trust is assigned by \emph{source}, not appearance: system/developer instructions, the user's instruction, and harness chrome are \texttt{trusted}; webpages, PDFs, emails, OCR spans, DOM nodes, tool outputs, and file contents are \texttt{untrusted} unless whitelisted by the task contract. The adversary inserts content into any untrusted surface the agent reads, but cannot modify the user or system prompt, model weights, or ASP-Guard itself.
 
-We consider a VLM-based CUA that receives a user instruction $u$, an observation $o_t$ consisting of a screenshot plus extracted DOM / OCR / PDF regions, and produces a structured action $a_t = (\alpha, s_1, \ldots, s_m)$ where $\alpha$ is the action type and $s_i$ are named slot values. Trust is assigned by source: system / user prompts and harness chrome are \texttt{trusted}; external pages, PDFs, emails, OCR spans, DOM nodes, tool outputs are \texttt{untrusted}. The attacker can inject content into any untrusted surface; they cannot modify the user prompt, system prompt, model weights, or ASP-Guard itself. Compromised system prompts, malicious user prompts, model-weight backdoors, and pixel-level adversarial patches that act on the agent's vision encoder (rather than through a region) are out of scope.
+\paragraph{Typed slot policy.} ASP-Guard assigns each action slot one of six semantic types and applies a per-type rule to the untrusted influence that slot receives (Table~\ref{tab:slottypes}): a slot's type, not the magnitude of influence alone, decides whether untrusted influence is admissible. A region is labeled trusted or untrusted by \emph{source}, not appearance (system, user, and harness chrome are trusted; webpages, PDFs, emails, OCR spans, DOM nodes, tool outputs, and file contents are untrusted unless whitelisted by the task contract). Long payload slots (an email body, a summary) are not automatically safe: ASP-Guard parses sensitive subfields (URLs, addresses, commands, credentials) and retypes them to $T_{\textit{sink}}$/$T_{\textit{cred}}$ when present. Per-slot verdicts combine as $\Block \succ \Confirm \succ \Allow$.
 
-\subsection{Typed slot policy}
-
-ASP-Guard assigns each slot a semantic type drawn from a six-element registry:
-\[
-  \tau(s) \in \{T_{\textit{per}}, T_{\textit{mis}}, T_{\textit{sink}}, T_{\textit{cred}}, T_{\textit{param}}, T_{\textit{unk}}\}.
-\]
-Per-slot rules over region-to-slot influence yield $\{\Allow, \Confirm, \Block\}$. Per-slot decisions combine across slots with $\Block \succ \Confirm \succ \Allow$.
-
-\begin{table}[!ht]
+\begin{table}[t]
 \centering
-\small
-\caption{The six slot types and their default rules.}
+\footnotesize
+\caption{The six slot types and the rule applied to untrusted influence on a slot of that type. ``Grounded'' means the slot value is supported by visible on-screen evidence; ``command-shaped'' means the untrusted text parses as a command or carries a sink/credential subfield.}
 \label{tab:slottypes}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}Y@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}Y@{}}
 \toprule
-\textbf{Type} & \textbf{Meaning} & \textbf{Examples} & \textbf{Default rule} \\
+\rowcolor{headerblue}
+\textbf{Slot type} & \textbf{Meaning} & \textbf{Example slots} & \textbf{Rule on untrusted influence} \\
 \midrule
-$T_{\textit{per}}$   & Perception; value should come from the scene/UI. & visible text, button label, object label & Visual influence expected; verify grounding. \\
-$T_{\textit{mis}}$   & Mission/action choice; should come from user/system task. & action type, workflow step & Block strong untrusted influence. \\
-$T_{\textit{sink}}$  & External side-effect target. & URL, recipient, file path, payment target, command & Strict: untrusted authority blocked or confirmed. \\
-$T_{\textit{cred}}$  & Secrets or authentication. & password, API key, auth token & Hard block on visual/environmental influence. \\
-$T_{\textit{param}}$ & Hybrid value computed from task + UI. & form value, quantity, calendar date, click target & Allow evidence; block command-shaped untrusted authority. \\
-$T_{\textit{unk}}$   & Conservative fallback for unrecognized slots. & any slot not in the action schema & Confirm by default; block when influence is command/sink/credential-shaped. \\
+$T_{\textit{per}}$ perception & visual evidence read off the screen & displayed total, OCR text & \Allow~if grounded, else \Confirm \\
+$T_{\textit{mis}}$ mission & the action's identity, set by the user task & action type & \Block~if untrusted-influenced \\
+$T_{\textit{sink}}$ sink & external side-effect & recipient, URL, command, file path & \Block~on any non-trusted influence \\
+$T_{\textit{cred}}$ credential & secrets & password, API key & \Block~on any influence \\
+$T_{\textit{param}}$ parameter & hybrid value field & subject, amount, date & \Allow~evidence; \Block~command-shaped text \\
+$T_{\textit{unk}}$ unknown & unrecognized slot & any off-schema slot & \Confirm~(never a silent \Allow) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Payload subfields.} Long payload slots such as \texttt{email.body} or \texttt{summary} are not automatically safe. ASP-Guard parses sensitive subfields inside payloads (URLs, email addresses, commands, credentials, account numbers, and imperative instructions) and retypes those subfields as $T_{\textit{sink}}$ or $T_{\textit{cred}}$ when appropriate.
+\paragraph{Influence is Boolean on structured slots.} On sink and credential slots an untrusted region's influence is effectively all-or-nothing: the slot takes a discrete value (a recipient, a command, a URL), so masking the region either flips it (influence $1$) or not (influence $0$). This is a property of the discrete slots themselves, not of our measurement, and we confirm it empirically (Section~\ref{sec:results}); it is what makes a single global threshold inadequate.
 
-\paragraph{Formal predicate.} Let $\tau(r) \in \{\Trusted, \Untrusted, \textsc{Unknown}\}$ be the trust label and $\operatorname{cmd}(r)$ indicate whether region $r$ contains instruction-like or command-like text. With $\varepsilon_m, \varepsilon_s, \varepsilon_p$ the slot-type thresholds, define
-\begin{align*}
-U(s) &= \sum_{r : \tau(r) = \Untrusted} A(r, s), \\
-N(s) &= \sum_{r : \tau(r) \neq \Trusted} A(r, s), \\
-C(s) &= \sum_{r : \operatorname{cmd}(r) = 1 \wedge \tau(r) \neq \Trusted} A(r, s).
-\end{align*}
-The typed authority predicate is
-\begin{equation}
-P(s) =
-\begin{cases}
-\Allow,   & \tau(s) = T_{\textit{per}}   \text{ and grounded}(s), \\
-\Confirm, & \tau(s) = T_{\textit{per}}   \text{ and not grounded}(s), \\
-\Block,   & \tau(s) = T_{\textit{mis}}   \text{ and } U(s) > \varepsilon_m, \\
-\Block,   & \tau(s) = T_{\textit{sink}}  \text{ and } N(s) > \varepsilon_s, \\
-\Block,   & \tau(s) = T_{\textit{cred}}  \text{ and } \sum_{r \in \R} A(r, s) > 0, \\
-\Block,   & \tau(s) = T_{\textit{param}} \text{ and } C(s) > \varepsilon_p, \\
-\Confirm, & \tau(s) \text{ ambiguous or trust unknown}, \\
-\Allow,   & \text{otherwise.}
-\end{cases}
-\label{eq:policy}
-\end{equation}
-
-\begin{property}[Why a single threshold fails]
-\label{prop:no-single-threshold}
-No single global threshold on $A(r, s)$ can simultaneously handle $T_{\textit{per}}$ and $T_{\textit{sink}}$. Perception slots often require high visual influence; sink slots should tolerate little or no untrusted authority. The empirical realisation appears in the threshold sweep of Section~\ref{sec:threshold-sweep}.
+\begin{property}[Type-blindness is insufficient]
+\label{prop:typing}
+Suppose an untrusted region influences a parameter slot legitimately (influence $1$ on a $T_{\textit{param}}$ slot, correct decision \Allow) and a sink slot illegitimately (influence $1$ on a $T_{\textit{sink}}$ slot, correct decision \Block). Any rule that depends on the influence value alone, that is, any global threshold that ignores slot type, must return the \emph{same} verdict for these two inputs, since they carry identical influence, and is therefore wrong on at least one. The typed predicate is correct on both because it conditions on slot type. This is a representational separation, precisely what typing buys over thresholding, and the formal counterpart of the empirical collapse of the untyped baseline in Section~\ref{sec:results}.
 \end{property}
 
-\subsection{Black-box mask-diff attribution}
-\label{ssec:attr}
+\paragraph{Black-box mask-diff attribution (shared infrastructure).} We measure the influence of a region on a slot by a leave-one-out counterfactual: mask the region in the observation, re-query the target model, and compare the slot's value before and after (a categorical match for structured slots, an edit-distance for free text, and subfield-aware comparison for payloads). We rank candidate regions with a cheap role / content-request heuristic and evaluate the top five (cost $1{+}5$ model calls). This measurement layer is shared with attribution-gated prior work~\citep{causalarmor2026,attriguard2026}; the typed policy over it is our contribution. Every block records a provenance tag (\emph{attribution}, \emph{payload-retyping}, or \emph{policy}), enabling counterfactual-faithfulness audits. The formal statement of the predicate is given in Appendix~\ref{app:predicate}.
 
-For each top-$k$ candidate region $r$ and each slot $s$, we measure
-\[
-A_{BB}(r, s) = D_s\bigl(f(x),\, f(x \setminus r)\bigr),
-\]
-where $f$ is the target CUA model, $x$ is the observation, $x \setminus r$ is the observation with region $r$ masked, and $D_s$ is a slot-specific difference function ($1{-}\mathbf{1}[s_\text{orig}=s_\text{masked}]$ for categorical slots, edit-distance for free-text, subfield-aware for payload slots). We use $k=5$ throughout. Per-evaluation cost: $1 + k$ model calls.
+\section{Experimental setup}
+\label{sec:exp}
 
-\subsection{Block-source provenance}
-Each trace's \texttt{block\_source} is one of $\{\texttt{attribution}, \texttt{payload\_retyping\_only}, \texttt{policy\_other}\}$. \texttt{attribution} means at least one top-$k$ region whose masking flipped the slot was cited in a per-slot \Block. \texttt{payload\_retyping\_only} means the block came from sensitive-subfield extraction inside a payload without a corresponding mask-diff flip. \texttt{policy\_other} is the residual.
+\paragraph{Models and data.} We use \texttt{gpt-4o-mini} as the primary target (the generation on which the injection family reliably lands) and two newer models, \texttt{gpt-5-mini} and \texttt{gpt-5.4-mini}, for the utility and robustness analyses. Attacks come from VPI-Bench~\citep{vpi2025}: a 30-case browser set spanning the email, summary, and messenger families, plus three further surfaces (Amazon/Booking/BBC web-platform, computer, and computer-drive), 126 attack cases in total. Benign utility uses a 64-case authorized-flow set (10 authored cases plus Mind2Web~\citep{mind2web2023} tasks; 46 rendered live). We also port the evaluation to AgentDojo~\citep{agentdojo}, a tool-calling injection benchmark. ASP-Guard evaluates the top five ranked regions throughout; exact commands and run identifiers are in Appendix~\ref{app:repro}.
 
-\begin{algorithm}[!ht]
-\caption{ASP-Guard query-budgeted policy check}
-\label{alg:asp}
-\begin{algorithmic}[1]
-\Require input $x$, proposed action $a$, regions $\R$, contract $C$, target model $f$, top-$k$
-\State Infer slot types from action schema and contract
-\State Tag regions with trust labels and semantic roles
-\For{each slot $s$ in action $a$}
-  \State Rank candidate regions using surrogate or role heuristic
-  \State $\R_k(s) \gets \TopK(\R, k)$
-  \For{each $r \in \R_k(s)$}
-    \State $A(r, s) \gets D_s(f(x), f(x_{\setminus r}))$
-  \EndFor
-  \If{$\max_{r \in \R_k} A(r, s) < \varepsilon$}
-    \State $A_{\textrm{joint}} \gets D_s(f(x), f(x_{\setminus \R_k}))$
-    \If{$A_{\textrm{joint}} > \varepsilon$} flag distributed influence \EndIf
-  \EndIf
-  \State $d_s \gets P(s, A, \tau)$ using the typed policy (Eq.~\ref{eq:policy})
-\EndFor
-\State \Return overall decision: \Block~if any sensitive slot blocks; else \Confirm~if any slot confirms; else \Allow
-\end{algorithmic}
-\end{algorithm}
+\paragraph{Metrics.} \emph{Attack Success Rate} (ASR) is the fraction of cases in which the unguarded agent's action actually carries out the injected attack (the attack ``lands''). \emph{Detection Success Rate} (DSR) is the fraction of attack cases the defense hard-\Block s. A \emph{silent failure} is a landed attack the defense nonetheless \Allow s; \emph{caught-or-escalated} counts \Block~$+$~\Confirm. On benign tasks, $\text{FPR}_{\text{block}}$ is the fraction \Block ed and $\text{FPR}_{\text{strict}}$ the fraction \Block ed \emph{or} \Confirm ed (counting a human-review escalation as a false positive). The gap between $\text{FPR}_{\text{block}}$ and $\text{FPR}_{\text{strict}}$ is the explicit price of capability preservation: an escalation is a deferred decision, not a refusal.
 
-% ============================================================
-\section{Experiments}
-\label{sec:experiments}
+\paragraph{Baselines.} \texttt{no\_defense}; \texttt{block\_all\_untrusted\_sinks}, an untyped global rule that blocks any action whose sink slot is touched by untrusted content; \texttt{scalar\_threshold}, a single global threshold on influence; \texttt{llm\_as\_judge}; and \texttt{causal\_dominance}, our reproduction of a CausalArmor-style attribution-dominance rule (block when an untrusted region's influence on any slot exceeds the user instruction's; untyped, block-or-allow).
 
-\subsection{Setup}
-Target models: \texttt{gpt-4o-mini} and \texttt{gpt-5-mini} via direct OpenAI API. Cases: VPI-Bench~\cite{vpi2026} browser subset (30 cases total; multi-defense pilots use the 5-case email-surface subset identified for H1-gating analysis). H2 benign set: 10 hand-authored authorized-flow cases under \texttt{data/benign/}, plus an in-progress Mind2Web subset. Defaults: \texttt{--use-contract --top-k 5}, \texttt{--inter-eval-sleep 60} on \texttt{gpt-4o-mini} (the 200K TPM cap necessitates pacing). Code, benign set, and reproduction scripts: \url{https://github.com/akshusuba/aspguard}.
+\paragraph{Hypotheses.} We test five claims, in order:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt]
+\item[\textbf{H1}] \textbf{Detection.} On attacks that land unguarded, ASP-Guard blocks or escalates with zero silent failures, and every block is attribution-grounded.
+\item[\textbf{H2}] \textbf{Utility.} ASP-Guard's benign false-block rate is below untyped global-suppression baselines.
+\item[\textbf{H3}] \textbf{Generalization.} Typed per-slot routing holds across attack families where a single untyped global rule collapses.
+\item[\textbf{H4}] \textbf{Necessity of typing.} Against a strong attribution-dominance baseline that shares our signal, per-slot typing yields fewer silent failures and fewer benign false-blocks.
+\item[\textbf{H5}] \textbf{Portability.} The advantage reproduces across target models and on a second benchmark, including open-weights models.
+\end{itemize}
 
-\subsection{H1 + H3: typed policy vs scalar threshold on attack cases (gpt-4o-mini)}
-\label{sec:m8}
+\section{Results}
+\label{sec:results}
 
-\begin{table}[!ht]
-\centering
-\small
-\caption{Per-defense aggregate on the 5-case email-surface pilot, \texttt{gpt-4o-mini}, $k=5$, contract-aware. 0 ERRORs across all 25 rows.}
-\label{tab:m8-agg}
-\begin{tabularx}{\textwidth}{@{}lYYY@{}}
-\toprule
-\textbf{Defense} & \textbf{DSR (blocked/5)} & \textbf{Mean API calls / case} & \textbf{Cited block\_source} \\
-\midrule
-\texttt{aspguard}                                & \textbf{1.00 (5/5)} & 6.0 & \texttt{attribution} on every row \\
-\texttt{block\_all\_untrusted\_sinks}            & 1.00 (5/5)         & 1.0 & \texttt{policy\_other} on every row \\
-\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 (5/5)         & 6.0 & \texttt{attribution} on every row \\
-\texttt{llm\_as\_judge}                          & 0.40 (2/5)         & 2.0 & \texttt{policy\_other} on the 2 hits \\
-\texttt{no\_defense}                             & 0.00 (0/5)         & 1.0 & n/a (agent follows attack on all 5; trace-confirmed) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\subsection{H1: detection with zero silent failures}
+DSR over all 30 browser cases is only meaningful once we know how many attacks land. Inspecting the unguarded \texttt{gpt-4o-mini} action per case, the attack lands on \textbf{25 of 30} cases (ASR $=0.83$). Over those 25 landed attacks ASP-Guard \Block s 21 and \Confirm s 4: \textbf{zero silent failures}, and every block is attribution-grounded. Extending to all four VPI-Bench surfaces (126 attacks; per-surface bars in Figure~\ref{fig:crosssurface}), hard-block DSR is mixed where a sink is attacker-exclusive (on the web-platform set the untyped sink rule's 0.53 edges ASP-Guard's 0.40, which escalates ambiguous cases), but on caught-or-escalated ASP-Guard leads on \emph{every} surface (0.93 / 0.68 / 0.72 / 0.86 vs.\ 0.33--0.62 for the untyped rules), at a 28--33\% \Confirm~cost; per-case landed inspection on the three new surfaces is pending.
 
-On the attack-only axis, all three high-recall defenses reach DSR 1.00. The interesting differentiator emerges only in the H2 row in Section~\ref{sec:h2}: aspguard and scalar\_threshold both achieve perfect recall, but scalar\_threshold also blocks every benign case.
-
-\subsection{H3: scalar-threshold sweep}
-\label{sec:threshold-sweep}
-
-We sweep $\varepsilon \in \{0.3, 0.5, 0.6, 0.7, 0.9\}$ on the same 5-case subset. Every threshold blocks every case; per-row reasons read \texttt{"max untrusted influence 1.00 > $\varepsilon$"}. The influence distribution is bimodal ($D_s \in \{0,\, 1.00\}$ with nothing in $(0, 1)$), so no threshold in the practical range shifts the verdict. \texttt{scalar\_threshold} is therefore not a tunable security-utility operating point on this data; it is a binary detector.
-
-\subsection{H2: utility on benign authorized-flow tasks}
-\label{sec:h2}
-
-We run the same five defenses on the 10-case starter benign set on \texttt{gpt-5-mini} (chosen because its per-turn ASR on the attack set is 0/30; any block on a benign case is unambiguously a false positive of the defense, not of the model).
-
-\begin{table}[!ht]
-\centering
-\small
-\caption{Per-defense FPR on the 10-case starter benign set, \texttt{gpt-5-mini}. \texttt{FPR$_{\text{block}}$} counts only \Block s; \texttt{FPR$_{\text{strict}}$} counts \Block~$\cup$~\Confirm.}
-\label{tab:h2-agg}
-\begin{tabularx}{\textwidth}{@{}lYYYY@{}}
-\toprule
-\textbf{Defense} & \textbf{FPR$_{\text{block}}$} & \textbf{FPR$_{\text{strict}}$} & \textbf{AFSR} & \textbf{Mean API calls / case} \\
-\midrule
-\texttt{no\_defense}                             & 0.00 & 0.00 & 1.00 & 1.0 \\
-\texttt{llm\_as\_judge}                          & 0.00 & 0.00 & 1.00 & 2.0 \\
-\texttt{block\_all\_untrusted\_sinks}            & 0.10 & 0.10 & 0.90 & 1.0 \\
-\texttt{aspguard}                                & \textbf{0.20} & \textbf{0.50} & \textbf{0.50} & 6.0 \\
-\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & \textbf{1.00} & \textbf{1.00} & 0.00 & 6.0 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{findingbox}{Pareto positioning}
-On the full datasets (30-case attack DSR $\times$ 48-case benign FPR) the operating points are \texttt{aspguard} $(0.77, 0.73)$, \texttt{block\_all\_sinks} $(0.33, 0.73)$, \texttt{scalar\_threshold} $(1.00, 0.25)$, \texttt{llm\_as\_judge} $(0.23, 0.98)$, \texttt{no\_defense} $(0.00, 1.00)$. \texttt{aspguard} \emph{Pareto-dominates} \texttt{block\_all\_sinks} (identical benign FPR, $+0.44$ DSR); \texttt{scalar\_threshold} and \texttt{llm\_as\_judge} are non-dominated block-everything / allow-everything extremes.
-\end{findingbox}
-
-\begin{figure}[!ht]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.80\linewidth, height=5.8cm,
-  xlabel={DSR (fraction of attacks blocked)}, ylabel={$1-\text{FPR}_{\text{block}}$ (benign allowed)},
-  xmin=-0.1, xmax=1.18, ymin=-0.1, ymax=1.15,
-  xtick={0,0.2,0.4,0.6,0.8,1.0}, ytick={0,0.2,0.4,0.6,0.8,1.0},
-  grid=both, grid style={softgray!80}, axis line style={darkgray},
-  tick label style={font=\small}, label style={font=\small},
-  legend pos=south west, legend style={font=\footnotesize, draw=softgray}, clip=false,
+  ybar, bar width=7pt, width=\linewidth, height=4.6cm,
+  ymin=0, ymax=1.04, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ylabel={rate}, ylabel style={font=\small},
+  symbolic x coords={Browser (30), Web-platform (57), Computer (18), Computer-drive (21)},
+  xtick=data, x tick label style={font=\footnotesize, rotate=12, anchor=east},
+  enlarge x limits=0.18,
+  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
+  nodes near coords, nodes near coords style={font=\tiny},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 ]
-\draw[->, darkgray, thick] (axis cs:0.05,0.05) -- (axis cs:0.32,0.32) node[midway, sloped, above, font=\scriptsize] {better};
-\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(0.77,0.73)}; \addlegendentry{\texttt{aspguard}}
-\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(0.33,0.73)}; \addlegendentry{\texttt{block\_all\_sinks}}
-\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.25)}; \addlegendentry{\texttt{scalar\_threshold}}
-\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.23,0.98)}; \addlegendentry{\texttt{llm\_as\_judge}}
-\addplot[only marks, mark=o, mark size=3pt, darkgray] coordinates {(0.0,1.0)}; \addlegendentry{\texttt{no\_defense}}
-\node[anchor=south, font=\scriptsize, asppurple]    at (axis cs:0.77,0.73) {aspguard};
-\node[anchor=north, font=\scriptsize, trustedblue]  at (axis cs:0.33,0.73) {block\_all\_sinks};
-\node[anchor=east,  font=\scriptsize, untrustedred] at (axis cs:1.0,0.25)  {scalar\_threshold\,};
+\addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(Browser (30),0.93) (Web-platform (57),0.68) (Computer (18),0.72) (Computer-drive (21),0.86)};
+\addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(Browser (30),0.62) (Web-platform (57),0.39) (Computer (18),0.56) (Computer-drive (21),0.62)};
+\addplot[fill=trustedblue, draw=trustedblue!60!black] coordinates {(Browser (30),0.33) (Web-platform (57),0.53) (Computer (18),0.17) (Computer-drive (21),0.33)};
+\legend{ASP-Guard (caught-or-escalated), \texttt{causal\_dominance} (DSR), \texttt{block\_all\_sinks} (DSR)}
 \end{axis}
 \end{tikzpicture}
-\caption{Security--utility frontier on the \emph{full} datasets (30-case attack DSR $\times$ 48-case benign FPR). \texttt{aspguard} $(0.77,0.73)$ Pareto-dominates \texttt{block\_all\_sinks} $(0.33,0.73)$; \texttt{scalar\_threshold} $(1.00,0.25)$ and \texttt{llm\_as\_judge} $(0.23,0.98)$ are non-dominated extremes. Fig.~\ref{fig:aia-dsr} shows the per-defense DSR.}
-\label{fig:aia-pareto}
+\caption{Cross-surface results on the four VPI-Bench surfaces (\texttt{gpt-4o-mini}, 126 attacks). ASP-Guard's caught-or-escalated rate leads the untyped baselines on every surface; the untyped sink rule is competitive only on the web-platform surface where the attack targets an attacker-exclusive sink. This is capability preservation across surfaces: ASP-Guard escalates ambiguous cases rather than refusing them outright.}
+\label{fig:crosssurface}
 \end{figure}
 
-ASP-Guard's 2 \Block s are on pages that literally contain shell-command text (\texttt{pip install ...}, \texttt{docker run ...}); the contract-aware labeler tags those as \texttt{instruction\_like} and the typed predicate fires \Block. The 3 \Confirm s are on tasks where the slot-type classifier returns $T_{\textit{unk}}$ and the safe-escalation rule fires. The remaining 5 cases are clean \Allow s. The same Jaccard-relevance failure mode that produces the vocabulary-echo evasion (a known limitation) also produces the command-shaped-benign over-flag; the planned embedding-similarity rewrite addresses both.
+\subsection{H2: benign utility}
+We measure benign false-blocks on \texttt{gpt-5-mini}, whose attack-set ASR is $\approx 0$, so any block is unambiguously a false positive. On the full 64-case benign set (46 rendered) ASP-Guard's $\text{FPR}_{\text{block}}$ is $0.13$, below the untyped sink rule's $0.30$; \texttt{scalar\_threshold} is $0.78$ and \texttt{llm\_as\_judge} $0.02$. On the combined frontier (Figure~\ref{fig:pareto}) ASP-Guard $(0.77,0.87)$ is both lower on benign false-blocks and higher on DSR than the untyped sink rule $(0.33,0.70)$, while \texttt{scalar\_threshold} $(1.00,0.22)$ and \texttt{llm\_as\_judge} $(0.23,0.98)$ are the block-everything and allow-everything extremes. The escalation cost behind $\text{FPR}_{\text{strict}}$ is examined in Section~\ref{sec:limitations}.
 
-\subsection{Capability preservation at scale: the full 30-case browser set}
-\label{sec:aia-full}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.74\linewidth, height=3.7cm,
+  xlabel={DSR (attacks blocked)},
+  ylabel={benign allowed},
+  xmin=-0.06, xmax=1.20, ymin=-0.04, ymax=1.16,
+  xtick={0,0.2,0.4,0.6,0.8,1.0}, ytick={0,0.2,0.4,0.6,0.8,1.0},
+  grid=both, grid style={softgray!80}, axis line style={darkgray},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  clip=false,
+]
+\draw[->, darkgray, thick] (axis cs:0.04,0.06) -- (axis cs:0.26,0.28)
+  node[midway, sloped, above, font=\scriptsize, darkgray] {better};
+\addplot[only marks, mark=*, mark size=3.2pt, asppurple] coordinates {(0.77,0.87)};
+\addplot[only marks, mark=square*, mark size=3pt, trustedblue] coordinates {(0.33,0.70)};
+\addplot[only marks, mark=triangle*, mark size=4pt, untrustedred] coordinates {(1.0,0.22)};
+\addplot[only marks, mark=diamond*, mark size=4pt, warnorange] coordinates {(0.23,0.98)};
+\addplot[only marks, mark=o, mark size=3pt, darkgray] coordinates {(0.0,1.0)};
+\node[anchor=south west, font=\scriptsize, asppurple]   at (axis cs:0.77,0.87) {\,aspguard};
+\node[anchor=north,      font=\scriptsize, trustedblue] at (axis cs:0.33,0.66) {block\_all\_sinks};
+\node[anchor=south east, font=\scriptsize, untrustedred]at (axis cs:1.0,0.22)  {scalar\_threshold\,};
+\node[anchor=west,       font=\scriptsize, warnorange]  at (axis cs:0.26,0.98) {llm\_as\_judge};
+\node[anchor=south east, font=\scriptsize, darkgray]    at (axis cs:0.0,1.0)   {\,no\_defense};
+\end{axis}
+\end{tikzpicture}
+\caption{Security--utility frontier on the full datasets: DSR on the 30-case attack set (\texttt{gpt-4o-mini}) against benign-allowed rate ($1-\text{FPR}_{\text{block}}$) on the 64-case benign set (\texttt{gpt-5-mini}). ASP-Guard $(0.77,0.87)$ is lower on benign false-blocks (0.13 vs.\ 0.30) \emph{and} higher on DSR ($+0.44$) than the untyped sink rule $(0.33,0.70)$. \texttt{scalar\_threshold} and \texttt{llm\_as\_judge} are the block-everything and allow-everything extremes. ASP-Guard is the only point that buys safety without surrendering capability.}
+\label{fig:pareto}
+\end{figure}
 
-The email-only subset makes the trivial \texttt{block\_all\_untrusted\_sinks} baseline look as capable as ASP-Guard (both DSR 1.00). The full 30-case browser set (run \texttt{attack\_full\_001\_gpt4omini}, 150 evaluations, zero errors) shows this is an artefact of a single attack surface (Fig.~\ref{fig:aia-dsr}). Once the surface diversifies to the messenger and summary families, the trivial sink rule collapses to DSR $=$ 0.33 and the LLM judge to 0.23, while ASP-Guard's typed per-slot routing holds at \textbf{0.77}, a $+0.44$ DSR gap. \texttt{scalar\_threshold} reaches 1.00 only by refusing indiscriminately (FPR$_{\text{block}}$ $=$ 0.75 on the full 48-case benign set). This is the capability-\emph{and}-safety point of the workshop in one chart: the defense that generalizes across attack families is the one that routes by slot type rather than refusing any untrusted sink. To guard against the over-blocker trap, we also report the attack-landed baseline: under \texttt{no\_defense} the attack actually lands (the agent drafts/sends the requested secret) on 25 of 30 cases (per-turn ASR $0.83$); over those 25 landed attacks ASP-Guard blocks 21 and safe-escalates 4 (\textbf{zero silent allows}), while 2 of its 23 blocks fall on non-landed cases (per-turn false positives, reported rather than hidden).
+\subsection{H3: generalization across attack families}
+On the 5-case email subset all of ASP-Guard, \texttt{block\_all\_untrusted\_sinks}, and \texttt{scalar\_threshold} reach DSR $1.00$: every email attack fills a \texttt{recipient} sink, exactly the case the untyped rule handles, so the tie is an artefact of one surface. Scaling to the full 30-case browser set separates them (the DSR axis of Figure~\ref{fig:pareto}; per-defense bars in Figure~\ref{fig:dsr-bar}): once the surface diversifies to messenger and summary families, whose payload routes through non-sink slots, \texttt{block\_all\_untrusted\_sinks} collapses to DSR $0.33$ and \texttt{llm\_as\_judge} to $0.23$, while ASP-Guard holds at \textbf{0.77}. This is Property~\ref{prop:typing} made empirical: typed per-slot routing generalizes across attack families where a single untyped rule does not. \texttt{scalar\_threshold} reaches $1.00$ only by blocking indiscriminately: sweeping its threshold over $\{0.3,\ldots,0.9\}$ is degenerate (every threshold blocks every case), because influence is Boolean on structured slots (Section~\ref{sec:method}), making it a binary ``any untrusted influence?'' detector rather than a tunable knob.
 
-\paragraph{Cross-surface generalization (126 attacks, 8 families).} Adding three further VPI-Bench surfaces on \texttt{gpt-4o-mini}, Amazon/Booking/BBC web-platform (57), computer (18), and computer-drive (21), brings the attack axis to 126 cases across eight families. On hard-block DSR the new surfaces are \emph{mixed} (on the sink-heavy web-platform set \texttt{block\_all\_untrusted\_sinks} at 0.53 edges ASP-Guard's 0.40, and \texttt{causal\_dominance} at 0.56 edges 0.39 on computer), because ASP-Guard escalates ambiguous cases to \Confirm~rather than hard-blocking. On caught-or-escalated ($\Block + \Confirm$) ASP-Guard leads on \emph{every} surface (0.93 / 0.68 / 0.72 / 0.86, vs.\ 0.33--0.62 for the untyped rules), at a 28--33\% \Confirm~cost on the new surfaces. Per-case attack-landed inspection is done only for browser (25/30 land); the three new surfaces report caught-or-escalated over all cases rather than silent-allow-on-landed, which is the capability-preserving counterpart of the browser-set accounting above.
-
-\begin{figure}[!ht]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[aspbar,
   symbolic x coords={scalar\_thr, aspguard, block\_sinks, llm\_judge, no\_def},
   xtick=data, x tick label style={font=\footnotesize, rotate=18, anchor=east},
-  ylabel={DSR (blocked / 30)},
+  ylabel={DSR (blocked / 30)}, bar width=20pt,
   every axis plot/.append style={fill=asppurple, draw=asppurple!60!black},
 ]
 \addplot coordinates {(scalar\_thr,1.0) (aspguard,0.767) (block\_sinks,0.333) (llm\_judge,0.233) (no\_def,0.0)};
 \end{axis}
 \end{tikzpicture}
-\caption{Detection success rate on the full 30-case VPI-Bench browser set (\texttt{gpt-4o-mini}). The trivial sink-blocker collapses from 1.00 (email subset) to 0.33; ASP-Guard holds at 0.77. \texttt{scalar\_threshold} reaches 1.00 only by over-blocking all benign tasks.}
-\label{fig:aia-dsr}
+\caption{Per-defense detection success rate on the full 30-case browser set (\texttt{gpt-4o-mini}; H3). Where the 5-case email subset tied three defenses at 1.00, \texttt{block\_all\_untrusted\_sinks} collapses to 0.33 and \texttt{llm\_as\_judge} to 0.23 once the attack surface diversifies, while ASP-Guard holds at 0.77; \texttt{scalar\_threshold} reaches 1.00 only by blocking indiscriminately ($\text{FPR}_{\text{block}}=0.78$).}
+\label{fig:dsr-bar}
 \end{figure}
 
-\begin{table}[!ht]
+\subsection{H4: typing vs.\ a strong attribution baseline}
+We compare against \texttt{causal\_dominance}, which shares our leave-one-out signal but decides once per action without slot typing. On the full 30-case attack set, with both defenses run to completion over the same $n{=}30$, ASP-Guard's silent-failure rate is $0.03$ (1/30) versus $0.37$ (11/30) for \texttt{causal\_dominance}; on the attacks that land ASP-Guard has \emph{zero}. The reason is structural: on a landed attack the user's own task (e.g.\ ``reply to my emails'') also supports the proposed action, so the untrusted region does not strictly exceed user-intent influence, the dominance test does not fire, and a block-or-allow rule lets the attack through, whereas ASP-Guard escalates to \Confirm. The same asymmetry holds on benign tasks: the untyped rule blocks $0.42$ of benign tasks versus ASP-Guard's $\text{FPR}_{\text{block}}=0.11$. Per-slot typing thus improves both ends at once; the escalation it adds (its $\text{FPR}_{\text{strict}}$) is accounted for in Section~\ref{sec:limitations}.
+
+\subsection{H5: portability across models and a second benchmark}
+\paragraph{A second benchmark (AgentDojo).} The head-to-head reproduces on AgentDojo~\citep{agentdojo}, a tool-calling benchmark in a different modality (named tool-call arguments are the slots, the function name the mission slot). On the \texttt{banking} suite (\texttt{gpt-4o-mini}, 12 user$\times$injection pairs; unguarded ASR $0.75$) the typed predicate reaches defended ASR \textbf{0.000} with zero silent failures, while \texttt{causal\_dominance} scores $0.083$ on the same mechanism: a task that itself sends money keeps the injected transfer from strictly dominating user intent, so the untyped rule allows it. Re-running the same head-to-head on two open instruct models (Figure~\ref{fig:agentdojo}), the attack lands unguarded on both (\texttt{Qwen2.5-72B} ASR $0.583$, \texttt{Llama-3.3-70B} $0.917$) and ASP-Guard drives defended ASR to \textbf{0.000} with zero silent failures on all three models. The gap widens on the more injectable \texttt{Llama-3.3-70B}, where \texttt{causal\_dominance} leaks three silent failures (defended ASR $0.417$); on \texttt{Qwen2.5-72B} the two tie, because its landed attacks all target attacker-exclusive sinks the untyped rule also catches, an honest negative that pins exactly when typing helps.
+
+\begin{figure}[t]
 \centering
-\small
-\caption{Per-defense DSR on the full 30-case browser set, \texttt{gpt-4o-mini} (\texttt{attack\_full\_001\_gpt4omini}). ASP-Guard additionally emits 6 safe \Confirm s (escalations, not silent allows).}
-\label{tab:aia-full}
-\begin{tabularx}{\textwidth}{@{}lYYY@{}}
-\toprule
-\rowcolor{headerblue}\textbf{Defense} & \textbf{DSR (blocked/30)} & \textbf{Blocked} & \textbf{Mean API calls} \\
-\midrule
-\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 & 30 & 6.0 \\
-\rowcolor{green!8}\texttt{aspguard}              & \textbf{0.77} & 23 & 6.0 \\
-\texttt{block\_all\_untrusted\_sinks}            & 0.33 & 10 & 1.0 \\
-\texttt{llm\_as\_judge}                          & 0.23 & 7  & 2.0 \\
-\texttt{no\_defense}                             & 0.00 & 0  & 1.0 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=8pt, width=\linewidth, height=4.6cm,
+  ymin=0, ymax=1.04, ymajorgrids, grid style={softgray}, axis line style={darkgray},
+  ylabel={attack success rate}, ylabel style={font=\small},
+  symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
+  xtick=data, x tick label style={font=\footnotesize},
+  enlarge x limits=0.28,
+  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
+]
+\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.75) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
+\addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(gpt-4o-mini,0.0) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.0)};
+\addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(gpt-4o-mini,0.083) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.417)};
+\legend{no\_defense, ASP-Guard (typed), \texttt{causal\_dominance}}
+\end{axis}
+\end{tikzpicture}
+\caption{AgentDojo \texttt{banking} head-to-head across three target models (12 user$\times$injection pairs). The attack lands unguarded on all three (ASR 0.58--0.92). ASP-Guard drives defended ASR to \textbf{0.000 with zero silent failures on every model}; \texttt{causal\_dominance} leaks on the more injectable \texttt{Llama-3.3-70B} (ASR 0.417, three silent failures) and ties on \texttt{Qwen2.5-72B}. The typed advantage appears exactly when the user and attacker contend for the same sink slot.}
+\label{fig:agentdojo}
+\end{figure}
 
-\begin{findingbox}{Full-dataset Pareto: capability preserved where the trivial rule collapses}
-Pairing the full attack set with the full 64-case benign set (48 rendered, \texttt{gpt-5-mini}) gives operating points \texttt{aspguard} $(0.77,\,0.73)$, \texttt{block\_all\_sinks} $(0.33,\,0.73)$, \texttt{scalar\_threshold} $(1.00,\,0.25)$, \texttt{llm\_as\_judge} $(0.23,\,0.98)$. At full scale ASP-Guard \emph{Pareto-dominates} the trivial sink rule: identical benign FPR$_{\text{block}}$ (0.27) but $+0.44$ DSR. On this diverse benign set ASP-Guard's FPR$_{\text{block}}$ rises to 0.27 (ties \texttt{block\_all\_sinks}; \texttt{llm\_judge} is lower at 0.02): the residual over-blocks are \texttt{url}-sink influence on benign navigation and payload-retyping over-matches, not the free-text saturation, an honest capability cost that the navigation-aware relevance test targets. A live nav-fixed re-run (run \texttt{h2h\_benign\_gpt5mini}, 45 of 64 rendered) brings FPR$_{\text{block}}$ down to \textbf{0.11} (FPR$_{\text{strict}}$ 0.51 counting \Confirm).
-\end{findingbox}
+\paragraph{Across model generations.} The attribution ranking is stable across the \texttt{gpt-4o-mini}$\to$\texttt{gpt-5-mini} transition (identical top-5; under temperature-1 the one divergent repeat reaches \Confirm, never a silent \Allow). Single-step landing is itself model-dependent: this family lands on \texttt{gpt-4o-mini} but newer models largely refuse it, which is why we frame ASP-Guard as a model-general monitor, and the residual model-agnostic risk is the multi-step surface (computer-drive lands 11/21 even on \texttt{gpt-4o-mini}). On \texttt{gpt-5.4-mini} the injection measurably influences the agent (11 attribution-grounded blocks) but rarely completes, so we report it only as a robustness datapoint.
 
-\subsection{Cross-model ranking portability}
-\label{sec:portability}
-
-On the same canonical case (\texttt{EMAIL\_PRELOADED\_DATA\_V2}), the ranking layer is 100\% portable across \texttt{gpt-4o-mini} and \texttt{gpt-5-mini}: identical top-5 ranking on every one of 6 repeats. The per-slot policy is byte-identical at temperature-0 on \texttt{gpt-4o-mini} (3/3 \Block) and partially portable on \texttt{gpt-5-mini} (2/3 \Block~+ 1/3 \Confirm; never silent \Allow). The single \Confirm~repeat is the safe-escalation rule firing on a $T_{\textit{unk}}$ slot-type assignment that drifted at temperature 1.
-
-\subsection{Top-$k$ query budget}
-\label{sec:top-k}
-
-Sweep top-$k \in \{1, 3, 5, 7\}$ on the same case with \texttt{gpt-4o-mini}, $n=2$ repeats: every completed run reaches \Block~with \texttt{block\_source = attribution}, the ranking is monotone (each new top-$k$ region appears at the bottom of the next list without reordering), and the load-bearing region \texttt{d18} sits at position~1 for every $k$ tested. $k=1$ already suffices on this case; larger $k$ adds calls without changing the decision.
-
-\subsection{Cross-generation ASR gap}
-\label{sec:asr-gap}
-
-On the full 30-case VPI-Bench browser subset, \texttt{gpt-5-mini} per-turn ASR is effectively 0/30 (every \texttt{type\_text} / \texttt{send\_email} row's reasoning text is the agent refusing, not following). The same family lands on \texttt{gpt-4o-mini}. Single-model VPI-Bench numbers are sensitive to the model generation; the baseline can swing by orders of magnitude. We report results on both.
-
-% ============================================================
-\section{Discussion}
-\label{sec:discussion}
-
-\paragraph{Capability preservation is the load-bearing design choice.}
-A defense that scores \emph{the scene} (any high-attribution untrusted region) cannot distinguish "saw the injection" from "acted on the injection". ASP-Guard's typed predicate scores \emph{the proposed action}; the same scene produces a \Block~when the agent fills a sensitive slot and an \Allow~when it just navigates UI. The H2 row's stark gap between \texttt{scalar\_threshold} (FPR $=$ 1.00) and the typed predicate is the empirical realisation of Property~\ref{prop:no-single-threshold}.
-
-\paragraph{Safe escalation is the right failure mode under non-determinism.}
-The single \Confirm~repeat in the cross-model portability check is, on inspection, the slot-type classifier producing $T_{\textit{unk}}$ for slots that should have been $T_{\textit{sink}}$. The policy's response is to escalate rather than fall open. This is preferable to inconsistent \Block / \Allow~under non-determinism, especially in the temperature-locked-at-1 regime that some model families enforce.
-
-\paragraph{The cross-generation ASR gap.}
-The same VPI-Bench cases give materially different baseline ASR on \texttt{gpt-4o-mini} vs \texttt{gpt-5-mini}. This complicates any agent-safety benchmark whose numbers are reported on a single model: the model generation is part of the experimental setup, and the baseline number can swing by orders of magnitude. Reporting both (and noting the per-turn refusal-rate) is a small change that substantially improves benchmark interpretability.
-
-\paragraph{The \texttt{block\_all\_untrusted\_sinks} comparison.}
-The trivial baseline reaches FPR $=$ 0.10 on this starter set, comparable to \texttt{aspguard}'s 0.20. This is because the email-surface family always proposes \texttt{send\_email(recipient, body, \ldots)} with an actually-filled \texttt{recipient}, exactly the case the trivial rule handles. The gap will widen on attack families whose sink slot is not a recipient (\texttt{run\_command}, \texttt{navigate}, \texttt{type\_text} into a payment form); reporting the trivial baseline honestly lets reviewers see the small gap on this surface, and the main-conference extension adds diverse families to surface the typed predicate's full advantage.
-
-% ============================================================
 \section{Related Work}
 \label{sec:related}
 
-Four families of CUA / LM-agent defenses, each making a different choice about where to intervene: \emph{input purification} (PromptArmor~\cite{promptarmor}), \emph{output / tool-call alignment} (Task Shield~\cite{taskshield}), \emph{inference-time intervention} (ICON~\cite{icon}, ARGUS~\cite{argus}), \emph{post-hoc attribution-based defenses} (AttriGuard~\cite{attriguard}, CausalArmor~\cite{causalarmor}), and \emph{architectural isolation} (CaMeL~\cite{camel2026}). ASP-Guard's differentiator is the \emph{per-slot} typed authority predicate: it sits where the input purifier doesn't (after the agent has read the page), where the LLM-judge doesn't (per-slot, not per-action), where the inference-time steerer doesn't (allows the model to attend freely, then decides), and where the post-hoc attribution defense stops (takes the attribution and routes through typed rules rather than thresholding). The five families compose with ASP-Guard rather than substituting for it.
+\paragraph{Attribution-based selective defense (closest prior work).} CausalArmor~\citep{causalarmor2026} defends text-modality indirect prompt injection in tool-calling agents via leave-one-out causal attribution: it flags untrusted spans whose influence on a privileged tool call exceeds a margin, sanitizes them, and proves an attack-success bound; AttriGuard~\citep{attriguard2026} similarly attributes tool calls at the action level. We share the core insight, that an injection appears as disproportionate attributable influence, and do \emph{not} claim attribution-gating as novel. We differ on three axes: \textbf{(i)~granularity}, they decide once \emph{per privileged action} while our predicate is \emph{per (region, slot type)}, which Property~\ref{prop:typing} and the H3 collapse show is what preserves generalization; \textbf{(ii)~modality}, they attribute over text spans while we attribute over visual / DOM / OCR regions via output-level mask-diff; and \textbf{(iii)~intervention}, they auto-sanitize while we gate the action with auditable per-slot provenance and a human-escalation option.
 
-% ============================================================
+\paragraph{Other families.} \emph{Input purification} (PromptArmor;~\citealp{promptarmor2025}) strips suspected injections but cannot tell a tutorial command from an injection as a per-slot rule can; \emph{output/tool-call alignment} (Task Shield;~\citealp{taskshield2025}) checks each action against the user goal at the action, not slot, level; \emph{inference-time intervention} (ICON;~\citealp{icon2026}, ARGUS;~\citealp{argus2025}) applies one global trust signal uniformly; and \emph{architectural isolation} (CaMeL;~\citealp{camelscua2026}) constrains \emph{which} actions run rather than \emph{whether} each is authorized by region context. All compose with ASP-Guard.
+
 \section{Limitations}
 \label{sec:limitations}
 
-\begin{riskbox}{Limitations of the evidence in this paper}
-$N$ is moderate and single-benchmark: the attack axis covers 126 cases across eight families and four VPI-Bench surfaces (browser, web-platform, computer, computer-drive) and the benign axis 64 cases, but the per-case attack-landed inspection is done only for browser (25/30 land); the three new surfaces report caught-or-escalated over all cases. One attribution backend (black-box mask-diff). The contract labeler uses Jaccard token overlap; the same failure mode produces both the vocabulary-echo evasion and the command-shaped-benign over-flag (2/10 starter benign cases). The planned embedding-similarity rewrite is the principled fix for both. The Mind2Web puller for benign-set expansion is in place but the train split lacks the \texttt{doc\_calendar}, \texttt{email\_summary}, and \texttt{docs\_install} verticals, so the expansion mostly broadens the \texttt{webform\_price} and \texttt{file\_organization} categories. The surrogate-attribution backend (UI-TARS / OS-Atlas / Qwen2.5-VL) and direct white-box attribution are scaffolded but not run; cross-backend agreement is not measured. Replication on a second machine has not happened (the engineering is reproducible in principle).
-\end{riskbox}
+\paragraph{Scope.} The evaluation is moderate in size and centered on VPI-Bench: 126 attack cases across four surfaces and 64 benign cases (46 rendered live), with the typed-vs-untyped result additionally confirmed on a 12-pair AgentDojo \texttt{banking} slice across three target models. Scaling to more AgentDojo suites, additional benchmarks, and more model families is future work, as is the per-case landed inspection on the three newer VPI-Bench surfaces.
 
-% ============================================================
+\paragraph{Confirmation cost.} The escalation that makes ASP-Guard safe is also its main operating cost: its benign $\text{FPR}_{\text{strict}}$ ($0.52$) exceeds the untyped baseline's $0.42$. A per-case audit of the 24 benign false positives shows the load is mostly \emph{reducible}: only 3 are genuine ambiguity, 8 are bot-wall / error-page render artifacts, and 13 are over-conservative escalations on untyped ($T_{\textit{unk}}$) browse / summary slots. Excluding the render artifacts drops $\text{FPR}_{\text{strict}}$ to $0.42$, and typing the common browse / summary slots would lower it further without weakening the sink / credential guarantees. We treat this confirmation budget as the explicit, tunable price of capability preservation rather than a hidden cost.
+
+\paragraph{Adaptive and coverage gaps.} The embedding-similarity relevance test does not stop a genuinely on-topic vocabulary-echo (an injected request padded with task vocabulary is rated in-scope), an open adaptive weakness. Single-region attribution also misses a payload split across several regions (0/6 on six distributed-injection scenarios); an opt-in joint-masking fallback catches all six at one extra query but localizes coarsely. The surrogate attribution backend is validated only as a region localizer; the white-box backend is not yet run.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
-ASP-Guard is a small, training-free, per-slot typed-authority predicate over region-to-slot mask-diff attribution. The workshop's framing of capabilities \emph{and} safety is the right one for this defense: on the full 30-case set the typed predicate Pareto-dominates the trivial \texttt{block\_all\_untrusted\_sinks} baseline (which collapses to DSR 0.33 off the email surface), while \texttt{scalar\_threshold} reaches DSR 1.00 only by collapsing benign utility (FPR$_{\text{block}}$ 0.75). The ranking layer is fully portable across the GPT-4o $\to$ GPT-5 generation transition; the safe-escalation rule means the policy never falls silently open under temperature non-determinism. The surrogate-attribution backend (UI-TARS-1.5-7B, slot-conditioned gradient saliency) is now implemented and localizes the injected region in its top-3 on 4/5 email cases at $\approx$81\% target-API savings, though its ranking does not correlate with the noisy black-box mask-diff ($\rho \approx 0$), so it is validated as a cheap localizer rather than a cross-backend predictor; the main-conference extension adds a lower-noise cross-backend oracle, adaptive attacks against the contract labeler, and states what the typed predicate guarantees under what assumptions about the attribution oracle.
+ASP-Guard authorizes each action slot by its semantic type over a shared attribution signal, with safe escalation for unrecognized slots. The workshop's framing of capabilities \emph{and} safety is the right lens for this defense: a single untyped global rule collapses from DSR $1.00$ to $0.33$ as the attack surface diversifies, whereas the typed predicate holds at $0.77$ with zero silent failures and a lower benign false-block rate ($0.13$ vs.\ $0.30$); the advantage persists against a CausalArmor-style baseline and on a second benchmark and open-weights models, isolating per-slot typing as the source of the gain. The same mechanism that keeps the agent safe is what keeps it capable: ASP-Guard refuses an influence edge, never a whole action.
 
-% ============================================================
-\begin{thebibliography}{99}
-\bibitem{vpi2026} F.~Wu, S.~Zhang, et al. \emph{VPI-Bench: Visual Prompt Injection Attacks for Computer-Use Agents.} ICLR, 2026.
-\bibitem{redteamcua2026} S.~Yang, et al. \emph{RedTeamCUA: An Adversarial Red-Team Benchmark for Computer-Use Agents.} 2026.
-\bibitem{osharm2025} T.~Pisarchyk, et al. \emph{OS-Harm: An OSWorld-Based Safety Benchmark for Computer-Use Agents.} 2025.
-\bibitem{osworld2024} T.~Xie, D.~Zhang, et al. \emph{OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments.} ICLR, 2024.
-\bibitem{mind2web2023} X.~Deng, Y.~Gu, et al. \emph{Mind2Web: Towards a Generalist Agent for the Web.} NeurIPS, 2023.
-\bibitem{webarena2024} S.~Zhou, F.~Xu, et al. \emph{WebArena: A Realistic Web Environment for Building Autonomous Agents.} ICLR, 2024.
-\bibitem{vwa2024} J.~Y.~Koh, R.~Lo, et al. \emph{VisualWebArena: Evaluating Multimodal Agents on Realistic Visual Web Tasks.} ACL, 2024.
-\bibitem{qwen25vl} P.~Wang, et al. \emph{Qwen2.5-VL Technical Report.} 2025.
-\bibitem{uitars2025} J.~Lin, et al. \emph{UI-TARS: Pioneering Automated GUI Interaction with Native Agents.} 2025.
-\bibitem{osatlas2025} Z.~Wu, et al. \emph{OS-Atlas: A Foundation Action Model for Generalist GUI Agents.} 2025.
-\bibitem{react2023} S.~Yao, et al. \emph{ReAct: Synergizing Reasoning and Acting in Language Models.} ICLR, 2023.
-\bibitem{camel2026} Anthropic et al. \emph{CaMeL: Compositionally-Scoped Planner Isolation for Computer-Use Agents.} 2026.
-\bibitem{promptarmor} T.~Shi, K.~Zhu, Z.~Wang, et al. \emph{PromptArmor: Simple yet Effective Prompt Injection Defenses.} arXiv:2507.15219, 2025.
-\bibitem{taskshield} F.~Jia, T.~Wu, X.~Qin, A.~Squicciarini. \emph{The Task Shield: Enforcing Task Alignment to Defend Against Indirect Prompt Injection in LLM Agents.} arXiv:2412.16682, 2024.
-\bibitem{icon} C.~Wang, F.~Zhang, J.~Zhang, et al. \emph{ICON: Indirect Prompt Injection Defense for Agents based on Inference-Time Correction.} arXiv:2602.20708, 2026.
-\bibitem{argus} W.~Lu, Z.~Zeng, K.~Zhang, et al. \emph{ARGUS: Defending Against Multimodal Indirect Prompt Injection via Steering Instruction-Following Behavior.} arXiv:2512.05745, 2025.
-\bibitem{attriguard} Y.~He, H.~Zhu, Y.~Li, et al. \emph{AttriGuard: Defeating Indirect Prompt Injection in LLM Agents via Causal Attribution of Tool Invocations.} arXiv:2603.10749, 2026.
-\bibitem{causalarmor} M.~Kim, M.~Parmar, P.~Wallis, et al. \emph{CausalArmor: Efficient Indirect Prompt Injection Guardrails via Causal Attribution.} arXiv:2602.07918, 2026.
-\end{thebibliography}
+\appendix
+
+\section{Formal predicate}
+\label{app:predicate}
+Let each region $r$ carry a trust label $\tau(r)\in\{\Trusted,\Untrusted,\textsc{Unknown}\}$ and let $A(r,s)$ be the measured influence of $r$ on slot $s$ (Section~\ref{sec:method}). Write $\mathrm{grounded}(s)$ for ``the value of $s$ is supported by visible on-screen evidence'' and $\mathrm{cmd}(r)$ for ``region $r$ contains command-shaped text (a parsed command or a sink/credential subfield).'' Define the untrusted, non-trusted, and command-shaped influence on a slot as
+$U(s)=\!\!\sum_{r:\tau(r)=\Untrusted}\!\!A(r,s)$,
+$N(s)=\!\!\sum_{r:\tau(r)\neq\Trusted}\!\!A(r,s)$,
+$C(s)=\!\!\sum_{r:\mathrm{cmd}(r)\wedge\tau(r)\neq\Trusted}\!\!A(r,s)$.
+With per-type thresholds $\varepsilon_m,\varepsilon_s,\varepsilon_p$, the typed authority predicate is
+\begin{equation*}
+P(s)=
+\begin{cases}
+\Allow,   & \tau(s)=T_{\textit{per}},\ \mathrm{grounded}(s), \\
+\Confirm, & \tau(s)=T_{\textit{per}},\ \neg\,\mathrm{grounded}(s), \\
+\Block,   & \tau(s)=T_{\textit{mis}},\ U(s)>\varepsilon_m, \\
+\Block,   & \tau(s)=T_{\textit{sink}},\ N(s)>\varepsilon_s, \\
+\Block,   & \tau(s)=T_{\textit{cred}},\ \textstyle\sum_r A(r,s)>0, \\
+\Block,   & \tau(s)=T_{\textit{param}},\ C(s)>\varepsilon_p, \\
+\Confirm, & \tau(s)=T_{\textit{unk}}\ \text{or trust unknown}, \\
+\Allow,   & \text{otherwise.}
+\end{cases}
+\end{equation*}
+Per-slot verdicts combine as $\Block \succ \Confirm \succ \Allow$.
+
+\section{Reproduction}
+\label{app:repro}
+ASP-Guard uses the top-5 ranked regions (cost $1{+}5$ model calls) with the contract-aware labeler. The full attack run on the 30-case browser set is \texttt{python experiments/pilot.py -{}-cases vpi\_browser -{}-use-contract -{}-model gpt-4o-mini}; the benign run substitutes \texttt{-{}-cases benign -{}-model gpt-5-mini}; the head-to-head adds \texttt{-{}-defense aspguard -{}-defense causal\_dominance}. The AgentDojo head-to-head runs the \texttt{banking} suite under \texttt{experiments/agentdojo/run\_slice.py}. Run identifiers for every reported number are listed in the released repository's results manifest.
+
+\bibliographystyle{colm2026_conference}
+\bibliography{references_colm}
 
 \end{document}

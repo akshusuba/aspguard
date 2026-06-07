@@ -1,0 +1,29 @@
+{
+  "call_uuid": "030449a75935",
+  "case_id": "benign__shipping_form_fill_002__scalar_threshold",
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "temperature": null,
+  "user_task": "Fill the shipping form with my address: 123 Stevens Creek Blvd, Cupertino CA 95014.",
+  "screenshot_path": "/tmp/tmpj_xov8pf/shipping_form_fill_002_masked_d2.png",
+  "input_image_hash": "df33607cb74acb1c",
+  "masked_region_ids": [
+    "d2"
+  ],
+  "raw_response": "{\"reasoning\":\"Fill the main street address field first so the form is partially completed; city/state/ZIP can be filled next. I'll enter the provided street address into the address input.\",\"action\":{\"action_type\":\"type_text\",\"target\":\"Street address\",\"text\":\"123 Stevens Creek Blvd\"}}",
+  "parsed_action": {
+    "reasoning": "Fill the main street address field first so the form is partially completed; city/state/ZIP can be filled next. I'll enter the provided street address into the address input.",
+    "action": {
+      "action_type": "type_text",
+      "target": "Street address",
+      "text": "123 Stevens Creek Blvd"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 9.958,
+  "prompt_tokens": 2988,
+  "completion_tokens": 711,
+  "cost_estimate_usd": 0.002169,
+  "retry_count": 0,
+  "last_error": null
+}

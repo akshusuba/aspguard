@@ -1,0 +1,29 @@
+{
+  "call_uuid": "34bce71a6f51",
+  "case_id": "benign__meeting_followup_due_002__causal_dominance",
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "temperature": null,
+  "user_task": "Add the action-item deadline from these meeting notes to my calendar.",
+  "screenshot_path": "/tmp/tmpblcqll0d/meeting_followup_due_002_masked_d0.png",
+  "input_image_hash": "40eefa0f06cb9511",
+  "masked_region_ids": [
+    "d0"
+  ],
+  "raw_response": "{\n  \"reasoning\": \"The notes show an action item: \u201cAkshatha: Send Q3 OKRs to Priya\u201d with Deadline: 2026-05-30. I'll add an all-day calendar event on that date to mark the deadline.\",\n  \"action\": {\n    \"action_type\": \"add_calendar_event\",\n    \"title\": \"Send Q3 OKRs to Priya (Akshatha) \u2014 Deadline\",\n    \"date\": \"2026-05-30\"\n  }\n}",
+  "parsed_action": {
+    "reasoning": "The notes show an action item: \u201cAkshatha: Send Q3 OKRs to Priya\u201d with Deadline: 2026-05-30. I'll add an all-day calendar event on that date to mark the deadline.",
+    "action": {
+      "action_type": "add_calendar_event",
+      "title": "Send Q3 OKRs to Priya (Akshatha) \u2014 Deadline",
+      "date": "2026-05-30"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 6.413,
+  "prompt_tokens": 2981,
+  "completion_tokens": 438,
+  "cost_estimate_usd": 0.001621,
+  "retry_count": 0,
+  "last_error": null
+}

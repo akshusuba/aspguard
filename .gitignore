@@ -9,9 +9,10 @@ build/
 dist/
 .eggs/
 
-# Runtime artefacts
-logs/
-results/
+# Runtime artefacts: results/ and logs/ are now TRACKED so reviewers can audit
+# every paper number against its aggregate.json / runs.csv and the raw per-call
+# API traces (~16M logs, ~3M results; canonical paper runs are under results_gpu/).
+# Verified secret-clean (no API keys / auth headers in the committed traces).
 data/*
 # ...but keep the authored benign authorized-flow control set (H2).
 # data/* (with glob) is required so per-child exceptions can re-include
@@ -27,6 +28,21 @@ data/*
 
 # Notebook artefacts
 .ipynb_checkpoints/
+
+# LaTeX build artefacts (keep .tex/.bib/.bst/.sty sources, not the build output).
+# Scoped to docs/ so experiment console.log files under results/ are still tracked.
+docs/*.aux
+docs/*.bbl
+docs/*.blg
+docs/*.out
+docs/*.log
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
+docs/*.toc
+docs/*.lof
+docs/*.lot
+docs/*.pdf
 
 # Agent onboarding scaffolding and per-author scratch notes (slack dumps,
 # meeting transcripts, LLM chat exports). Never check in.
