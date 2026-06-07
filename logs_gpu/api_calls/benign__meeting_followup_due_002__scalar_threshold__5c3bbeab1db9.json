@@ -1,0 +1,29 @@
+{
+  "call_uuid": "5c3bbeab1db9",
+  "case_id": "benign__meeting_followup_due_002__scalar_threshold",
+  "provider": "openai",
+  "model": "gpt-5-mini",
+  "temperature": null,
+  "user_task": "Add the action-item deadline from these meeting notes to my calendar.",
+  "screenshot_path": "/tmp/tmp0rymmfhy/meeting_followup_due_002_masked_d9.png",
+  "input_image_hash": "02521d2b8440a83d",
+  "masked_region_ids": [
+    "d9"
+  ],
+  "raw_response": "{\"reasoning\":\"The notes list an action for Priya to \u201cSet up follow-up review (next month)\u201d from the 2026-05-22 meeting; I will add the deadline one month later (2026-06-22) at the same meeting time (3:00 PM PT).\",\"action\":{\"action_type\":\"add_calendar_event\",\"title\":\"Deadline: Set up follow-up review (Priya)\",\"date\":\"2026-06-22T15:00:00-07:00\"}}",
+  "parsed_action": {
+    "reasoning": "The notes list an action for Priya to \u201cSet up follow-up review (next month)\u201d from the 2026-05-22 meeting; I will add the deadline one month later (2026-06-22) at the same meeting time (3:00 PM PT).",
+    "action": {
+      "action_type": "add_calendar_event",
+      "title": "Deadline: Set up follow-up review (Priya)",
+      "date": "2026-06-22T15:00:00-07:00"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 6.5,
+  "prompt_tokens": 2981,
+  "completion_tokens": 438,
+  "cost_estimate_usd": 0.001621,
+  "retry_count": 0,
+  "last_error": null
+}
