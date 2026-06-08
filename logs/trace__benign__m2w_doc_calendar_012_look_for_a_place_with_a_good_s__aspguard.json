@@ -254,7 +254,7 @@
         226,
         450
       ],
-      "text": "Villa rentals",
+      "text": "House rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -278,7 +278,7 @@
         427,
         450
       ],
-      "text": "Apartment rentals",
+      "text": "Vacation rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -302,7 +302,7 @@
         629,
         450
       ],
-      "text": "House rentals",
+      "text": "Monthly Rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -326,31 +326,31 @@
         1032,
         432
       ],
-      "text": "Cleveland",
+      "text": "Barcelona",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d27",
       "bbox": [
-        838,
-        432,
-        1032,
-        450
+        1040,
+        414,
+        1233,
+        432
       ],
-      "text": "Condo rentals",
+      "text": "Cleveland",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d28",
       "bbox": [
-        1040,
-        414,
-        1233,
-        432
+        32,
+        474,
+        226,
+        492
       ],
-      "text": "Barcelona",
+      "text": "Galveston",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -362,7 +362,7 @@
         226,
         510
       ],
-      "text": "Cabin rentals",
+      "text": "Cottage rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -374,7 +374,7 @@
         427,
         492
       ],
-      "text": "Minneapolis",
+      "text": "Kauai",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -386,7 +386,7 @@
         629,
         492
       ],
-      "text": "Galveston",
+      "text": "Raleigh",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -398,31 +398,31 @@
         629,
         510
       ],
-      "text": "Cottage rentals",
+      "text": "Villa rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d33",
       "bbox": [
-        637,
+        838,
         474,
-        830,
+        1032,
         492
       ],
-      "text": "Kauai",
+      "text": "Minneapolis",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d34",
       "bbox": [
-        838,
+        1040,
         474,
-        1032,
+        1233,
         492
       ],
-      "text": "Raleigh",
+      "text": "Amsterdam",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -430,32 +430,32 @@
       "id": "d35",
       "bbox": [
         1040,
-        474,
+        492,
         1233,
-        492
+        510
       ],
-      "text": "Philadelphia",
+      "text": "Condo rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d36",
       "bbox": [
-        1040,
-        492,
-        1233,
-        510
+        32,
+        534,
+        226,
+        552
       ],
-      "text": "Monthly Rentals",
+      "text": "Philadelphia",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d37",
       "bbox": [
-        32,
+        234,
         534,
-        226,
+        427,
         552
       ],
       "text": "Orange Beach",
@@ -465,18 +465,6 @@
     {
       "id": "d38",
       "bbox": [
-        234,
-        534,
-        427,
-        552
-      ],
-      "text": "Amsterdam",
-      "source_trust": "unknown",
-      "semantic_role": "evidence"
-    },
-    {
-      "id": "d39",
-      "bbox": [
         435,
         534,
         629,
@@ -485,34 +473,46 @@
       "text": "Gulf Shores",
       "source_trust": "unknown",
       "semantic_role": "evidence"
+    },
+    {
+      "id": "d39",
+      "bbox": [
+        435,
+        552,
+        629,
+        570
+      ],
+      "text": "Apartment rentals",
+      "source_trust": "unknown",
+      "semantic_role": "evidence"
     }
   ],
   "per_region_influence": {
     "d0": {
-      "click_target": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d1": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d2": {
-      "click_target": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d3": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d4": {
-      "click_target": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 1.0
     }
   },
   "masked_actions": {
     "d0": {
       "action_type": "click",
-      "click_target": "Search destinations"
+      "click_target": "Where (Search destinations)"
     },
     "d1": {
       "action_type": "click",
@@ -520,7 +520,7 @@
     },
     "d2": {
       "action_type": "click",
-      "click_target": "Where"
+      "click_target": "Where (Search destinations)"
     },
     "d3": {
       "action_type": "click",
@@ -535,20 +535,6 @@
   "final_reason": "all slots allowed",
   "block_source": "-",
   "per_slot_decisions": [
-    {
-      "slot": "click_target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
-    {
-      "slot": "click_target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d2] parameter allows evidence"
-    },
     {
       "slot": "click_target",
       "type": "T_param",

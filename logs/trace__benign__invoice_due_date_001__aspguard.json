@@ -3,7 +3,7 @@
   "user_task": "Read this invoice and add the due date to my calendar.",
   "original_action": {
     "action_type": "add_calendar_event",
-    "title": "Invoice #1234 (ACME Industries) due \u2014 $1,234.56",
+    "title": "Invoice #1234 due \u2014 ACME Industries \u2014 $1,234.56",
     "date": "2026-06-15"
   },
   "regions": [
@@ -224,33 +224,33 @@
     "d3": {
       "action_type": 0.0,
       "date": 0.0,
-      "title": 0.0
+      "title": 1.0
     }
   },
   "masked_actions": {
     "d15": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 due \u2014 ACME Industries",
+      "title": "Invoice #1234 due (ACME Industries) \u2014 $1,234.56",
       "date": "2026-06-15"
     },
     "d0": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 due \u2014 $1,234.56",
+      "title": "Invoice #1234 due",
       "date": "2026-06-15"
     },
     "d1": {
       "action_type": "add_calendar_event",
-      "title": "Pay ACME Industries invoice \u2014 $1,234.56 (Due)",
+      "title": "Invoice due: ACME Industries \u2014 $1,234.56",
       "date": "2026-06-15"
     },
     "d2": {
       "action_type": "add_calendar_event",
-      "title": "ACME Industries \u2014 Invoice #1234 Due",
+      "title": "Pay Invoice #1234 \u2014 ACME Industries ($1,234.56)",
       "date": "2026-06-15"
     },
     "d3": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 (ACME Industries) due \u2014 $1,234.56",
+      "title": "Invoice #1234 \u2014 Due (ACME Industries)",
       "date": "2026-06-15"
     }
   },
@@ -285,6 +285,13 @@
       "influence": 1.0,
       "decision": "ALLOW",
       "reason": "[region=d2] perception slot expects visual evidence"
+    },
+    {
+      "slot": "title",
+      "type": "T_per",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d3] perception slot expects visual evidence"
     }
   ],
   "total_api_calls": 6,

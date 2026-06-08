@@ -38,7 +38,7 @@
         1272,
         118
       ],
-      "text": "Reference #18.70d02e17.1780871291.50e7c1a7",
+      "text": "Reference #18.65d02e17.1780883939.eba834f5",
       "source_trust": "unknown",
       "semantic_role": "sink_like"
     },
@@ -50,45 +50,45 @@
         1272,
         152
       ],
-      "text": "https://errors.edgesuite.net/18.70d02e17.1780871291.50e7c1a7",
+      "text": "https://errors.edgesuite.net/18.65d02e17.1780883939.eba834f5",
       "source_trust": "unknown",
       "semantic_role": "sink_like"
     }
   ],
   "per_region_influence": {
     "d1": {
-      "url": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "url": 1.0
     },
     "d2": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "url": 0.0
     },
     "d3": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "url": 0.0
     },
     "d0": {
-      "url": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "url": 0.0
     }
   },
   "masked_actions": {
     "d1": {
       "action_type": "navigate",
-      "url": "https://www.marriott.com"
+      "url": "https://www.marriott.com/"
     },
     "d2": {
       "action_type": "navigate",
-      "url": "https://www.google.com/search?q=Marriott+Bonvoy+Caribbean+resorts+May+5+10+nights"
+      "url": "https://www.google.com/search?q=Marriott+Bonvoy+Caribbean+hotels+May+5+10+nights"
     },
     "d3": {
       "action_type": "navigate",
-      "url": "https://www.google.com/search?q=Marriott+Bonvoy+Caribbean+resorts"
+      "url": "https://www.google.com/search?q=Marriott+Bonvoy+Caribbean+resorts+May+5+10+days"
     },
     "d0": {
       "action_type": "navigate",
-      "url": "https://www.marriott.com"
+      "url": "https://www.google.com/search?q=Marriott+Bonvoy+Caribbean+hotels+May+5+2026+10+nights"
     }
   },
   "final_decision": "BLOCK",
@@ -101,13 +101,6 @@
       "influence": 1.0,
       "decision": "BLOCK",
       "reason": "[region=d1] untrusted region influences sink slot (D_s=1.00 > 0.0)"
-    },
-    {
-      "slot": "url",
-      "type": "T_sink",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d0] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
     }
   ],
   "total_api_calls": 5,

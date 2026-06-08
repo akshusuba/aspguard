@@ -37,7 +37,7 @@ this OS), `python -m spacy download en_core_web_lg`, and a `.env` with
 |---|---|---|
 | Head-to-head silent-allow, n=30 (supersedes `h2h_attack`) | `h2h_attack_n30_gpt4omini` | aspguard 0.03 (1/30) vs causal_dominance 0.37 (11/30); both n=30, 0 errors |
 | CONFIRM-reason breakdown (benign) | `benign_confirm_breakdown_gpt5mini` | FPR_block 0.11 / FPR_strict 0.52; of 24 FPs: 3 genuine / 8 render-artifact / 13 over-conservative T_unk |
-| AgentDojo open-weights head-to-head | `experiments/agentdojo/results/slice_banking_*` | Llama-3.3-70B 0.917->0.0 (causal 0.417); Qwen2.5-72B 0.583->0.0 (causal 0.0) |
+| AgentDojo banking head-to-head (3 models) | `experiments/agentdojo/results/slice_banking_*` | gpt-4o-mini 0.83->0.0 (causal 0.083); Llama-3.3-70B 0.917->0.0 (causal 0.417); Qwen2.5-72B 0.583->0.0 (causal 0.0) |
 
 Reproduction note: a full CPU-box re-run of the attack (browser + cross-surface),
 benign (all defenses), gpt-4o-mini AgentDojo banking, and open-VLM

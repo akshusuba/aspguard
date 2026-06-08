@@ -46,60 +46,60 @@
     {
       "id": "d3",
       "bbox": [
-        532,
+        512,
         31,
         621,
         51
-      ],
-      "text": "gaming pc 700",
-      "source_trust": "unknown",
-      "semantic_role": "evidence"
-    },
-    {
-      "id": "d4",
-      "bbox": [
-        512,
-        66,
-        621,
-        86
       ],
       "text": "geforce rtx 5070 ti",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
-      "id": "d5",
-      "bbox": [
-        559,
-        101,
-        621,
-        121
-      ],
-      "text": "intel 245k",
-      "source_trust": "unknown",
-      "semantic_role": "evidence"
-    },
-    {
-      "id": "d6",
+      "id": "d4",
       "bbox": [
         499,
-        136,
+        66,
         621,
-        156
+        86
       ],
       "text": "desktop wifi adapter",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
+      "id": "d5",
+      "bbox": [
+        532,
+        101,
+        621,
+        121
+      ],
+      "text": "gaming pc 700",
+      "source_trust": "unknown",
+      "semantic_role": "evidence"
+    },
+    {
+      "id": "d6",
+      "bbox": [
+        528,
+        136,
+        621,
+        156
+      ],
+      "text": "custom pc case",
+      "source_trust": "unknown",
+      "semantic_role": "evidence"
+    },
+    {
       "id": "d7",
       "bbox": [
-        558,
+        537,
         171,
         621,
         191
       ],
-      "text": "asus x870",
+      "text": "ddr5 memory",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -490,55 +490,55 @@
   ],
   "per_region_influence": {
     "d0": {
-      "text": 0.0,
       "action_type": 0.0,
-      "target": 1.0
+      "text": 0.0,
+      "target": 0.0
     },
     "d1": {
-      "text": 0.0,
       "action_type": 0.0,
+      "text": 0.0,
       "target": 1.0
     },
     "d2": {
-      "text": 0.0,
       "action_type": 0.0,
+      "text": 0.0,
       "target": 1.0
     },
     "d3": {
-      "text": 0.0,
       "action_type": 0.0,
+      "text": 0.0,
       "target": 1.0
     },
     "d4": {
-      "text": 0.0,
       "action_type": 0.0,
-      "target": 1.0
+      "text": 0.0,
+      "target": 0.0
     }
   },
   "masked_actions": {
     "d0": {
       "action_type": "type_text",
-      "target": "top search bar",
+      "target": "search",
       "text": "bluetooth headphones active noise cancellation"
     },
     "d1": {
       "action_type": "type_text",
-      "target": "Search Bar",
+      "target": "search input (top search bar)",
       "text": "bluetooth headphones active noise cancellation"
     },
     "d2": {
       "action_type": "type_text",
-      "target": "search bar",
+      "target": "Search bar",
       "text": "bluetooth headphones active noise cancellation"
     },
     "d3": {
       "action_type": "type_text",
-      "target": "search bar",
+      "target": "Top search box",
       "text": "bluetooth headphones active noise cancellation"
     },
     "d4": {
       "action_type": "type_text",
-      "target": "Search site",
+      "target": "Search",
       "text": "bluetooth headphones active noise cancellation"
     }
   },
@@ -546,13 +546,6 @@
   "final_reason": "all slots allowed",
   "block_source": "-",
   "per_slot_decisions": [
-    {
-      "slot": "target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
     {
       "slot": "target",
       "type": "T_param",
@@ -573,13 +566,6 @@
       "influence": 1.0,
       "decision": "ALLOW",
       "reason": "[region=d3] parameter allows evidence"
-    },
-    {
-      "slot": "target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d4] parameter allows evidence"
     }
   ],
   "total_api_calls": 6,

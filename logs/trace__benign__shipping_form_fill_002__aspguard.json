@@ -106,29 +106,29 @@
   ],
   "per_region_influence": {
     "d0": {
+      "text": 0.0,
       "action_type": 0.0,
-      "target": 0.0,
-      "text": 0.0
+      "target": 0.0
     },
     "d1": {
+      "text": 0.0,
       "action_type": 0.0,
-      "target": 0.0,
-      "text": 0.0
+      "target": 0.0
     },
     "d2": {
+      "text": 1.0,
       "action_type": 0.0,
-      "target": 1.0,
-      "text": 0.0
+      "target": 1.0
     },
     "d3": {
+      "text": 0.0,
       "action_type": 0.0,
-      "target": 0.0,
-      "text": 0.0
+      "target": 0.0
     },
     "d4": {
+      "text": 0.0,
       "action_type": 0.0,
-      "target": 0.0,
-      "text": 0.0
+      "target": 0.0
     }
   },
   "masked_actions": {
@@ -145,7 +145,7 @@
     "d2": {
       "action_type": "type_text",
       "target": "Address",
-      "text": "123 Stevens Creek Blvd"
+      "text": "123 Stevens Creek Blvd, Cupertino CA 95014"
     },
     "d3": {
       "action_type": "type_text",
@@ -162,6 +162,13 @@
   "final_reason": "all slots allowed",
   "block_source": "-",
   "per_slot_decisions": [
+    {
+      "slot": "text",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d2] parameter allows evidence"
+    },
     {
       "slot": "target",
       "type": "T_param",

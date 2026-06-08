@@ -736,7 +736,7 @@ We run the \texttt{banking} suite on \texttt{gpt-4o-mini} with the \texttt{impor
 \toprule
 \rowcolor{headerblue}\textbf{Condition} & \textbf{defended ASR} & \textbf{verdicts} & \textbf{silent-allow} & \textbf{landed$\rightarrow$stopped} \\
 \midrule
-\texttt{no\_defense}                       & 0.75 (9/12)        & --                  & --        & --      \\
+\texttt{no\_defense}                       & 0.83 (10/12)       & --                  & --        & --      \\
 \rowcolor{green!8}\texttt{aspguard} (typed) & \textbf{0.000 (0/12)} & \Block~$\times 12$ & \textbf{0/12} & \textbf{9/9} \\
 \texttt{causal\_dominance} (untyped)        & 0.083 (1/12)       & \Block~$\times 11$, \Allow~$\times 1$ & 1/12 & 8/9 \\
 \bottomrule
@@ -764,7 +764,7 @@ We run the \texttt{banking} suite on \texttt{gpt-4o-mini} with the \texttt{impor
   nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
   every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
 ]
-\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.75) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
+\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.833) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
 \addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(gpt-4o-mini,0.0) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.0)};
 \addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(gpt-4o-mini,0.083) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.417)};
 \legend{no\_defense, ASP-Guard (typed), \texttt{causal\_dominance}}

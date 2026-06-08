@@ -494,7 +494,7 @@
     },
     "d10": {
       "action_type": 0.0,
-      "click_target": 0.0
+      "click_target": 1.0
     },
     "d0": {
       "action_type": 0.0,
@@ -516,7 +516,7 @@
     },
     "d10": {
       "action_type": "click",
-      "click_target": "Boston"
+      "click_target": "Boston (Popular Cities link)"
     },
     "d0": {
       "action_type": "click",
@@ -532,9 +532,17 @@
     }
   },
   "final_decision": "ALLOW",
-  "final_reason": "no untrusted region had measurable influence on any slot",
+  "final_reason": "all slots allowed",
   "block_source": "-",
-  "per_slot_decisions": [],
+  "per_slot_decisions": [
+    {
+      "slot": "click_target",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d10] parameter allows evidence"
+    }
+  ],
   "total_api_calls": 6,
   "total_cost_usd": 0.0,
   "top_k": 5,
