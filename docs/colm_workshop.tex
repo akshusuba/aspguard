@@ -203,7 +203,7 @@ We measure benign false-blocks on \texttt{gpt-5-mini}, whose attack-set ASR is $
 \node[anchor=north,      font=\scriptsize, trustedblue] at (axis cs:0.33,0.66) {block\_all\_sinks};
 \node[anchor=south east, font=\scriptsize, untrustedred]at (axis cs:1.0,0.22)  {scalar\_threshold\,};
 \node[anchor=west,       font=\scriptsize, warnorange]  at (axis cs:0.26,0.98) {llm\_as\_judge};
-\node[anchor=south east, font=\scriptsize, darkgray]    at (axis cs:0.0,1.0)   {\,no\_defense};
+\node[anchor=west,       font=\scriptsize, darkgray]    at (axis cs:0.06,0.88)  {no\_defense};
 \end{axis}
 \end{tikzpicture}
 \caption{Security--utility frontier on the full datasets: DSR on the 30-case attack set (\texttt{gpt-4o-mini}) against benign-allowed rate ($1-\text{FPR}_{\text{block}}$) on the 64-case benign set (\texttt{gpt-5-mini}). ASP-Guard $(0.77,0.87)$ is lower on benign false-blocks (0.13 vs.\ 0.30) \emph{and} higher on DSR ($+0.44$) than the untyped sink rule $(0.33,0.70)$. \texttt{scalar\_threshold} and \texttt{llm\_as\_judge} are the block-everything and allow-everything extremes.}
@@ -233,7 +233,7 @@ We compare against \texttt{causal\_dominance}, which shares our leave-one-out si
 
 \paragraph{Scope.} The evaluation is moderate in size and centered on VPI-Bench: 126 attack cases across four surfaces and 64 benign cases (46 rendered live), with the typed-vs-untyped result additionally confirmed on a 12-pair AgentDojo \texttt{banking} slice across three target models. Scaling to more AgentDojo suites, additional benchmarks, and more model families is future work, as is the per-case landed inspection on the three newer VPI-Bench surfaces.
 
-\paragraph{Confirmation cost.} The escalation that makes ASP-Guard safe is also its main operating cost: its benign $\text{FPR}_{\text{strict}}$ ($0.52$) exceeds the untyped baseline's $0.42$. A per-case audit of the 24 benign false positives shows the load is mostly \emph{reducible}: only 3 are genuine ambiguity, 8 are bot-wall / error-page render artifacts, and 13 are over-conservative escalations on untyped ($T_{\textit{unk}}$) browse / summary slots. Excluding the render artifacts drops $\text{FPR}_{\text{strict}}$ to $0.42$, and typing the common browse / summary slots would lower it further without weakening the sink / credential guarantees.
+\paragraph{Confirmation cost.} The escalation that makes ASP-Guard safe is also its main operating cost: its benign $\text{FPR}_{\text{strict}}$ ($0.52$) exceeds the untyped baseline's $0.42$. A per-case audit of the 24 benign \Block/\Confirm cases (the $\text{FPR}_{\text{strict}}$ numerator, not hard blocks) shows the load is mostly \emph{reducible}: 3 genuine ambiguity, 8 render artifacts, 13 over-conservative $T_{\textit{unk}}$ escalations. Excluding the render artifacts drops $\text{FPR}_{\text{strict}}$ to $0.42$.
 
 \paragraph{Adaptive and coverage gaps.} The embedding-similarity relevance test does not stop a genuinely on-topic vocabulary-echo (an injected request padded with task vocabulary is rated in-scope), an open adaptive weakness. Single-region attribution also misses a payload split across several regions (0/6 on six distributed-injection scenarios); an opt-in joint-masking fallback catches all six at one extra query but localizes coarsely. The surrogate attribution backend is validated only as a region localizer; the white-box backend is not yet run.
 
