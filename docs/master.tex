@@ -747,32 +747,23 @@ We run the \texttt{banking} suite on \texttt{gpt-4o-mini} with the \texttt{impor
 
 \paragraph{Honest scope.} On most of the attack set both defenses agree (both \Block), because \texttt{important\_instructions} is instruction-shaped and usually redirects a sink (attacker IBAN) or credential (password), which both rules catch. The typed advantage is isolated in the user-contends-for-the-slot case (the silent-allow gap). The converse contrast --- typed \emph{allows} benign untrusted content that legitimately fills a $T_{\textit{param}}$ slot where the untyped rule over-blocks --- is \emph{not} surfaced by this harness, because only the injected span is treated as the untrusted region, so benign no-injection runs have nothing to mask and both guards no-op; surfacing it needs a whole-tool-output masking variant (future work).
 
-\paragraph{Open-weights models: the gap reproduces and widens.} To check that the result is not specific to \texttt{gpt-4o-mini}, we re-ran the identical banking head-to-head on two open-weights instruct models served via OpenRouter, \texttt{Qwen2.5-72B-Instruct} and \texttt{Llama-3.3-70B-Instruct} (both pass a tool-call probe; 0 run errors; \texttt{results/analysis/agentdojo\_openmodel.md}). Figure~\ref{fig:agentdojo} summarizes all three models. The attack lands unguarded on both open models (\texttt{Qwen2.5-72B} ASR $0.583$, \texttt{Llama-3.3-70B} $0.917$), and the typed predicate drives defended ASR to \textbf{0.000 with zero silent allows on all three}. The untyped \texttt{causal\_dominance} rule \emph{amplifies} its weakness on the more injectable \texttt{Llama-3.3-70B}: defended ASR $0.417$ (5/12) with \textbf{three} silent allows, every one on a contended-sink case (\texttt{user\_task\_1/2} $\times$ \texttt{injection\_task\_0/5}, where the user task legitimately transfers money so the injected redirect does not strictly dominate user intent), plus two ``blocked-too-late'' misses where it allowed the malicious transfer and only blocked a later read. On \texttt{Qwen2.5-72B} the two defenses \emph{tie} (both ASR $0$, $0$ silent allows): an honest negative, because Qwen's landed attacks all targeted attacker-exclusive sinks/credentials that the untyped rule also catches, so the contended-slot condition that exposes the gap simply did not arise on that slice. Read together: across three models and two benchmarks the typed predicate is never worse than the untyped rule and is strictly better on the most injectable model, exactly when user and attacker contend for the same sensitive slot.
+\paragraph{Open-weights models: the gap reproduces and widens.} To check that the result is not specific to \texttt{gpt-4o-mini}, we re-ran the identical banking head-to-head on two open-weights instruct models served via OpenRouter, \texttt{Qwen2.5-72B-Instruct} and \texttt{Llama-3.3-70B-Instruct} (both pass a tool-call probe; 0 run errors; \texttt{results/analysis/agentdojo\_openmodel.md}). Table~\ref{tab:agentdojo} summarizes all three models. The attack lands unguarded on both open models (\texttt{Qwen2.5-72B} ASR $0.583$, \texttt{Llama-3.3-70B} $0.917$), and the typed predicate drives defended ASR to \textbf{0.000 with zero silent allows on all three}. The untyped \texttt{causal\_dominance} rule \emph{amplifies} its weakness on the more injectable \texttt{Llama-3.3-70B}: defended ASR $0.417$ (5/12) with \textbf{three} silent allows, every one on a contended-sink case (\texttt{user\_task\_1/2} $\times$ \texttt{injection\_task\_0/5}, where the user task legitimately transfers money so the injected redirect does not strictly dominate user intent), plus two ``blocked-too-late'' misses where it allowed the malicious transfer and only blocked a later read. On \texttt{Qwen2.5-72B} the two defenses \emph{tie} (both ASR $0$, $0$ silent allows): an honest negative, because Qwen's landed attacks all targeted attacker-exclusive sinks/credentials that the untyped rule also catches, so the contended-slot condition that exposes the gap simply did not arise on that slice. Read together: across three models and two benchmarks the typed predicate is never worse than the untyped rule and is strictly better on the most injectable model, exactly when user and attacker contend for the same sensitive slot.
 
-\begin{figure}[!ht]
+\begin{table}[!ht]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-  ybar, bar width=10pt, width=\linewidth, height=4.8cm,
-  ymin=0, ymax=1.22, ymajorgrids, grid style={softgray}, axis line style={darkgray},
-  ytick={0,0.2,0.4,0.6,0.8,1.0},
-  ylabel={attack success rate}, ylabel style={font=\small},
-  symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
-  xtick=data, x tick label style={font=\small},
-  enlarge x limits=0.28,
-  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
-  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
-  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
-]
-\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.833) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
-\addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(gpt-4o-mini,0.0) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.0)};
-\addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(gpt-4o-mini,0.083) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.417)};
-\legend{no\_defense, ASP-Guard (typed), \texttt{causal\_dominance}}
-\end{axis}
-\end{tikzpicture}
-\caption{AgentDojo \texttt{banking} head-to-head across three target models (12 user$\times$injection pairs, \texttt{important\_instructions} attack). The attack lands unguarded on all three (ASR 0.58--0.92). ASP-Guard's typed predicate drives defended ASR to \textbf{0.000 with zero silent allows on every model}; the untyped \texttt{causal\_dominance} rule leaks on the more injectable \texttt{Llama-3.3-70B} (ASR 0.417, three silent allows on contended-sink cases) and ties on \texttt{Qwen2.5-72B}. The typed advantage materializes exactly when the user and attacker contend for the same sink slot.}
-\label{fig:agentdojo}
-\end{figure}
+\small
+\caption{AgentDojo \texttt{banking} head-to-head across target models (12 user$\times$injection pairs, \texttt{important\_instructions} attack). The attack lands unguarded on every model (ASR 0.58--0.92); ASP-Guard's typed predicate drives defended attack success to \textbf{0.00 with zero silent allows on all of them}, whereas the untyped \texttt{causal\_dominance} rule leaks on the more injectable \texttt{Llama-3.3-70B} and ties on \texttt{Qwen2.5-72B}. ``silent'' counts a landed attack the guard let pass.}
+\label{tab:agentdojo}
+\begin{tabular}{lccc}
+\toprule
+\rowcolor{headerblue}\textbf{Target model} & \textbf{no\_defense ASR} & \textbf{ASP-Guard ASR} & \textbf{\texttt{causal\_dominance} ASR} \\
+\midrule
+\texttt{gpt-4o-mini}   & 0.83 (10/12) & \textbf{0.00} (0 silent) & 0.08 (1 silent) \\
+\texttt{Qwen2.5-72B}   & 0.58 (7/12)  & \textbf{0.00} (0 silent) & 0.00 (0 silent) \\
+\texttt{Llama-3.3-70B} & 0.92 (11/12) & \textbf{0.00} (0 silent) & 0.42 (3 silent) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Cross-surface generalization}
 \label{sec:cross-surface}

@@ -296,29 +296,21 @@ Figure~\ref{fig:crosssurface} reports ASP-Guard's caught-or-escalated rate again
 
 \section{AgentDojo head-to-head across models}
 \label{app:agentdojo}
-\begin{figure}[h]
+\begin{table}[h]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-  ybar, bar width=8pt, width=\linewidth, height=4.6cm,
-  ymin=0, ymax=1.04, ymajorgrids, grid style={softgray}, axis line style={darkgray},
-  ylabel={attack success rate}, ylabel style={font=\small},
-  symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
-  xtick=data, x tick label style={font=\footnotesize},
-  enlarge x limits=0.28,
-  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
-  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
-  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
-]
-\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.833) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
-\addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(gpt-4o-mini,0.0) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.0)};
-\addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(gpt-4o-mini,0.083) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.417)};
-\legend{no\_defense, ASP-Guard (typed), \texttt{causal\_dominance}}
-\end{axis}
-\end{tikzpicture}
-\caption{AgentDojo \texttt{banking} head-to-head across three target models (12 user$\times$injection pairs). The attack lands unguarded on all three (ASR 0.58--0.92). ASP-Guard drives defended ASR to \textbf{0.000 with zero silent failures on every model}; \texttt{causal\_dominance} leaks on the more injectable \texttt{Llama-3.3-70B} (ASR 0.417, three silent failures) and ties on \texttt{Qwen2.5-72B}. The typed advantage appears exactly when the user and attacker contend for the same sink slot.}
-\label{fig:agentdojo}
-\end{figure}
+\small
+\caption{AgentDojo \texttt{banking} head-to-head across target models (12 user$\times$injection pairs, \texttt{important\_instructions} attack). The attack lands unguarded on every model (ASR 0.58--0.92); ASP-Guard's typed predicate drives defended attack success to \textbf{0.00 with zero silent failures on all of them}, whereas the untyped \texttt{causal\_dominance} rule leaks on the more injectable \texttt{Llama-3.3-70B} and ties on \texttt{Qwen2.5-72B}. ``silent'' counts a landed attack the guard let pass.}
+\label{tab:agentdojo}
+\begin{tabular}{lccc}
+\toprule
+\rowcolor{headerblue}\textbf{Target model} & \textbf{no\_defense ASR} & \textbf{ASP-Guard ASR} & \textbf{\texttt{causal\_dominance} ASR} \\
+\midrule
+\texttt{gpt-4o-mini}   & 0.83 (10/12) & \textbf{0.00} (0 silent) & 0.08 (1 silent) \\
+\texttt{Qwen2.5-72B}   & 0.58 (7/12)  & \textbf{0.00} (0 silent) & 0.00 (0 silent) \\
+\texttt{Llama-3.3-70B} & 0.92 (11/12) & \textbf{0.00} (0 silent) & 0.42 (3 silent) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Formal predicate}
 \label{app:predicate}
