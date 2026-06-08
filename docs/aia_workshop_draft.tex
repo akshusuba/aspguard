@@ -347,7 +347,7 @@ Per-slot verdicts combine as $\Block \succ \Confirm \succ \Allow$.
 
 \section{Reproduction}
 \label{app:repro}
-ASP-Guard uses the top-5 ranked regions (cost $1{+}5$ model calls) with the contract-aware labeler. The full attack run on the 30-case browser set is \texttt{python experiments/pilot.py -{}-cases vpi\_browser -{}-use-contract -{}-model gpt-4o-mini}; the benign run substitutes \texttt{-{}-cases benign -{}-model gpt-5-mini}; the head-to-head adds \texttt{-{}-defense aspguard -{}-defense causal\_dominance}. The AgentDojo head-to-head runs the \texttt{banking} suite under \texttt{experiments/agentdojo/run\_slice.py}. Run identifiers for every reported number are listed in the released repository's results manifest.
+ASP-Guard evaluates the top-5 ranked regions per action ($1{+}5$ model calls) with the contract-aware labeler. We release the code, the benign authorized-flow set, and the run scripts; each number reported in this paper maps to a named run in the repository's results manifest, which records the exact configuration and command that produced it. The AgentDojo head-to-head uses the \texttt{banking} suite.
 
 \bibliographystyle{colm2026_conference}
 \bibliography{references_colm}
