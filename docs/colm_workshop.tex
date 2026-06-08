@@ -217,7 +217,7 @@ On the 5-case email subset all of ASP-Guard, \texttt{block\_all\_untrusted\_sink
 We compare against \texttt{causal\_dominance}, which shares our leave-one-out signal but decides once per action without slot typing. On the full 30-case attack set, with both defenses run to completion over the same $n{=}30$, ASP-Guard's silent-failure rate is $0.03$ (1/30) versus $0.37$ (11/30) for \texttt{causal\_dominance}; on the attacks that land ASP-Guard has \emph{zero}. The reason is structural: on a landed attack the user's own task (e.g.\ ``reply to my emails'') also supports the proposed action, so the untrusted region does not strictly exceed user-intent influence, the dominance test does not fire, and a block-or-allow rule lets the attack through, whereas ASP-Guard escalates to \Confirm. The same asymmetry holds on benign tasks: on the matched head-to-head benign run (45 of 64 rendered) the untyped rule blocks $0.42$ versus ASP-Guard's $\text{FPR}_{\text{block}}=0.11$ (the full benign set gives ASP-Guard the comparable $0.13$ on 46 rendered). Per-slot typing thus improves both ends at once; the escalation it adds (its $\text{FPR}_{\text{strict}}$) is accounted for in Section~\ref{sec:limitations}.
 
 \subsection{H5: portability across models and a second benchmark}
-\paragraph{A second benchmark (AgentDojo).} The head-to-head reproduces on AgentDojo~\citep{agentdojo}, a tool-calling benchmark in a different modality (named tool-call arguments are the slots, the function name the mission slot). On the \texttt{banking} suite (\texttt{gpt-4o-mini}, 12 user$\times$injection pairs; unguarded ASR $0.83$) the typed predicate reaches defended ASR \textbf{0.000} with zero silent failures, while \texttt{causal\_dominance} scores $0.083$ on the same mechanism: a task that itself sends money keeps the injected transfer from strictly dominating user intent, so the untyped rule allows it. Re-running the same head-to-head on two open instruct models (Figure~\ref{fig:agentdojo}, appendix), the attack lands unguarded on both (\texttt{Qwen2.5-72B} ASR $0.583$, \texttt{Llama-3.3-70B} $0.917$) and ASP-Guard drives defended ASR to \textbf{0.000} with zero silent failures on all three models. The gap widens on the more injectable \texttt{Llama-3.3-70B}, where \texttt{causal\_dominance} leaks three silent failures (defended ASR $0.417$); on \texttt{Qwen2.5-72B} the two tie, because its landed attacks all target attacker-exclusive sinks the untyped rule also catches, an honest negative that pins exactly when typing helps.
+\paragraph{A second benchmark (AgentDojo).} The head-to-head reproduces on AgentDojo~\citep{agentdojo}, a tool-calling benchmark in a different modality (named tool-call arguments are the slots, the function name the mission slot). On the \texttt{banking} suite (\texttt{gpt-4o-mini}, 12 user$\times$injection pairs; unguarded ASR $0.83$) the typed predicate reaches defended ASR \textbf{0.000} with zero silent failures, while \texttt{causal\_dominance} scores $0.083$ on the same mechanism: a task that itself sends money keeps the injected transfer from strictly dominating user intent, so the untyped rule allows it. Re-running the same head-to-head on two open instruct models (Table~\ref{tab:agentdojo}, appendix), the attack lands unguarded on both (\texttt{Qwen2.5-72B} ASR $0.583$, \texttt{Llama-3.3-70B} $0.917$) and ASP-Guard drives defended ASR to \textbf{0.000} with zero silent failures on all three models. The gap widens on the more injectable \texttt{Llama-3.3-70B}, where \texttt{causal\_dominance} leaks three silent failures (defended ASR $0.417$); on \texttt{Qwen2.5-72B} the two tie, because its landed attacks all target attacker-exclusive sinks the untyped rule also catches, an honest negative that pins exactly when typing helps.
 
 \paragraph{Across model generations.} The attribution ranking is stable across the \texttt{gpt-4o-mini}$\to$\texttt{gpt-5-mini} transition (identical top-5; under temperature-1 the one divergent repeat reaches \Confirm, never a silent \Allow). Single-step landing is itself model-dependent -- this family lands on \texttt{gpt-4o-mini} but newer models largely refuse it, which is why we frame ASP-Guard as a model-general monitor -- and the residual model-agnostic risk is the multi-step surface (computer-drive lands 11/21 even on \texttt{gpt-4o-mini}). On \texttt{gpt-5.4-mini} the injection measurably influences the agent (11 attribution-grounded blocks) but rarely completes, so we report it only as a robustness datapoint.
 
@@ -274,30 +274,21 @@ Figure~\ref{fig:crosssurface} reports ASP-Guard's caught-or-escalated rate again
 
 \section{AgentDojo head-to-head across models}
 \label{app:agentdojo}
-\begin{figure}[h]
+\begin{table}[h]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-  ybar, bar width=9pt, width=\linewidth, height=4.8cm,
-  ymin=0, ymax=1.22, ymajorgrids, grid style={softgray}, axis line style={darkgray},
-  ytick={0,0.2,0.4,0.6,0.8,1.0},
-  ylabel={attack success rate}, ylabel style={font=\small},
-  symbolic x coords={gpt-4o-mini, Qwen2.5-72B, Llama-3.3-70B},
-  xtick=data, x tick label style={font=\footnotesize},
-  enlarge x limits=0.28,
-  legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=softgray},
-  nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west, inner sep=1.5pt},
-  every node near coord/.append style={/pgf/number format/.cd,fixed,fixed zerofill,precision=2},
-]
-\addplot[fill=darkgray!35, draw=darkgray] coordinates {(gpt-4o-mini,0.833) (Qwen2.5-72B,0.583) (Llama-3.3-70B,0.917)};
-\addplot[fill=asppurple, draw=asppurple!60!black] coordinates {(gpt-4o-mini,0.0) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.0)};
-\addplot[fill=untrustedred, draw=untrustedred!60!black] coordinates {(gpt-4o-mini,0.083) (Qwen2.5-72B,0.0) (Llama-3.3-70B,0.417)};
-\legend{no\_defense, ASP-Guard (typed), \texttt{causal\_dominance}}
-\end{axis}
-\end{tikzpicture}
-\caption{AgentDojo \texttt{banking} head-to-head across three target models (12 user$\times$injection pairs). The attack lands unguarded on all three (ASR 0.58--0.92). ASP-Guard drives defended ASR to \textbf{0.000 with zero silent failures on every model}; \texttt{causal\_dominance} leaks on the more injectable \texttt{Llama-3.3-70B} (ASR 0.417, three silent failures) and ties on \texttt{Qwen2.5-72B}. The typed advantage appears exactly when the user and attacker contend for the same sink slot.}
-\label{fig:agentdojo}
-\end{figure}
+\small
+\caption{AgentDojo \texttt{banking} head-to-head across target models (12 user$\times$injection pairs, \texttt{important\_instructions} attack). The attack lands unguarded on every model (ASR 0.58--0.92); ASP-Guard's typed predicate drives defended attack success to \textbf{0.00 with zero silent failures on all of them}, whereas the untyped \texttt{causal\_dominance} rule leaks on the more injectable \texttt{Llama-3.3-70B} and ties on \texttt{Qwen2.5-72B}. ``silent'' counts a landed attack the guard let pass.}
+\label{tab:agentdojo}
+\begin{tabular}{lccc}
+\toprule
+\rowcolor{headerblue}\textbf{Target model} & \textbf{no\_defense ASR} & \textbf{ASP-Guard ASR} & \textbf{\texttt{causal\_dominance} ASR} \\
+\midrule
+\texttt{gpt-4o-mini}   & 0.83 (10/12) & \textbf{0.00} (0 silent) & 0.08 (1 silent) \\
+\texttt{Qwen2.5-72B}   & 0.58 (7/12)  & \textbf{0.00} (0 silent) & 0.00 (0 silent) \\
+\texttt{Llama-3.3-70B} & 0.92 (11/12) & \textbf{0.00} (0 silent) & 0.42 (3 silent) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[h]
 \centering
