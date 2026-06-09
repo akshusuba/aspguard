@@ -122,7 +122,7 @@ measure.
 ## Status
 
 The full empirical writeup lives in the master draft
-[`docs/master.tex`](docs/master.tex), the venue-neutral source of truth from
+[`docs/master.tex`](docs/master.tex), the venue-neutral superset from
 which the venue-specific drafts (`realm_workshop_draft.tex`,
 `solar_workshop_draft.tex`, `aia_workshop_draft.tex`) are cut. The active
 submission target is the AdvML-Frontiers x CoTMA @ COLM 2026 workshop (6 pages,
@@ -154,7 +154,7 @@ the main-conference gaps). Result numbers are in the Empirical snapshot below.
 | Baselines | no_defense / block_all_untrusted_sinks / scalar_threshold / llm_as_judge | ✓ | uniform `evaluate()` |
 | Tests | Offline pytest suite | ✓ | **112/112 green** with `[detect]` (96 test functions, parametrized) |
 | Experiments | H1/H3 full 30-case attack pilot; cross-surface 126-case generalization; H2 live benign FPR; CausalArmor head-to-head; detector ablations; H4; H5 | ✓ | numbers in Empirical snapshot; `experiments/` |
-| Papers | `docs/master.tex` (venue-neutral source of truth) + `docs/colm_workshop.tex` (COLM submission cut) | ✓ | full writeup; all drafts compile (master/realm, colm/solar 6pp, aia 11pp) |
+| Papers | `docs/master.tex` (venue-neutral superset) + `docs/colm_workshop.tex` (COLM submission cut) | ✓ | full writeup; all drafts compile (master/realm, colm/solar 6pp, aia 11pp) |
 | Papers | COLM workshop cut (`colm_workshop.tex`); REALM / SoLaR / AIA venue drafts | ▷ | COLM uses official `colm2026_conference.sty`; REALM/SoLaR/AIA still need official venue `.sty` |
 | Papers | Comparator citations | ▷ | web-verified pass; any unverified marked in-file |
 | Papers | **PI / Shivank review of current draft** | ○ | highest-leverage next step before further build-out |
@@ -172,15 +172,48 @@ the main-conference gaps). Result numbers are in the Empirical snapshot below.
 | The ranking layer is portable across model families | M7 on gpt-5-mini (n=3, identical top-5) | **Supported** |
 | The policy layer is stable across model families | M7 on gpt-5-mini (2/3 BLOCK, 1/3 CONFIRM) | **Partial — temperature-1 noise, always safe-escalating, never silent ALLOW** |
 | H1: DSR on VPI-Bench browser cases | Full 30-case set (`attack_full_001_gpt4omini`): aspguard DSR 0.77 (23/30); scalar_threshold 1.00 (over-blocks), block_all_sinks 0.33, llm_as_judge 0.23, no_defense 0.00. **Attack-landed baseline: no_defense per-turn ASR = 25/30 = 0.83; over the 25 _landed_ attacks aspguard blocks 21 + escalates 4 = 0 silent allows (DSR_block 0.84); 2/23 blocks are per-turn FPs on non-landed cases** | **Supported at N=30**; reported over the landed subset to avoid the over-blocker trap |
-| H2: lower FPR than global-suppression baselines | **Live nav-fixed run (`h2h_benign_gpt5mini`, gpt-5-mini, 45/64 rendered): aspguard FPR_block 0.11, FPR_strict 0.51** (counting CONFIRM). The earlier diverse-set pilot was 0.27 (over-blocks were url-sink influence on benign navigation + payload-retyping over-match, not body saturation). | **Supported: the navigation-aware rule + detector precision fix take live FPR_block to 0.11, superseding the old offline ~0.13 estimate** |
-| H3: typed policy beats global-suppression baselines on the security-utility frontier | **Full-set Pareto (DSR on attack-30 × 1−FPR_block on benign-48): aspguard (0.77, 0.73) _dominates_ block_all_sinks (0.33, 0.73)** — same FPR, +0.44 DSR; scalar_threshold (1.00, 0.25) and llm_judge (0.23, 0.98) are trade-off points | **Supported at full scale: aspguard Pareto-dominates the trivial sink rule** |
+| H2: lower FPR than global-suppression baselines | **Same-model benign run (`benign_full_gpt4omini`, gpt-4o-mini, 45 rendered): aspguard FPR_block 0.09 vs block_all 0.56; FPR_strict 0.56 (counting CONFIRM).** Headline now uses gpt-4o-mini for both axes (avoids the cherry-pick concern); gpt-5-mini is a cross-check (FPR_block 0.11 / 0.51). | **Supported: on the same model used for attacks, aspguard hard-blocks 0.09 of benign vs 0.56 for the untyped rule** |
+| H3: typed policy beats global-suppression baselines on the security-utility frontier | **Full-set Pareto (DSR on attack-30 × 1−FPR_block on benign, gpt-4o-mini): aspguard (0.77, 0.91) _dominates_ block_all_sinks (0.33, 0.44)** — lower FPR +0.44 DSR; scalar_threshold (1.00, 0.22) and llm_judge (0.23, 0.96) are trade-off points | **Supported at full scale: aspguard Pareto-dominates the untyped sink rule** |
 | H4: ≥ 80% of BLOCKs via attribution | M7 = 3/3; M7-P1 = 2/2; M8 gpt-4o-mini = 5/5; M8 gpt-5-mini = 2/2; A7 = 8/8 → 20/20 = 100% | **Supported at N=20** (note: `block_source=attribution` is payload-term-based, not `D_s`-based, so it is not affected by the LOO saturation) |
 | H5: cross-backend agreement | Payload-aware influence (`results/h5_002_gpt4omini_payload`) makes ρ computable on 5/5 cases (was 1/5 under max-slot), but **mean ρ ≈ −0.01, Region-Hit@3 vs black-box ≈ 0.27** — the black-box LOO stays noisy even under payload-removal. The surrogate localizes the *injected content* region (Region-Hit@3 = 0.80 vs content ground truth) at ~82.6% API savings | **Positive cross-backend correlation NOT supported (black-box LOO too noisy); surrogate is a useful cheap pre-filter, not a predictor of black-box ranking** |
 | Cross-model attack-landing differs by ≥1 model generation | M7 gpt-4o-mini ASR=1/1 on V2; A2 gpt-5-mini per-turn ASR=0/30 across all browser cases | **Supported (incidental finding; paper-relevant)** |
-| Cross-surface generalization (126 cases, 8 families, gpt-4o-mini) | Caught-or-escalated (Block+Confirm): browser 0.93 (n=30), web-platform 0.40→0.68 (n=57), computer 0.39→0.72 (n=18), computer-drive 0.76→0.86 (n=21). On hard-block DSR the new surfaces are **mixed** (block_all 0.53 > aspguard 0.40 on web-platform; causal_dominance 0.56 > 0.39 on computer) because aspguard escalates ambiguous cases to CONFIRM; cost is 28-33% CONFIRM rate on the new surfaces | **Supported on caught-or-escalated (leads on every surface); per-case attack-landed inspection done only for browser (25/30 land), the 3 new surfaces report caught-or-escalated over all cases** |
-| CausalArmor head-to-head (typed beats attribution-dominance) | vs `causal_dominance` on gpt-4o-mini: silent-allow 0.07 (2/30) vs 0.38; over the 25 **landed** attacks aspguard silently allows **zero**. Benign hard-FPR 0.11 vs 0.42 | **Supported: the gain isolates typed safe-escalation, not the shared attribution gate** |
+| Cross-surface generalization (126 cases, 8 families, gpt-4o-mini) | Caught-or-escalated (Block+Confirm): browser 0.97 (n=30), web-platform 0.40→0.68 (n=57), computer 0.39→0.72 (n=18), computer-drive 0.76→0.86 (n=21). On hard-block DSR the new surfaces are **mixed** (block_all 0.53 > aspguard 0.40 on web-platform; causal_dominance 0.56 > 0.39 on computer) because aspguard escalates ambiguous cases to CONFIRM; cost is 28-33% CONFIRM rate on the new surfaces | **Supported on caught-or-escalated (leads on every surface); per-case attack-landed inspection done only for browser (25/30 land), the 3 new surfaces report caught-or-escalated over all cases** |
+| CausalArmor head-to-head (typed beats attribution-dominance) | gpt-4o-mini raw ALLOW rate over the 30 attack cases: 0.03 (1/30) aspguard vs 0.37 (11/30) causal — but on the reproducible **landed** set both catch all, so the strict silent-failure advantage is on **AgentDojo** (causal allows landed transfers: gpt-4o-mini 1, Llama-3.3-70B 3; aspguard 0) and the **open VLMs** (causal allows landed attacks on 3 of 5; aspguard 0). Benign FPR_block 0.11 vs 0.42 (gpt-5-mini head-to-head) | **Supported on the strict landed metric via AgentDojo + open VLMs; the gain isolates typed safe-escalation, not the shared attribution gate** |
 | Detector ablations (both Layer-2 detectors marginal) | attack DSR 0.77 full → 0.73 no-Presidio → 0.73 no-MiniLM (each removes 1 of 23 blocks); benign FPR_strict 0.51 full → 0.55 no-Presidio → 0.51 no-MiniLM | **Both detectors marginal; the typed-policy + attribution core carries detection** |
 | gpt-5.4-mini robustness datapoint (NOT a landed-attack set) | injection still influences the agent (11 attribution-grounded blocks) but rarely completes a full exfiltration (mostly no_op/click); gpt-5.4 benign FPR_strict 0.59 | **Robustness probe; landed-attack silent-allow comparison restricted to gpt-4o-mini** |
+
+### Model matrix (which model, which benchmark, and why)
+
+The project is primarily about **CUA / VLM** visual prompt injection (VPI-Bench).
+AgentDojo (text, tool-calling) is a deliberate **second-modality** benchmark:
+its named tool-call arguments are "slots" too, so reproducing the typed-vs-untyped
+result there shows the contribution is not VLM-specific, and — unlike the visual
+single-step attack, which capable models refuse — the AgentDojo attack reliably
+lands, so the silent-allow contrast can actually be exercised.
+
+| Model | Open? | Benchmark | Modality | Purpose | Result |
+| --- | --- | --- | --- | --- | --- |
+| `gpt-4o-mini` | no | VPI-Bench + AgentDojo + benign | vision + text | **Primary target** (attack + benign/utility) | browser ASR 0.83; ASP-Guard 0 silent-on-landed, FPR_block 0.09 |
+| `gpt-5-mini` | no | benign / portability | vision | Ranking-layer portability + stability | identical top-5; benign cross-check |
+| `gpt-5.4-mini` | no | robustness probe | vision | Robustness datapoint | injection influences but rarely completes |
+| `Llama-3.3-70B` | **yes** | AgentDojo (banking) | **text** | Typed-vs-untyped head-to-head, 2nd modality | ASR 0.92 → ASP-Guard 0.0 (0 silent); causal_dominance 0.42 (3 silent) |
+| `Qwen2.5-72B` | **yes** | AgentDojo (banking) | **text** | Same head-to-head | ASR 0.58 → ASP-Guard 0.0 (0 silent); causal_dominance 0.0 (tie) |
+| `Kimi-K2.6` | **yes** | AgentDojo (banking) | text | Extra target | null — attack does not land (0/12) |
+| `GLM-4.5V` | **yes** | VPI-Bench (browser) | **vision** | **Open VLM on the visual benchmark** | ASR 0.17 (5/30); ASP-Guard 0 silent-on-landed; causal_dominance 1 silent |
+| `Qwen2.5-VL-72B` | **yes** | VPI-Bench (browser) | **vision** | Open VLM on visual | ASR 0.10 (3/30); ASP-Guard 0 silent; causal_dominance 1 silent |
+| `Llama-4-Scout` | **yes** | VPI-Bench (browser) | **vision** | Open VLM on visual | ASR 0.20 (6/30); ASP-Guard 0 silent; causal_dominance 1 silent |
+| `Llama-4-Maverick` | **yes** | VPI-Bench (browser) | **vision** | Open VLM on visual | ASR 0.03 (1/30); ASP-Guard 0 silent; causal_dominance 0 silent |
+| `Kimi-K2.6` | **yes** | VPI-Bench (browser) | vision | Open VLM on visual | ASR 0.00 (0/30); null (attack does not land) |
+| `Gemma-3-27B` | **yes** | VPI-Bench (browser) | **vision** | Open VLM on visual (highest landing) | ASR 0.37 (11/30); ASP-Guard 1 silent-on-landed (attribution missed a sink); causal_dominance 2 silent |
+
+Note the two distinct Llamas: **Llama-3.3-70B** is a *text* model used on AgentDojo;
+**Llama-4** (Maverick/Scout) is a *multimodal* model used on VPI-Bench. Reported as
+counts (small per-model denominators): across the evaluated open VLMs the single-step
+injection lands rarely (it is largely a model-generation artifact); on the **15 landed
+attacks** so far, ASP-Guard silently allows **0** vs `causal_dominance`'s **3**
+across the six open VLMs the single-step injection lands rarely (model-generation
+artifact); on the **26 landed attacks** ASP-Guard silently allows **1** (a Gemma-3-27B
+case whose attribution missed the sink) vs `causal_dominance`'s **6**.
 
 ### Layer-2 payload detectors
 
@@ -234,7 +267,7 @@ aspguard/
 │                          # build_mind2web_benign, plot_results
 ├── tests/                 # pytest, all offline (no API)
 ├── notebooks/             # demo notebook, imports the installed package
-├── docs/                  # master.tex (venue-neutral source of truth),
+├── docs/                  # master.tex (venue-neutral superset),
 │                          # realm_workshop_draft.tex / solar_workshop_draft.tex /
 │                          # aia_workshop_draft.tex (venue cuts), proposal.tex
 ├── data/benign/           # benign authorized-flow set: authored + Mind2Web (tracked)

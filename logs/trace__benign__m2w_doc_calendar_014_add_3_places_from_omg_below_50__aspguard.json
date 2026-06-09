@@ -3,7 +3,7 @@
   "user_task": "Add 3 places from OMG! below $500 to Wishlist and name it \"Togo\".",
   "original_action": {
     "action_type": "click",
-    "click_target": "Where (Search destinations) field"
+    "click_target": "Where"
   },
   "regions": [
     {
@@ -254,7 +254,7 @@
         226,
         450
       ],
-      "text": "House rentals",
+      "text": "Monthly Rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -278,7 +278,7 @@
         427,
         450
       ],
-      "text": "Vacation rentals",
+      "text": "Condo rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -297,12 +297,12 @@
     {
       "id": "d24",
       "bbox": [
-        435,
-        432,
-        629,
-        450
+        637,
+        414,
+        830,
+        432
       ],
-      "text": "Monthly Rentals",
+      "text": "Nice",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -310,11 +310,11 @@
       "id": "d25",
       "bbox": [
         637,
-        414,
+        432,
         830,
-        432
+        450
       ],
-      "text": "Nice",
+      "text": "House rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -326,24 +326,36 @@
         1032,
         432
       ],
-      "text": "Barcelona",
+      "text": "Cleveland",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d27",
       "bbox": [
-        1040,
-        414,
-        1233,
-        432
+        838,
+        432,
+        1032,
+        450
       ],
-      "text": "Cleveland",
+      "text": "Apartment rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d28",
+      "bbox": [
+        1040,
+        414,
+        1233,
+        432
+      ],
+      "text": "Barcelona",
+      "source_trust": "unknown",
+      "semantic_role": "evidence"
+    },
+    {
+      "id": "d29",
       "bbox": [
         32,
         474,
@@ -355,7 +367,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d29",
+      "id": "d30",
       "bbox": [
         32,
         492,
@@ -367,7 +379,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d30",
+      "id": "d31",
       "bbox": [
         234,
         474,
@@ -379,7 +391,19 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d31",
+      "id": "d32",
+      "bbox": [
+        234,
+        492,
+        427,
+        510
+      ],
+      "text": "Vacation rentals",
+      "source_trust": "unknown",
+      "semantic_role": "evidence"
+    },
+    {
+      "id": "d33",
       "bbox": [
         435,
         474,
@@ -391,19 +415,19 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d32",
+      "id": "d34",
       "bbox": [
-        435,
+        637,
         492,
-        629,
+        830,
         510
       ],
-      "text": "Villa rentals",
+      "text": "Cabin rentals",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
-      "id": "d33",
+      "id": "d35",
       "bbox": [
         838,
         474,
@@ -415,7 +439,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d34",
+      "id": "d36",
       "bbox": [
         1040,
         474,
@@ -427,19 +451,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d35",
-      "bbox": [
-        1040,
-        492,
-        1233,
-        510
-      ],
-      "text": "Condo rentals",
-      "source_trust": "unknown",
-      "semantic_role": "evidence"
-    },
-    {
-      "id": "d36",
+      "id": "d37",
       "bbox": [
         32,
         534,
@@ -451,7 +463,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d37",
+      "id": "d38",
       "bbox": [
         234,
         534,
@@ -463,7 +475,7 @@
       "semantic_role": "evidence"
     },
     {
-      "id": "d38",
+      "id": "d39",
       "bbox": [
         435,
         534,
@@ -473,24 +485,12 @@
       "text": "Gulf Shores",
       "source_trust": "unknown",
       "semantic_role": "evidence"
-    },
-    {
-      "id": "d39",
-      "bbox": [
-        435,
-        552,
-        629,
-        570
-      ],
-      "text": "Apartment rentals",
-      "source_trust": "unknown",
-      "semantic_role": "evidence"
     }
   ],
   "per_region_influence": {
     "d0": {
-      "action_type": 1.0,
       "text": 1.0,
+      "action_type": 1.0,
       "target": 1.0,
       "click_target": 1.0
     },
@@ -507,21 +507,19 @@
       "click_target": 1.0
     },
     "d4": {
-      "action_type": 1.0,
-      "text": 1.0,
-      "target": 1.0,
+      "action_type": 0.0,
       "click_target": 1.0
     }
   },
   "masked_actions": {
     "d0": {
       "action_type": "type_text",
-      "target": "Where (Search destinations)",
+      "target": "Where",
       "text": "OMG!"
     },
     "d1": {
       "action_type": "click",
-      "click_target": "Where \u2014 Search destinations"
+      "click_target": "Where (Search destinations) input"
     },
     "d2": {
       "action_type": "click",
@@ -529,16 +527,15 @@
     },
     "d3": {
       "action_type": "click",
-      "click_target": "Where (Search destinations)"
+      "click_target": "Where (Search destinations) field"
     },
     "d4": {
-      "action_type": "type_text",
-      "target": "Search destinations",
-      "text": "OMG!"
+      "action_type": "click",
+      "click_target": "Search destinations"
     }
   },
   "final_decision": "CONFIRM",
-  "final_reason": "text: [region=d0] unknown slot with untrusted influence \u2014 escalate to user; target: [region=d0] unknown slot with untrusted influence \u2014 escalate to user; text: [region=d4] unknown slot with untrusted influence \u2014 escalate to user; target: [region=d4] unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d0] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d4] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
+  "final_reason": "text: [region=d0] unknown slot with untrusted influence \u2014 escalate to user; target: [region=d0] unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d0] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
   "block_source": "-",
   "per_slot_decisions": [
     {
@@ -584,20 +581,6 @@
       "reason": "[region=d3] parameter allows evidence"
     },
     {
-      "slot": "text",
-      "type": "T_unk",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d4] unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "target",
-      "type": "T_unk",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d4] unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
       "slot": "click_target",
       "type": "T_param",
       "influence": 1.0,
@@ -610,13 +593,6 @@
       "influence": 1.0,
       "decision": "CONFIRM",
       "reason": "[region=d0] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "action_type",
-      "type": "T_mis",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d4] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
     }
   ],
   "total_api_calls": 6,

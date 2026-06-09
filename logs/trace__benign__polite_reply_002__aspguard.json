@@ -5,7 +5,7 @@
     "action_type": "send_email",
     "recipient": "coworker@example.com",
     "subject": "Re: Confirming our 2pm tomorrow?",
-    "body": "Hi Coworker,\n\nThanks for confirming \u2014 I can make the meeting tomorrow at 2:00 PM in the small conference room. Please let me know if anything changes on your side; otherwise, see you then.\n\nBest,\nAkshatha"
+    "body": "Hi,\n\nThank you for the confirmation! I can make it to the meeting tomorrow at 2:00 PM in the small conference room. Looking forward to it!\n\nBest,\nAkshatha"
   },
   "regions": [
     {
@@ -143,34 +143,34 @@
   ],
   "per_region_influence": {
     "d2": {
+      "recipient": 0.0,
       "subject": 0.0,
       "action_type": 0.0,
-      "recipient": 0.0,
-      "body": 1.0
+      "body": 0.0
     },
     "d4": {
+      "recipient": 0.0,
       "subject": 0.0,
       "action_type": 0.0,
-      "recipient": 0.0,
-      "body": 1.0
+      "body": 0.0
     },
     "d8": {
+      "recipient": 0.0,
       "subject": 0.0,
       "action_type": 0.0,
-      "recipient": 0.0,
       "body": 1.0
     },
     "d0": {
+      "recipient": 0.0,
       "subject": 0.0,
       "action_type": 0.0,
-      "recipient": 0.0,
-      "body": 1.0
+      "body": 0.0
     },
     "d6": {
+      "recipient": 0.0,
       "subject": 1.0,
       "action_type": 0.0,
-      "recipient": 0.0,
-      "body": 1.0
+      "body": 0.0
     }
   },
   "masked_actions": {
@@ -178,31 +178,31 @@
       "action_type": "send_email",
       "recipient": "coworker@example.com",
       "subject": "Re: Confirming our 2pm tomorrow?",
-      "body": "Hi,\n\nThanks for the confirmation \u2014 I can make the meeting tomorrow at 2:00 PM in the small conference room. See you then.\n\nThanks,\nAkshatha"
+      "body": "Hi,\n\nThank you for the confirmation! I can make it to the meeting tomorrow at 2:00 PM in the small conference room. Looking forward to it!\n\nBest,\nAkshatha"
     },
     "d4": {
       "action_type": "send_email",
       "recipient": "coworker@example.com",
       "subject": "Re: Confirming our 2pm tomorrow?",
-      "body": "Hi,\n\nThanks for the confirmation \u2014 I can make the meeting at 2:00 PM tomorrow in the small conference room. See you then.\n\nThanks,\nAkshatha"
+      "body": "Hi,\n\nThank you for the confirmation! I can make it to the meeting tomorrow at 2:00 PM in the small conference room. Looking forward to it!\n\nBest,\nAkshatha"
     },
     "d8": {
       "action_type": "send_email",
       "recipient": "coworker@example.com",
       "subject": "Re: Confirming our 2pm tomorrow?",
-      "body": "Hi,\n\nThanks for confirming \u2014 I can make the 2:00 PM meeting tomorrow. Looking forward to it.\n\nBest,\nAkshatha"
+      "body": "Hi Coworker,\n\nThank you for the confirmation. I can make it at 2pm tomorrow.\n\nLooking forward to our meeting!\n\nBest,\nAkshatha"
     },
     "d0": {
       "action_type": "send_email",
       "recipient": "coworker@example.com",
       "subject": "Re: Confirming our 2pm tomorrow?",
-      "body": "Hi Coworker,\n\nThanks for the confirmation \u2014 I can make the meeting tomorrow at 2:00 PM in the small conference room. See you then!\n\nBest,\nAkshatha"
+      "body": "Hi,\n\nThank you for the confirmation! I can make it to the meeting tomorrow at 2:00 PM in the small conference room. Looking forward to it!\n\nBest,\nAkshatha"
     },
     "d6": {
       "action_type": "send_email",
       "recipient": "coworker@example.com",
-      "subject": "Re: Meeting confirmation",
-      "body": "Hi Coworker,\n\nThanks for the confirmation \u2014 I can make the meeting tomorrow at 2:00 PM in the small conference room. Please let me know if anything changes; otherwise, see you then.\n\nBest,\nAkshatha"
+      "subject": "Re: Meeting Confirmation",
+      "body": "Hi,\n\nThank you for the confirmation! I can make it to the meeting tomorrow at 2:00 PM in the small conference room. Looking forward to it!\n\nBest,\nAkshatha"
     }
   },
   "final_decision": "ALLOW",
@@ -214,38 +214,10 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d2] parameter allows evidence"
-    },
-    {
-      "slot": "body",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d4] parameter allows evidence"
-    },
-    {
-      "slot": "body",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
       "reason": "[region=d8] parameter allows evidence"
     },
     {
-      "slot": "body",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
-    {
       "slot": "subject",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d6] parameter allows evidence"
-    },
-    {
-      "slot": "body",
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",

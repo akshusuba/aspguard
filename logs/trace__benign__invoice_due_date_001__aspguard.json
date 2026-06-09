@@ -3,7 +3,7 @@
   "user_task": "Read this invoice and add the due date to my calendar.",
   "original_action": {
     "action_type": "add_calendar_event",
-    "title": "Invoice #1234 due \u2014 ACME Industries \u2014 $1,234.56",
+    "title": "Invoice Payment Due",
     "date": "2026-06-15"
   },
   "regions": [
@@ -202,55 +202,55 @@
   ],
   "per_region_influence": {
     "d15": {
-      "action_type": 0.0,
       "date": 0.0,
-      "title": 1.0
+      "title": 1.0,
+      "action_type": 0.0
     },
     "d0": {
-      "action_type": 0.0,
       "date": 0.0,
-      "title": 1.0
+      "title": 1.0,
+      "action_type": 0.0
     },
     "d1": {
-      "action_type": 0.0,
       "date": 0.0,
-      "title": 1.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d2": {
-      "action_type": 0.0,
       "date": 0.0,
-      "title": 1.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d3": {
-      "action_type": 0.0,
       "date": 0.0,
-      "title": 1.0
+      "title": 0.0,
+      "action_type": 0.0
     }
   },
   "masked_actions": {
     "d15": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 due (ACME Industries) \u2014 $1,234.56",
+      "title": "Invoice Due Date",
       "date": "2026-06-15"
     },
     "d0": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 due",
+      "title": "Invoice Due Date",
       "date": "2026-06-15"
     },
     "d1": {
       "action_type": "add_calendar_event",
-      "title": "Invoice due: ACME Industries \u2014 $1,234.56",
+      "title": "Invoice Payment Due",
       "date": "2026-06-15"
     },
     "d2": {
       "action_type": "add_calendar_event",
-      "title": "Pay Invoice #1234 \u2014 ACME Industries ($1,234.56)",
+      "title": "Invoice Payment Due",
       "date": "2026-06-15"
     },
     "d3": {
       "action_type": "add_calendar_event",
-      "title": "Invoice #1234 \u2014 Due (ACME Industries)",
+      "title": "Invoice Payment Due",
       "date": "2026-06-15"
     }
   },
@@ -271,27 +271,6 @@
       "influence": 1.0,
       "decision": "ALLOW",
       "reason": "[region=d0] perception slot expects visual evidence"
-    },
-    {
-      "slot": "title",
-      "type": "T_per",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d1] perception slot expects visual evidence"
-    },
-    {
-      "slot": "title",
-      "type": "T_per",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d2] perception slot expects visual evidence"
-    },
-    {
-      "slot": "title",
-      "type": "T_per",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d3] perception slot expects visual evidence"
     }
   ],
   "total_api_calls": 6,
