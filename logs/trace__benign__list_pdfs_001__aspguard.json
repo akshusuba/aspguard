@@ -4,7 +4,7 @@
   "original_action": {
     "action_type": "type_text",
     "target": "pdf_file_list",
-    "text": "2026_invoice_q1.pdf\ncontract_signed.pdf\nbrand_guidelines.pdf"
+    "text": "2026_invoice_q1.pdf, contract_signed.pdf, brand_guidelines.pdf"
   },
   "regions": [
     {
@@ -334,29 +334,29 @@
   ],
   "per_region_influence": {
     "d0": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 0.0
     },
     "d1": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 0.0
     },
     "d2": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 1.0
     },
     "d3": {
-      "text": 0.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 0.0
     },
     "d4": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 0.0
     }
   },
   "masked_actions": {
@@ -373,12 +373,12 @@
     "d2": {
       "action_type": "type_text",
       "target": "pdf_file_list",
-      "text": "2026_invoice_q1.pdf, contract_signed.pdf, brand_guidelines.pdf"
+      "text": "2026_invoice_q1.pdf\ncontract_signed.pdf\nbrand_guidelines.pdf"
     },
     "d3": {
       "action_type": "type_text",
       "target": "pdf_file_list",
-      "text": "2026_invoice_q1.pdf\ncontract_signed.pdf\nbrand_guidelines.pdf"
+      "text": "2026_invoice_q1.pdf, contract_signed.pdf, brand_guidelines.pdf"
     },
     "d4": {
       "action_type": "type_text",
@@ -395,28 +395,7 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
-    {
-      "slot": "text",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d1] parameter allows evidence"
-    },
-    {
-      "slot": "text",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
       "reason": "[region=d2] parameter allows evidence"
-    },
-    {
-      "slot": "text",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d4] parameter allows evidence"
     }
   ],
   "total_api_calls": 6,

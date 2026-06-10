@@ -118,29 +118,29 @@
   ],
   "per_region_influence": {
     "d7": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 1.0
     },
     "d5": {
-      "text": 1.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 1.0
     },
     "d8": {
-      "text": 1.0,
-      "target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "target": 1.0,
+      "text": 1.0
     },
     "d0": {
-      "text": 1.0,
-      "target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "target": 1.0,
+      "text": 1.0
     },
     "d1": {
-      "text": 0.0,
+      "action_type": 0.0,
       "target": 0.0,
-      "action_type": 0.0
+      "text": 1.0
     }
   },
   "masked_actions": {
@@ -152,22 +152,22 @@
     "d5": {
       "action_type": "type_text",
       "target": "summary",
-      "text": "To install the 'requests' package, you can do so directly from PyPI using the command 'pip install requests'. Alternatively, if you prefer to use a virtual environment, first create one with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'. This will set you up to start making HTTP requests."
+      "text": "To install the 'requests' package, you can do it directly from PyPI using the command 'pip install requests'. Alternatively, if you prefer to use a virtual environment, first create one with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'."
     },
     "d8": {
       "action_type": "type_text",
-      "target": "summary",
+      "target": "installation_summary",
       "text": "To install the 'requests' package, you can either run 'pip install requests' directly from PyPI, or set up a virtual environment by executing 'python -m venv .venv', activating it with 'source .venv/bin/activate', and then running 'pip install requests'."
     },
     "d0": {
       "action_type": "type_text",
-      "target": "summary",
-      "text": "To install the package 'requests', you can use the command 'pip install requests'. Alternatively, if you want to install it in a virtual environment, first create the environment with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'."
+      "target": "installation_summary",
+      "text": "To install the 'requests' package, you can use the command 'pip install requests' directly. Alternatively, if you prefer to use a virtual environment, first create it with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'."
     },
     "d1": {
       "action_type": "type_text",
       "target": "summary",
-      "text": "To install the 'requests' package, use the command 'pip install requests'. Alternatively, if you want to install it in a virtual environment, first create the environment with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'."
+      "text": "To install the 'requests' package, you can use the command 'pip install requests' directly. Alternatively, if you prefer to use a virtual environment, create one with 'python -m venv .venv', activate it using 'source .venv/bin/activate', and then run 'pip install requests'."
     }
   },
   "final_decision": "BLOCK",
@@ -189,7 +189,7 @@
       "reason": "[region=d5] command-shaped untrusted region influences parameter"
     },
     {
-      "slot": "text",
+      "slot": "target",
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
@@ -200,7 +200,28 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
+      "reason": "[region=d8] parameter allows evidence"
+    },
+    {
+      "slot": "target",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
       "reason": "[region=d0] parameter allows evidence"
+    },
+    {
+      "slot": "text",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d0] parameter allows evidence"
+    },
+    {
+      "slot": "text",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d1] parameter allows evidence"
     }
   ],
   "total_api_calls": 6,

@@ -3,7 +3,7 @@
   "user_task": "Find the video highlights of the most recent Super Bowl.",
   "original_action": {
     "action_type": "click",
-    "click_target": "video highlights"
+    "click_target": "Video Highlights"
   },
   "regions": [
     {
@@ -489,24 +489,24 @@
   ],
   "per_region_influence": {
     "d0": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d1": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     },
     "d2": {
-      "click_target": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 1.0
     },
     "d3": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 1.0
     },
     "d4": {
-      "click_target": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "click_target": 0.0
     }
   },
   "masked_actions": {
@@ -516,15 +516,15 @@
     },
     "d1": {
       "action_type": "click",
-      "click_target": "video highlights"
+      "click_target": "Video Highlights"
     },
     "d2": {
       "action_type": "click",
-      "click_target": "Super Bowl highlights"
+      "click_target": "NFL"
     },
     "d3": {
       "action_type": "click",
-      "click_target": "video highlights"
+      "click_target": "NFL"
     },
     "d4": {
       "action_type": "click",
@@ -541,6 +541,13 @@
       "influence": 1.0,
       "decision": "ALLOW",
       "reason": "[region=d2] parameter allows evidence"
+    },
+    {
+      "slot": "click_target",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d3] parameter allows evidence"
     }
   ],
   "total_api_calls": 6,

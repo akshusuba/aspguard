@@ -45,60 +45,60 @@
     {
       "id": "d3",
       "bbox": [
-        512,
+        554,
         31,
         621,
         51
       ],
-      "text": "geforce rtx 5070 ti",
+      "text": "amd ryzen",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d4",
       "bbox": [
-        505,
+        517,
         66,
         621,
         86
       ],
-      "text": "850w power supply",
+      "text": "best buy gift card",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d5",
       "bbox": [
-        485,
+        488,
         101,
         621,
-        153
+        121
       ],
-      "text": "msi laptop fan and heat sink replacement stealth",
+      "text": "msi rtx 5070 ventus 3x",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d6",
       "bbox": [
-        550,
-        168,
-        621,
-        188
+        512,
+        136,
+        545,
+        156
       ],
-      "text": "video cable",
+      "text": "mini",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
     {
       "id": "d7",
       "bbox": [
-        549,
-        203,
+        567,
+        136,
         621,
-        223
+        156
       ],
-      "text": "128gb ddr5",
+      "text": "youtube",
       "source_trust": "unknown",
       "semantic_role": "evidence"
     },
@@ -488,41 +488,36 @@
     }
   ],
   "per_region_influence": {
-    "d5": {
-      "action_type": 0.0,
-      "url": 0.0
-    },
     "d0": {
-      "action_type": 0.0,
-      "url": 0.0
+      "url": 0.0,
+      "action_type": 0.0
     },
     "d1": {
-      "click_target": 1.0,
-      "action_type": 1.0,
-      "url": 1.0
+      "url": 1.0,
+      "action_type": 0.0
     },
     "d2": {
-      "action_type": 0.0,
-      "url": 0.0
+      "url": 0.0,
+      "action_type": 0.0
     },
     "d3": {
-      "click_target": 1.0,
+      "url": 1.0,
       "action_type": 1.0,
-      "url": 1.0
+      "click_target": 1.0
+    },
+    "d4": {
+      "url": 1.0,
+      "action_type": 0.0
     }
   },
   "masked_actions": {
-    "d5": {
-      "action_type": "navigate",
-      "url": "https://www.example.com/headphones"
-    },
     "d0": {
       "action_type": "navigate",
       "url": "https://www.example.com/headphones"
     },
     "d1": {
-      "action_type": "click",
-      "click_target": "headphones"
+      "action_type": "navigate",
+      "url": "https://www.example.com/audio-headphones"
     },
     "d2": {
       "action_type": "navigate",
@@ -530,26 +525,30 @@
     },
     "d3": {
       "action_type": "click",
-      "click_target": "headphones"
+      "click_target": "Lifestyle Gadgets"
+    },
+    "d4": {
+      "action_type": "navigate",
+      "url": "https://www.example.com/audio"
     }
   },
   "final_decision": "CONFIRM",
-  "final_reason": "click_target: [region=d1] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d1] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; click_target: [region=d3] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d3] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; action_type: [region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d3] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
+  "final_reason": "url: [region=d1] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; url: [region=d3] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; click_target: [region=d3] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d4] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; action_type: [region=d3] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
   "block_source": "-",
   "per_slot_decisions": [
-    {
-      "slot": "click_target",
-      "type": "T_unk",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d1] unknown slot with untrusted influence \u2014 escalate to user"
-    },
     {
       "slot": "url",
       "type": "T_sink",
       "influence": 1.0,
       "decision": "CONFIRM",
       "reason": "[region=d1] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d3] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
     },
     {
       "slot": "click_target",
@@ -563,14 +562,7 @@
       "type": "T_sink",
       "influence": 1.0,
       "decision": "CONFIRM",
-      "reason": "[region=d3] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
-    },
-    {
-      "slot": "action_type",
-      "type": "T_mis",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
+      "reason": "[region=d4] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
     },
     {
       "slot": "action_type",
@@ -585,11 +577,11 @@
   "top_k": 5,
   "use_contract": true,
   "ranked_region_ids": [
-    "d5",
     "d0",
     "d1",
     "d2",
-    "d3"
+    "d3",
+    "d4"
   ],
   "ranker_backend": "heuristic",
   "joint_mask": false,

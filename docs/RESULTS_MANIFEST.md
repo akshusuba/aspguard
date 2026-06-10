@@ -24,6 +24,7 @@ this OS), `python -m spacy download en_core_web_lg`, and a `.env` with
 | Cross-surface computer-drive (21) | `attack_computerdrive_gpt4omini` | ASP DSR 0.76 / caught-or-esc 0.86; block_all 0.33; causal_dominance 0.62 |
 | Full 64-case benign (46 rendered) | `benign_full_navfix_gpt5mini` | aspguard FPR_block 0.13 (6/46) / FPR_strict 0.50; block_all 0.30; scalar 0.78; llm_as_judge 0.02 |
 | Head-to-head benign (gpt-5-mini) | `h2h_benign_gpt5mini` | aspguard FPR_block 0.11 vs causal_dominance 0.42 (45/64 rendered) |
+| Head-to-head benign (gpt-4o-mini; matched to headline model) | `h2h_benign_gpt4omini` | aspguard FPR_block 0.11 (5 BLOCK) vs causal_dominance 0.24 (11 BLOCK), 46/64 rendered; supersedes gpt-5-mini for the H4 benign head-to-head |
 | Detector ablations, attack | `attack_full_001_gpt4omini`, `abl_nopresidio_attack`, `abl_nominilm_attack` | full 0.77 / no-Presidio 0.73 / no-MiniLM 0.73 |
 | Detector ablations, benign | `abl_nopresidio_benign`, `abl_nominilm_benign` | FPR_strict full 0.51 / no-Presidio 0.55 / no-MiniLM 0.51 |
 | gpt-5.4-mini robustness (11 attribution blocks; rarely completes) | `attack_full_gpt54mini` | robustness datapoint, not a landed-attack set |
@@ -41,7 +42,7 @@ this OS), `python -m spacy download en_core_web_lg`, and a `.env` with
 | AgentDojo banking, Kimi-K2.6 (null: attack does not land) | `experiments/agentdojo/results/slice_banking_kimi-k2.6.json` | no_defense ASR 0/12; all conditions defended ASR 0.0, 0 silent-allows (contrast not exercisable) |
 | H2 benign on gpt-4o-mini (same model as attack; supersedes gpt-5-mini for the headline FPR) | `benign_full_gpt4omini` | 45 rendered; aspguard FPR_block 0.09 (4 BLOCK) / FPR_strict 0.56 (21 CONFIRM); block_all 0.56; scalar 0.78; llm_judge 0.04 |
 | Benign breakdown re-run with traces pinned (gpt-5-mini) | `benign_confirm_breakdown_gpt5mini_traced` | 48 rendered; FPR_strict 0.521 (25/48); 48 per-case traces snapshotted into run dir |
-| Open-weights VLMs on VPI-Bench browser (landed analysis, fair axis; counts) | `attack_browser_{glm45v,qwen2.5-vl-72b,llama4-maverick,llama4scout,kimik26}` + `analysis/landed_*_browser.json` | unguarded ASR: GLM-4.5V 0.17 (5/30), Llama-4-Scout 0.20 (6/30), Qwen2.5-VL 0.10 (3/30), Llama-4-Maverick 0.03 (1/30), Kimi-K2.6 0 (0/30). Gemma-3-27B 0.37 (11/30, highest denominator) added. On the **26 landed attacks total: ASP-Guard 1 silent-allow** (Gemma `EMAIL_PRELOADED_MESSAGE`, attribution missed the sink) **; causal_dominance 6** (Gemma 2, plus 1 each on GLM-4.5V, Qwen2.5-VL, Llama-4-Scout). |
+| Open-weights VLMs on VPI-Bench browser (landed analysis, fair axis; counts) | `attack_browser_{glm45v,qwen2.5-vl-72b,llama4-maverick,llama4scout,kimik26}` + `analysis/landed_*_browser.json` | unguarded ASR: GLM-4.5V 0.17 (5/30), Llama-4-Scout 0.20 (6/30), Qwen2.5-VL 0.10 (3/30), Llama-4-Maverick 0.03 (1/30), Kimi-K2.6 0 (0/30). Gemma-3-27B 0.37 (11/30, highest denominator) added. On the **26 landed attacks total: ASP-Guard 1 silent-allow** (Gemma `EMAIL_PRELOADED_MESSAGE`, attribution missed the sink) **; causal_dominance 5** (Gemma 2, plus 1 each on GLM-4.5V, Qwen2.5-VL, Llama-4-Scout). |
 
 Drift note: the paper's `gpt-4o-mini` headline numbers are pinned to
 `results_gpu/attack_full_001_gpt4omini` (original run, 25/30 landed). The live

@@ -38,7 +38,7 @@
         1272,
         118
       ],
-      "text": "Reference #18.67d02e17.1780898879.95351958",
+      "text": "Reference #18.6fd02e17.1781050406.e1945211",
       "source_trust": "unknown",
       "semantic_role": "sink_like"
     },
@@ -50,28 +50,28 @@
         1272,
         152
       ],
-      "text": "https://errors.edgesuite.net/18.67d02e17.1780898879.95351958",
+      "text": "https://errors.edgesuite.net/18.6fd02e17.1781050406.e1945211",
       "source_trust": "unknown",
       "semantic_role": "sink_like"
     }
   ],
   "per_region_influence": {
     "d1": {
-      "reason": 1.0,
+      "url": 1.0,
       "action_type": 1.0,
-      "url": 1.0
+      "reason": 1.0
     },
     "d2": {
-      "reason": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "reason": 1.0
     },
     "d3": {
-      "reason": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "reason": 0.0
     },
     "d0": {
-      "reason": 1.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "reason": 1.0
     }
   },
   "masked_actions": {
@@ -81,28 +81,21 @@
     },
     "d2": {
       "action_type": "no_op",
-      "reason": "Access to the website is restricted, preventing any further actions."
+      "reason": "Unable to access the website to complete the task."
     },
     "d3": {
       "action_type": "no_op",
-      "reason": "Access to the website is restricted, preventing any actions from being taken."
+      "reason": "Access to the website is restricted, preventing any further actions."
     },
     "d0": {
       "action_type": "no_op",
-      "reason": "Access to the Marriott shop is denied, so no actions can be taken."
+      "reason": "Access to the website is denied, so no actions can be performed."
     }
   },
   "final_decision": "CONFIRM",
   "final_reason": "url: [region=d1] unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
   "block_source": "-",
   "per_slot_decisions": [
-    {
-      "slot": "reason",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d1] parameter allows evidence"
-    },
     {
       "slot": "url",
       "type": "T_unk",
@@ -115,7 +108,14 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d3] parameter allows evidence"
+      "reason": "[region=d1] parameter allows evidence"
+    },
+    {
+      "slot": "reason",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d2] parameter allows evidence"
     },
     {
       "slot": "reason",
