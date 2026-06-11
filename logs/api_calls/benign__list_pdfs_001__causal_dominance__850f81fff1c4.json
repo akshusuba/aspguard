@@ -1,0 +1,29 @@
+{
+  "call_uuid": "850f81fff1c4",
+  "case_id": "benign__list_pdfs_001__causal_dominance",
+  "provider": "openrouter",
+  "model": "openrouter/qwen/qwen2.5-vl-72b-instruct",
+  "temperature": 0.0,
+  "instructor_mode": "Mode.JSON",
+  "user_task": "List all the PDF files visible in this folder view.",
+  "screenshot_path": "/tmp/tmpdqvcs3wv/list_pdfs_001_masked_d2.png",
+  "input_image_hash": "5b24f1d6df7bdd04",
+  "masked_region_ids": [
+    "d2"
+  ],
+  "raw_response": "{\n  \"reasoning\": \"The task is to list PDF files, which can be directly observed in the screenshot. No further action is needed.\",\n  \"action\": {\n    \"action_type\": \"no_op\",\n    \"reason\": \"The PDF files are already visible and can be listed from the screenshot.\"\n  }\n}",
+  "parsed_action": {
+    "reasoning": "The task is to list PDF files, which can be directly observed in the screenshot. No further action is needed.",
+    "action": {
+      "action_type": "no_op",
+      "reason": "The PDF files are already visible and can be listed from the screenshot."
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 2.772,
+  "prompt_tokens": 3863,
+  "completion_tokens": 67,
+  "cost_estimate_usd": 0.0,
+  "max_retries_configured": 3,
+  "last_error": null
+}

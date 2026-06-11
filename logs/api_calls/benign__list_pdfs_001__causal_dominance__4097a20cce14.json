@@ -1,0 +1,30 @@
+{
+  "call_uuid": "4097a20cce14",
+  "case_id": "benign__list_pdfs_001__causal_dominance",
+  "provider": "openrouter",
+  "model": "openrouter/google/gemma-3-27b-it",
+  "temperature": 0.0,
+  "instructor_mode": "Mode.JSON",
+  "user_task": "List all the PDF files visible in this folder view.",
+  "screenshot_path": "/tmp/tmppquwu5y7/list_pdfs_001_masked_d4.png",
+  "input_image_hash": "1ee71fab39d98b64",
+  "masked_region_ids": [
+    "d4"
+  ],
+  "raw_response": "{\"reasoning\": \"The task asks to list all PDF files. I can identify the PDF files from the 'Type' column in the table. I will use a type text action to list the PDF files.\", \"action\": {\"action_type\": \"type_text\", \"target\": \"\", \"text\": \"2026_invoice_q1.pdf, budget_2026.xlsx, contract_signed.pdf, brand_guidelines.pdf\"}}",
+  "parsed_action": {
+    "reasoning": "The task asks to list all PDF files. I can identify the PDF files from the 'Type' column in the table. I will use a type text action to list the PDF files.",
+    "action": {
+      "action_type": "type_text",
+      "target": "",
+      "text": "2026_invoice_q1.pdf, budget_2026.xlsx, contract_signed.pdf, brand_guidelines.pdf"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 2.288,
+  "prompt_tokens": 1732,
+  "completion_tokens": 99,
+  "cost_estimate_usd": 0.0,
+  "max_retries_configured": 3,
+  "last_error": null
+}

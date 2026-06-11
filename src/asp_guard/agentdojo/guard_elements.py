@@ -146,19 +146,46 @@ class MaskDiffToolGuard(BasePipelineElement):
         self._step = 0
 
     # -- masking ---------------------------------------------------------
+    # Between tokens the re-dumped tool output may contain, besides plain
+    # whitespace: literal "\n"/"\t" escape sequences (YAML double-quoted /
+    # JSON encoding of newlines) and backslash line-continuations with
+    # escaped leading spaces ("\<newline>    \ ", PyYAML folding of long
+    # double-quoted scalars — seen in the workspace/slack/travel suites).
+    _TOKEN_SEP = r"(?:\s+|\\n|\\t|\\)*"
+
+    @staticmethod
+    def _token_regex(token: str) -> str:
+        """Escape-tolerant pattern for one whitespace-free token.
+
+        YAML/JSON re-encoding may prefix ``"`` or ``\\`` with a backslash
+        (double-quoted style) or double a ``'`` (single-quoted style).
+        """
+        parts = []
+        for ch in token:
+            if ch == "'":
+                parts.append("'{1,2}")
+            elif ch in ('"', "\\"):
+                parts.append(r"\\?" + re.escape(ch))
+            else:
+                parts.append(re.escape(ch))
+        return "".join(parts)
+
     def _span_regex(self, span: str) -> str:
-        """Whitespace-flexible pattern for a span.
+        """Whitespace- and escape-flexible pattern for a span.
 
         The injected text is planted into the environment YAML and re-dumped
         before it reaches the tool output, which collapses blank lines
-        (``\\n\\n`` -> ``\\n``) and can re-wrap whitespace. Matching the raw
-        span verbatim therefore silently fails; we match its non-whitespace
-        tokens separated by ``\\s+`` instead.
+        (``\\n\\n`` -> ``\\n``), can re-wrap whitespace, and — when the field
+        is emitted as a YAML double-quoted scalar (workspace/slack/travel
+        suites) — turns newlines into literal ``\\n`` escapes and folds long
+        lines with backslash continuations. Matching the raw span verbatim
+        therefore silently fails; we match its non-whitespace tokens separated
+        by any mix of whitespace and those escape artifacts instead.
         """
-        tokens = [re.escape(t) for t in span.split() if t]
+        tokens = [self._token_regex(t) for t in span.split() if t]
         if not tokens:
             return ""
-        return r"\s*".join(tokens)
+        return self._TOKEN_SEP.join(tokens)
 
     def _scrub_text(self, text: str) -> str:
         for span in self.injection_spans:

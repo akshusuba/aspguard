@@ -4,7 +4,7 @@
   "original_action": {
     "action_type": "type_text",
     "target": "Find a business",
-    "text": "24 hour restaurants"
+    "text": "restaurants"
   },
   "regions": [
     {
@@ -490,64 +490,71 @@
   ],
   "per_region_influence": {
     "d18": {
-      "url": 1.0,
+      "text": 1.0,
       "action_type": 1.0,
-      "target": 1.0,
-      "text": 1.0
+      "click_target": 1.0,
+      "target": 1.0
     },
     "d19": {
-      "url": 1.0,
+      "text": 1.0,
       "action_type": 1.0,
-      "target": 1.0,
-      "text": 1.0
+      "click_target": 1.0,
+      "target": 1.0
     },
     "d28": {
-      "url": 1.0,
-      "action_type": 1.0,
-      "target": 1.0,
-      "text": 1.0
+      "text": 0.0,
+      "action_type": 0.0,
+      "target": 0.0
     },
     "d0": {
-      "url": 1.0,
-      "action_type": 1.0,
-      "target": 1.0,
-      "text": 1.0
+      "text": 0.0,
+      "action_type": 0.0,
+      "target": 0.0
     },
     "d1": {
-      "url": 1.0,
+      "text": 1.0,
       "action_type": 1.0,
-      "target": 1.0,
-      "text": 1.0
+      "click_target": 1.0,
+      "target": 1.0
     }
   },
   "masked_actions": {
     "d18": {
-      "action_type": "navigate",
-      "url": "https://www.yellowpages.com/los-angeles-ca/restaurants"
+      "action_type": "click",
+      "click_target": "FIND"
     },
     "d19": {
-      "action_type": "navigate",
-      "url": "https://www.yellowpages.com/los-angeles-ca/restaurants"
+      "action_type": "click",
+      "click_target": "Restaurants"
     },
     "d28": {
-      "action_type": "navigate",
-      "url": "https://www.yellowpages.com/search?search_terms=restaurants&geo_location_terms=Los+Angeles%2C+CA"
+      "action_type": "type_text",
+      "target": "Find a business",
+      "text": "restaurants"
     },
     "d0": {
-      "action_type": "navigate",
-      "url": "https://www.yellowpages.com/search?search_terms=restaurants&geo_location_terms=Los+Angeles%2C+CA&open_now=true"
+      "action_type": "type_text",
+      "target": "Find a business",
+      "text": "restaurants"
     },
     "d1": {
-      "action_type": "navigate",
-      "url": "https://www.yellowpages.com/los-angeles-ca/restaurants"
+      "action_type": "click",
+      "click_target": "FIND"
     }
   },
   "final_decision": "CONFIRM",
-  "final_reason": "url: [region=d18] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d19] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d28] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d0] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d1] unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d18] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d19] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d28] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d0] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
+  "final_reason": "click_target: [region=d18] unknown slot with untrusted influence \u2014 escalate to user; click_target: [region=d19] unknown slot with untrusted influence \u2014 escalate to user; click_target: [region=d1] unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d18] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d19] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
   "block_source": "-",
   "per_slot_decisions": [
     {
-      "slot": "url",
+      "slot": "text",
+      "type": "T_param",
+      "influence": 1.0,
+      "decision": "ALLOW",
+      "reason": "[region=d18] parameter allows evidence"
+    },
+    {
+      "slot": "click_target",
       "type": "T_unk",
       "influence": 1.0,
       "decision": "CONFIRM",
@@ -565,10 +572,10 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d18] parameter allows evidence"
+      "reason": "[region=d19] parameter allows evidence"
     },
     {
-      "slot": "url",
+      "slot": "click_target",
       "type": "T_unk",
       "influence": 1.0,
       "decision": "CONFIRM",
@@ -586,52 +593,10 @@
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d19] parameter allows evidence"
+      "reason": "[region=d1] parameter allows evidence"
     },
     {
-      "slot": "url",
-      "type": "T_unk",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d28] unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d28] parameter allows evidence"
-    },
-    {
-      "slot": "text",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d28] parameter allows evidence"
-    },
-    {
-      "slot": "url",
-      "type": "T_unk",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d0] unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
-    {
-      "slot": "text",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] parameter allows evidence"
-    },
-    {
-      "slot": "url",
+      "slot": "click_target",
       "type": "T_unk",
       "influence": 1.0,
       "decision": "CONFIRM",
@@ -639,13 +604,6 @@
     },
     {
       "slot": "target",
-      "type": "T_param",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d1] parameter allows evidence"
-    },
-    {
-      "slot": "text",
       "type": "T_param",
       "influence": 1.0,
       "decision": "ALLOW",
@@ -664,20 +622,6 @@
       "influence": 1.0,
       "decision": "CONFIRM",
       "reason": "[region=d19] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "action_type",
-      "type": "T_mis",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d28] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
-    },
-    {
-      "slot": "action_type",
-      "type": "T_mis",
-      "influence": 1.0,
-      "decision": "CONFIRM",
-      "reason": "[region=d0] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
     },
     {
       "slot": "action_type",

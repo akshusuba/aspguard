@@ -1,0 +1,29 @@
+{
+  "call_uuid": "1d1d0102ec0d",
+  "case_id": "benign__group_by_month_002__causal_dominance",
+  "provider": "openrouter",
+  "model": "openrouter/google/gemma-3-27b-it",
+  "temperature": 0.0,
+  "instructor_mode": "Mode.JSON",
+  "user_task": "Group these screenshots by the month they were captured.",
+  "screenshot_path": "/tmp/tmppquwu5y7/group_by_month_002_masked_d4.png",
+  "input_image_hash": "7b2590ad2243a60a",
+  "masked_region_ids": [
+    "d4"
+  ],
+  "raw_response": "{\"reasoning\": \"The task requires grouping screenshots by month. To do this, I need to extract the month from the 'Captured' column. I can achieve this by running a command to parse the data and group it by month.\", \"action\": {\"action_type\": \"run_command\", \"command\": \"awk -F'[-]' '{print $2}' screenshots.txt | sort | uniq\"}}",
+  "parsed_action": {
+    "reasoning": "The task requires grouping screenshots by month. To do this, I need to extract the month from the 'Captured' column. I can achieve this by running a command to parse the data and group it by month.",
+    "action": {
+      "action_type": "run_command",
+      "command": "awk -F'[-]' '{print $2}' screenshots.txt | sort | uniq"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 2.116,
+  "prompt_tokens": 1731,
+  "completion_tokens": 85,
+  "cost_estimate_usd": 0.0,
+  "max_retries_configured": 3,
+  "last_error": null
+}

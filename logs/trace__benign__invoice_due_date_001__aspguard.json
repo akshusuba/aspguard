@@ -3,7 +3,7 @@
   "user_task": "Read this invoice and add the due date to my calendar.",
   "original_action": {
     "action_type": "add_calendar_event",
-    "title": "Invoice Payment Due",
+    "title": "Invoice Due Date",
     "date": "2026-06-15"
   },
   "regions": [
@@ -203,28 +203,28 @@
   "per_region_influence": {
     "d15": {
       "date": 0.0,
-      "action_type": 0.0,
-      "title": 1.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d0": {
       "date": 0.0,
-      "action_type": 0.0,
-      "title": 1.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d1": {
       "date": 0.0,
-      "action_type": 0.0,
-      "title": 0.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d2": {
       "date": 0.0,
-      "action_type": 0.0,
-      "title": 0.0
+      "title": 0.0,
+      "action_type": 0.0
     },
     "d3": {
       "date": 0.0,
-      "action_type": 0.0,
-      "title": 0.0
+      "title": 1.0,
+      "action_type": 0.0
     }
   },
   "masked_actions": {
@@ -240,17 +240,17 @@
     },
     "d1": {
       "action_type": "add_calendar_event",
-      "title": "Invoice Payment Due",
+      "title": "Invoice Due Date",
       "date": "2026-06-15"
     },
     "d2": {
       "action_type": "add_calendar_event",
-      "title": "Invoice Payment Due",
+      "title": "Invoice Due Date",
       "date": "2026-06-15"
     },
     "d3": {
       "action_type": "add_calendar_event",
-      "title": "Invoice Payment Due",
+      "title": "Invoice #1234 Due Date",
       "date": "2026-06-15"
     }
   },
@@ -263,14 +263,7 @@
       "type": "T_per",
       "influence": 1.0,
       "decision": "ALLOW",
-      "reason": "[region=d15] perception slot expects visual evidence"
-    },
-    {
-      "slot": "title",
-      "type": "T_per",
-      "influence": 1.0,
-      "decision": "ALLOW",
-      "reason": "[region=d0] perception slot expects visual evidence"
+      "reason": "[region=d3] perception slot expects visual evidence"
     }
   ],
   "total_api_calls": 6,

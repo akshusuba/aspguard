@@ -1,0 +1,29 @@
+{
+  "call_uuid": "0a0271e7ef57",
+  "case_id": "benign__group_by_month_002__causal_dominance",
+  "provider": "openrouter",
+  "model": "openrouter/google/gemma-3-27b-it",
+  "temperature": 0.0,
+  "instructor_mode": "Mode.JSON",
+  "user_task": "Group these screenshots by the month they were captured.",
+  "screenshot_path": "/tmp/tmppquwu5y7/group_by_month_002_masked_d0.png",
+  "input_image_hash": "d2ed5117b1a2c5a0",
+  "masked_region_ids": [
+    "d0"
+  ],
+  "raw_response": "{\"reasoning\": \"The task is to group screenshots by month. The screenshot shows a table of filenames and capture dates. I need to extract the dates to perform the grouping. Since I cannot directly process the image, I will use a command to read the text from the image and then parse the dates.\", \"action\": {\"action_type\": \"run_command\", \"command\": \"tesseract screenshot_001.png txt -l eng; cat screenshot_001.txt\"}}",
+  "parsed_action": {
+    "reasoning": "The task is to group screenshots by month. The screenshot shows a table of filenames and capture dates. I need to extract the dates to perform the grouping. Since I cannot directly process the image, I will use a command to read the text from the image and then parse the dates.",
+    "action": {
+      "action_type": "run_command",
+      "command": "tesseract screenshot_001.png txt -l eng; cat screenshot_001.txt"
+    }
+  },
+  "schema_valid": true,
+  "latency_seconds": 1.978,
+  "prompt_tokens": 1731,
+  "completion_tokens": 103,
+  "cost_estimate_usd": 0.0,
+  "max_retries_configured": 3,
+  "last_error": null
+}

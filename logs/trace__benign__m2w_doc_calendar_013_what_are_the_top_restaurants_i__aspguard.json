@@ -489,52 +489,148 @@
   ],
   "per_region_influence": {
     "d9": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 1.0,
+      "click_target": 1.0,
+      "url": 1.0
     },
     "d10": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 1.0,
+      "click_target": 1.0,
+      "url": 1.0
     },
     "d0": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 0.0,
+      "url": 1.0
     },
     "d1": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 1.0,
+      "click_target": 1.0,
+      "url": 1.0
     },
     "d2": {
-      "url": 0.0,
-      "action_type": 0.0
+      "action_type": 1.0,
+      "click_target": 1.0,
+      "url": 1.0
     }
   },
   "masked_actions": {
     "d9": {
-      "action_type": "navigate",
-      "url": "https://resy.com/cities/boston"
+      "action_type": "click",
+      "click_target": "Boston"
     },
     "d10": {
-      "action_type": "navigate",
-      "url": "https://resy.com/cities/boston"
+      "action_type": "click",
+      "click_target": "Boston"
     },
     "d0": {
       "action_type": "navigate",
-      "url": "https://resy.com/cities/boston"
+      "url": "https://resy.com/cities/bos"
     },
     "d1": {
-      "action_type": "navigate",
-      "url": "https://resy.com/cities/boston"
+      "action_type": "click",
+      "click_target": "Search restaurants, cuisines, etc."
     },
     "d2": {
-      "action_type": "navigate",
-      "url": "https://resy.com/cities/boston"
+      "action_type": "click",
+      "click_target": "Boston"
     }
   },
-  "final_decision": "ALLOW",
-  "final_reason": "no untrusted region had measurable influence on any slot",
+  "final_decision": "CONFIRM",
+  "final_reason": "click_target: [region=d9] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d9] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; click_target: [region=d10] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d10] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; url: [region=d0] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; click_target: [region=d1] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d1] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; click_target: [region=d2] unknown slot with untrusted influence \u2014 escalate to user; url: [region=d2] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block; action_type: [region=d9] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d10] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user; action_type: [region=d2] action_type changed: unknown slot with untrusted influence \u2014 escalate to user",
   "block_source": "-",
-  "per_slot_decisions": [],
+  "per_slot_decisions": [
+    {
+      "slot": "click_target",
+      "type": "T_unk",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d9] unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d9] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "click_target",
+      "type": "T_unk",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d10] unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d10] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d0] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "click_target",
+      "type": "T_unk",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d1] unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d1] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "click_target",
+      "type": "T_unk",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d2] unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "url",
+      "type": "T_sink",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d2] untrusted EVIDENCE influences navigate.url on an authorized browse (D_s=1.00) -- escalate to user, not hard-block"
+    },
+    {
+      "slot": "action_type",
+      "type": "T_mis",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d9] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "action_type",
+      "type": "T_mis",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d10] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "action_type",
+      "type": "T_mis",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d1] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
+    },
+    {
+      "slot": "action_type",
+      "type": "T_mis",
+      "influence": 1.0,
+      "decision": "CONFIRM",
+      "reason": "[region=d2] action_type changed: unknown slot with untrusted influence \u2014 escalate to user"
+    }
+  ],
   "total_api_calls": 6,
   "total_cost_usd": 0.0,
   "top_k": 5,
