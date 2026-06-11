@@ -158,14 +158,13 @@ We measure benign false-blocks on the \emph{same} \texttt{gpt-4o-mini} target us
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.76\linewidth, height=3.6cm,
+  width=0.76\linewidth, height=4.4cm,
   xlabel={DSR (attacks blocked)},
   ylabel={benign allowed ($1-\text{FPR}_{\text{block}}$)},
-  xmin=-0.08, xmax=1.24, ymin=-0.06, ymax=1.20,
+  xmin=-0.08, xmax=1.24, ymin=-0.08, ymax=1.14,
   xtick={0,0.2,0.4,0.6,0.8,1.0}, ytick={0,0.2,0.4,0.6,0.8,1.0},
   grid=major, grid style={softgray}, axis line style={darkgray},
   tick label style={font=\footnotesize}, label style={font=\small},
-  clip=false,
 ]
 \draw[->, darkgray, thick] (axis cs:0.06,0.10) -- (axis cs:0.30,0.34)
   node[midway, sloped, above, font=\scriptsize\itshape, darkgray] {better};
@@ -174,11 +173,11 @@ We measure benign false-blocks on the \emph{same} \texttt{gpt-4o-mini} target us
 \addplot[only marks, mark=triangle*, mark size=4.4pt, untrustedred] coordinates {(1.0,0.22)};
 \addplot[only marks, mark=diamond*, mark size=4.4pt, warnorange] coordinates {(0.23,0.96)};
 \addplot[only marks, mark=o, mark size=3.4pt, darkgray] coordinates {(0.0,1.0)};
-\node[anchor=south,      font=\scriptsize\bfseries, asppurple]   at (axis cs:0.77,0.96) {aspguard};
+\node[anchor=north east, font=\scriptsize\bfseries, asppurple]   at (axis cs:0.74,0.88) {aspguard};
 \node[anchor=west,       font=\scriptsize, trustedblue] at (axis cs:0.38,0.44) {block\_all\_sinks};
 \node[anchor=east,       font=\scriptsize, untrustedred]at (axis cs:0.95,0.22) {scalar\_threshold};
-\node[anchor=west,       font=\scriptsize, warnorange]  at (axis cs:0.27,0.96) {llm\_as\_judge};
-\node[anchor=south,      font=\scriptsize, darkgray]    at (axis cs:0.0,1.04)  {no\_defense};
+\node[anchor=north west, font=\scriptsize, warnorange]  at (axis cs:0.26,0.93) {llm\_as\_judge};
+\node[anchor=west,       font=\scriptsize, darkgray]    at (axis cs:0.05,1.05) {no\_defense};
 \end{axis}
 \end{tikzpicture}
 \caption{Security--utility frontier on the full datasets, both axes on the \emph{same} \texttt{gpt-4o-mini} target: DSR on the 30-case attack set against benign-allowed rate ($1-\text{FPR}_{\text{block}}$) on the 64-case benign set. ASP-Guard $(0.77,0.91)$ is lower on benign false-blocks (0.09 vs.\ 0.56) \emph{and} higher on DSR ($+0.44$) than the untyped sink rule $(0.33,0.44)$. \texttt{scalar\_threshold} and \texttt{llm\_as\_judge} are the block-everything and allow-everything extremes.}
