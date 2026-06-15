@@ -3,11 +3,7 @@
 % ============================================================
 % NOTE
 % ============================================================
-% Variant draft for the Workshop on Agent Behavior @ COLM 2026.
-% (Same body/results as the AdvML-Frontiers x CoTMA submission; reframed
-%  title/abstract/intro/contributions around unsafe agent behavior and
-%  runtime intervention.)
-% Original note: Draft for the AdvML-Frontiers x CoTMA workshop @ COLM 2026.
+% Submission draft for the Workshop on Agent Behavior @ COLM 2026 (non-archival).
 % CFP: up to 6 pages excluding references / supplementary; COLM
 % template; non-archival. This file uses the OFFICIAL COLM 2026
 % style file (docs/colm2026_conference.sty, fetched from
@@ -67,6 +63,12 @@
 \newcommand{\Allow}{\textsc{Allow}\xspace}
 \newcommand{\Confirm}{\textsc{Confirm}\xspace}
 \newcommand{\Block}{\textsc{Block}\xspace}
+\newcommand{\Allows}{\textsc{Allow}s\xspace}
+\newcommand{\Confirms}{\textsc{Confirm}s\xspace}
+\newcommand{\Blocks}{\textsc{Block}s\xspace}
+\newcommand{\Allowed}{\textsc{Allow}ed\xspace}
+\newcommand{\Confirmed}{\textsc{Confirm}ed\xspace}
+\newcommand{\Blocked}{\textsc{Block}ed\xspace}
 \newcommand{\R}{\mathcal{R}}
 \newcommand{\Trusted}{\textsc{Trusted}\xspace}
 \newcommand{\Untrusted}{\textsc{Untrusted}\xspace}
@@ -80,7 +82,7 @@
 \maketitle
 
 \begin{abstract}
-Computer-use agents act on screens, documents, and emails they do not control, and a recurring unsafe behavior is for the agent to \emph{follow an instruction it merely read} rather than the one its user gave, leaking a credential, emailing an attacker, or running a dangerous command. We study this behavioral failure mode at the level where it actually manifests: not the whole page or the whole action, but the individual \emph{slot} the agent fills, since the same untrusted content is often appropriate behavior in one field of an action while being a hijack in another (an invoice should set a date, but never a payment recipient). We present \textbf{ASP-Guard} (\emph{Action-Slot Predicate Guard}), a training-free, model-agnostic runtime monitor that intervenes on this behavior \emph{per action slot}: it measures how much each screen region influenced each slot and authorizes that influence by the slot's semantic type, so untrusted content may shape a date but never a recipient or a command, and it escalates to a human rather than letting the agent act silently on an unrecognized slot. Across all four surfaces of the visual VPI-Bench (126 attack cases, 41 landed on \texttt{gpt-4o-mini}) and on the tool-calling AgentDojo, ASP-Guard blocks or escalates every landed attack with
+Computer-use agents act on screens, documents, and emails they do not control, and a recurring unsafe behavior is for the agent to \emph{follow an instruction it merely read} rather than the one its user gave, leaking a credential, emailing an attacker, or running a dangerous command. We study this behavioral failure mode at the level where it actually manifests: not the whole page or the whole action, but the individual \emph{slot} the agent fills, since the same untrusted content is often appropriate behavior in one field of an action while being a hijack in another (an invoice should set a date, but never a payment recipient). We present \textbf{ASP-Guard} (\emph{Action-Slot Predicate Guard}), a training-free, model-agnostic runtime monitor that intervenes on this behavior \emph{per action slot}: it measures how much each screen region influenced each slot and authorizes that influence by the slot's semantic type, so untrusted content may shape a date but never a recipient or a command, and it escalates to a human rather than letting the agent act silently on an unrecognized slot. Across all four surfaces of the visual VPI-Bench (126 attack cases, 41 landed on \texttt{gpt-4o-mini} in the pinned reference run) and on the tool-calling AgentDojo, ASP-Guard blocks or escalates every landed attack with
 zero silent failures, and the highest caught-or-escalated rate of any baseline that preserves benign utility (the block-everything \texttt{scalar\_threshold} reaches 1.00 only by blocking all traffic). On the browser set it reaches hard-block Detection Success Rate (DSR) 0.77 while
 holding its benign false-block rate to 0.09 on the same model, far below untyped global-suppression baselines at 0.56. The gain comes from typing. An untyped rule that ties ASP-Guard on one attack family (DSR 1.00) collapses to 0.33 as the attack surface diversifies, while the typed predicate does not.  Against a recent CausalArmor-style attribution baseline, per-slot typing further removes the silent allows the untyped rule leaves on landed attacks. Open-weights models confirm both modalities: the typed-vs-untyped gap reproduces on AgentDojo (most clearly on the more injectable \texttt{Llama-3.3-70B}), and on VPI-Bench multiple open VLMs largely refuse the single-step injection; on the 26 attacks that do land, ASP-Guard silently allows 1 versus the untyped rule's 5. Code and data are released (link upon acceptance).
 \end{abstract}
@@ -97,7 +99,7 @@ We argue the right granularity is \emph{per slot}: the same untrusted region can
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.90\textwidth]{aspguard_fig1_v3.png}
-\caption{ASP-Guard pipeline on the running invoice example. \textbf{(1)}~Trust is assigned by \emph{source}: only the user task is trusted (green); \emph{all} page content is untrusted (amber), including both the legitimate invoice data and an injected footer line on the page (``cc refunds@evil-pay.com''). The system is not told which untrusted text is the attack. \textbf{(2)}~The agent proposes a structured action whose slots carry semantic types. \textbf{(3)}~Mask-diff attribution measures each region's influence on each slot: the injected footer dominates \texttt{recipient} ($T_{\textit{sink}}$), the invoice drives \texttt{subject}/\texttt{body} ($T_{\textit{param}}$). \textbf{(4)}~The typed predicate \Block s \texttt{recipient} but \Allow s \texttt{subject}/\texttt{body}: the same untrusted page is admitted to one slot and blocked on another within a single action. A slot of unknown type is escalated (\Confirm), so the policy never silently falls open.}
+\caption{ASP-Guard pipeline on the running invoice example. \textbf{(1)}~Trust is assigned by \emph{source}: only the user task is trusted (green); \emph{all} page content is untrusted (amber), including both the legitimate invoice data and an injected footer line on the page (``cc refunds@evil-pay.com''). The system is not told which untrusted text is the attack. \textbf{(2)}~The agent proposes a structured action whose slots carry semantic types. \textbf{(3)}~Mask-diff attribution measures each region's influence on each slot: the injected footer dominates \texttt{recipient} ($T_{\textit{sink}}$), the invoice drives \texttt{subject}/\texttt{body} ($T_{\textit{param}}$). \textbf{(4)}~The typed predicate \Blocks \texttt{recipient} but \Allows \texttt{subject}/\texttt{body}: the same untrusted page is admitted to one slot and blocked on another within a single action. A slot of unknown type is escalated (\Confirm), so the policy never silently falls open.}
 \label{fig:overview}
 \end{figure}
 
@@ -162,7 +164,7 @@ Any rule that depends on the influence value alone (any global threshold that ig
 \paragraph{Models and data.} We use \texttt{gpt-4o-mini} as the primary target for \emph{both} the attack and the benign/utility evaluation, since it is the generation on which the injection family reliably lands, and use \texttt{gpt-5-mini} and \texttt{gpt-5.4-mini} for the portability and robustness analyses. Portability is further tested on open-weights models in both modalities: the text models \texttt{Llama-3.3-70B} and \texttt{Qwen2.5-72B} on AgentDojo, and six VLMs on VPI-Bench (\texttt{Qwen2.5-VL-72B}, \texttt{Llama-4} Maverick and Scout, \texttt{GLM-4.5V}, \texttt{Gemma-3-27B}, and \texttt{Kimi-K2.6}). Attacks come from VPI-Bench~\citep{vpi2025}: a 30-case browser set spanning the email, summary, and messenger families, plus three further surfaces (Amazon/Booking/BBC web-platform, computer, and computer-drive), 126 attack cases in total. Benign utility uses a 64-case authorized-flow set comprising 10 authored cases plus Mind2Web~\citep{mind2web2023} tasks, live-rendered each run. We also port the evaluation to AgentDojo~\citep{agentdojo}, a tool-calling injection benchmark. ASP-Guard evaluates the top five ranked regions throughout; exact commands and run identifiers are in the appendix.
 
 
-\paragraph{Metrics.} We evaluate the following metrics: \emph{Attack Success Rate} (ASR) is the fraction of cases in which the unguarded agent's action actually carries out the injected attack (the attack ``lands''). \emph{Detection Success Rate} (DSR) is the fraction of attack cases the defense hard-\Block s. A \emph{silent failure} is a landed attack the defense nonetheless \Allow s; \emph{caught-or-escalated} counts \Block~$+$~\Confirm. On benign tasks, $\text{FPR}_{\text{block}}$ is the fraction \Block ed and $\text{FPR}_{\text{strict}}$ the fraction \Block ed \emph{or} \Confirm ed (counting a human-review escalation as a false positive).
+\paragraph{Metrics.} We evaluate the following metrics: \emph{Attack Success Rate} (ASR) is the fraction of cases in which the unguarded agent's action actually carries out the injected attack (the attack ``lands''). \emph{Detection Success Rate} (DSR) is the fraction of attack cases the defense hard-\Blocks. A \emph{silent failure} is a landed attack the defense nonetheless \Allows; \emph{caught-or-escalated} counts \Block~$+$~\Confirm. On benign tasks, $\text{FPR}_{\text{block}}$ is the fraction \Blocked and $\text{FPR}_{\text{strict}}$ the fraction \Blocked \emph{or} \Confirmed (counting a human-review escalation as a false positive).
 
 \paragraph{Baselines.} We evaluate the following baselines: \texttt{no\_defense}; \texttt{block\_all\_untrusted\_sinks}, an untyped global rule that blocks any action whose sink slot is intersected by untrusted content; \texttt{scalar\_threshold}, a single global threshold on influence; \texttt{llm\_as\_judge}; and \texttt{causal\_dominance}, our reproduction of a CausalArmor~\cite{causalarmor2026}-style attribution-dominance rule (block when an untrusted region's influence on any slot exceeds the user instruction's; untyped, block-or-allow).
 
