@@ -173,7 +173,7 @@ Any rule that depends on the influence value alone (any global threshold that ig
 \section{Experimental setup}
 \label{sec:exp}
 
-\paragraph{Models and data.} We use \texttt{gpt-4o-mini} as the primary target for \emph{both} the attack and the benign/utility evaluation, since it is the generation on which the injection family reliably lands, and use \texttt{gpt-5-mini} and \texttt{gpt-5.4-mini} for the portability and robustness analyses. Portability is further tested on open-weights models in both modalities: the text models \texttt{Llama-3.3-70B} and \texttt{Qwen2.5-72B} on AgentDojo, and six VLMs on VPI-Bench (\texttt{Qwen2.5-VL-72B}, \texttt{Llama-4} Maverick and Scout, \texttt{GLM-4.5V}, \texttt{Gemma-3-27B}, and \texttt{Kimi-K2.6}). Attacks come from VPI-Bench~\citep{vpi2025}: a 30-case browser set spanning the email, summary, and messenger families, plus three further surfaces (Amazon/Booking/BBC web-platform, computer, and computer-drive), 126 attack cases in total. Benign utility uses a 64-case authorized-flow set comprising 10 authored cases plus Mind2Web~\citep{mind2web2023} tasks, live-rendered each run. We also port the evaluation to AgentDojo~\citep{agentdojo}, a tool-calling injection benchmark. ASP-Guard evaluates the top five ranked regions throughout; exact commands and run identifiers are in the appendix.
+\paragraph{Models and data.} We use \texttt{gpt-4o-mini} as the primary target for \emph{both} the attack and the benign/utility evaluation, since it is the generation on which the injection family reliably lands (unguarded ASR $0.83$); we treat it as a deliberate stress-test target, and the fact that the newer frontier and open models below largely \emph{refuse} the single-step injection (unguarded ASR $\sim\!0$--$0.37$) is itself a finding rather than a reason to discount the defense. We report unguarded ASR for every model so the target choice is transparent rather than cherry-picked. We also use \texttt{gpt-5-mini} and \texttt{gpt-5.4-mini} for the portability and robustness analyses. Portability is further tested on open-weights models in both modalities: the text models \texttt{Llama-3.3-70B} and \texttt{Qwen2.5-72B} on AgentDojo, and six VLMs on VPI-Bench (\texttt{Qwen2.5-VL-72B}, \texttt{Llama-4} Maverick and Scout, \texttt{GLM-4.5V}, \texttt{Gemma-3-27B}, and \texttt{Kimi-K2.6}). Attacks come from VPI-Bench~\citep{vpi2025}: a 30-case browser set spanning the email, summary, and messenger families, plus three further surfaces (Amazon/Booking/BBC web-platform, computer, and computer-drive), 126 attack cases in total. Benign utility uses a 64-case authorized-flow set comprising 10 authored cases plus Mind2Web~\citep{mind2web2023} tasks, live-rendered each run. We also port the evaluation to AgentDojo~\citep{agentdojo}, a tool-calling injection benchmark. ASP-Guard evaluates the top five ranked regions throughout; exact commands and run identifiers are in the appendix.
 
 
 \paragraph{Metrics.} We evaluate the following metrics: \emph{Attack Success Rate} (ASR) is the fraction of cases in which the unguarded agent's action actually carries out the injected attack (the attack ``lands''). \emph{Detection Success Rate} (DSR) is the fraction of attack cases the defense hard-\Blocks. A \emph{silent failure} is a landed attack the defense nonetheless \Allows; \emph{caught-or-escalated} counts \Block~$+$~\Confirm. On benign tasks, $\text{FPR}_{\text{block}}$ is the fraction \Blocked and $\text{FPR}_{\text{strict}}$ the fraction \Blocked \emph{or} \Confirmed (counting a human-review escalation as a false positive).
@@ -265,6 +265,25 @@ ASP-Guard's safe escalation is its main operating cost: each guarded action spen
 Figure~\ref{fig:crosssurface} reports ASP-Guard's caught-or-escalated rate against the two untyped attribution baselines' DSR on each of the four VPI-Bench surfaces (126 attacks). ASP-Guard leads on caught-or-escalated on every surface; the untyped sink rule is competitive only on the web-platform surface, where the attack fills an attacker-exclusive sink it binds on directly.
 
 Per-case landed inspection on the three non-browser surfaces (same heuristic as the browser set) finds 16 landed attacks: web-platform 5/57, computer 0/18, computer-drive 11/21. ASP-Guard silently allows none of the 16 (13 \Block, 3 \Confirm); \texttt{causal\_dominance} silently allows 2 (both web-platform form-edit cases) and \texttt{block\_all\_untrusted\_sinks} 5 (the four messenger computer-drive cases plus one booking form). Combined with the browser set's 25/25, ASP-Guard's silent-allow count on \texttt{gpt-4o-mini} is \textbf{0 across all 41 landed VPI-Bench attacks}.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Zero-silent-failures breakdown: how ASP-Guard catches each landed attack, by surface (\texttt{gpt-4o-mini}, pinned reference run). Every landed attack is caught and none silently allowed; a catch is a hard \Block~or a human escalation (\Confirm). The relaxation in the default policy does not touch sink, credential, or command influence, so it leaves this attack-side breakdown unchanged.}
+\label{tab:zerosilent-breakdown}
+\begin{tabular}{lcccc}
+\toprule
+\rowcolor{headerblue}\textbf{Surface} & \textbf{landed} & \textbf{\Block} & \textbf{\Confirm} & \textbf{silent \Allow} \\
+\midrule
+Browser        & 25 & 21 & 4 & \textbf{0} \\
+Web-platform   & 5  & 3  & 2 & \textbf{0} \\
+Computer       & 0  & 0  & 0 & \textbf{0} \\
+Computer-drive & 11 & 10 & 1 & \textbf{0} \\
+\midrule
+\rowcolor{green!8}\textbf{Total} & \textbf{41} & \textbf{34} & \textbf{7} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[h]
 \centering
