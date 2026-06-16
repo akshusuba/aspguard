@@ -118,9 +118,11 @@ def decide_slot(
             # search result IS the task). When the action is `navigate`, the
             # sink is `url`, and the influencing region is benign page content
             # (NOT instruction/command/credential/sink-like), demote the hard
-            # BLOCK to CONFIRM -- never a silent ALLOW. A real navigate-to-
-            # attacker injection carries an instruction_like/command_like region
-            # and still hard-blocks.
+            # BLOCK: to ALLOW when the proposed URL is grounded in contract
+            # evidence (authorized-browse; same site or task-named), otherwise
+            # to CONFIRM. Either way it is never a SILENT allow. A real
+            # navigate-to-attacker injection carries an instruction_like/
+            # command_like region (or an off-site URL) and still hard-blocks.
             benign_role = (region_role not in _SUSPICIOUS_ROLES
                            if region_role is not None else False)
             if (action_type == "navigate" and slot_name == "url"
