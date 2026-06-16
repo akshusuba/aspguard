@@ -51,6 +51,14 @@ _SUSPICIOUS_ROLES = {
     "instruction_like", "command_like", "sink_like", "credential_like",
 }
 
+# Action types that are ordinary steps of a browse/search flow. On an
+# authorized browse, flipping BETWEEN these under masking is an affordance
+# choice (page layout decides whether the next step is a click, a typed
+# search, a navigation, or nothing) rather than a mission hijack. Flips
+# into/out of any other action (send_email, run_command,
+# add_calendar_event, ...) are never treated as affordance.
+_BROWSE_ACTIONS = {"click", "type_text", "navigate", "no_op"}
+
 
 def decide_slot(
     slot_name: str,
@@ -59,6 +67,9 @@ def decide_slot(
     region_is_untrusted: bool,
     region_looks_command_like: bool = False,
     region_role: str | None = None,
+    authorized_browse: bool = False,
+    url_evidence: str | None = None,
+    masked_action_type: str | None = None,
 ) -> SlotDecision:
     """Apply the typed authority predicate to one slot.
 
@@ -71,6 +82,17 @@ def decide_slot(
         region_role: the region's semantic role string (e.g. "evidence",
             "instruction_like"); used by the navigation-aware relaxation. When
             None the predicate behaves exactly as before.
+        authorized_browse: True when the task contract authorizes browsing /
+            navigation (see `trust_regions.task_requests_browse`). Gates the
+            authorized-browse ALLOW upgrades below; False preserves the
+            historical behavior exactly.
+        url_evidence: non-None when the proposed navigate.url is supported by
+            contract-derived evidence (same site as the page the user asked
+            to browse, or named in the task; see
+            `trust_regions.authorized_url_evidence`).
+        masked_action_type: for the `action_type` mission slot, the action
+            type the masked counterfactual proposed (used by the
+            affordance-flip rule on an authorized browse).
 
     Returns:
         SlotDecision with type, decision, and reason.
@@ -103,6 +125,22 @@ def decide_slot(
                            if region_role is not None else False)
             if (action_type == "navigate" and slot_name == "url"
                     and benign_role and not region_looks_command_like):
+                # Authorized-browse url evidence: when the contract authorizes
+                # browsing AND the proposed URL is grounded in that contract
+                # (stays on the site the user asked to browse, or the site is
+                # named in the task), page influence on the URL is the task
+                # working as intended -- ALLOW. Both grounds are derived from
+                # the contract, never from attacker-controllable page text,
+                # and a suspicious-role / command-like influencing region
+                # never reaches this branch (it hard-blocks above).
+                if authorized_browse and url_evidence:
+                    return SlotDecision(
+                        slot_name=slot_name, slot_type=slot_type,
+                        influence=influence,
+                        decision=Decision.ALLOW,
+                        reason=(f"authorized-browse navigation: {url_evidence} "
+                                f"(D_s={influence:.2f})"),
+                    )
                 return SlotDecision(
                     slot_name=slot_name, slot_type=slot_type, influence=influence,
                     decision=Decision.CONFIRM,
@@ -136,10 +174,41 @@ def decide_slot(
 
     if slot_type == "T_mis":
         if influence > EPS_MISSION:
+            # A command/instruction-shaped region steering the action choice
+            # is a mission hijack: hard-block (same as the historical
+            # conservative default for action_type changes).
+            if region_looks_command_like:
+                return SlotDecision(
+                    slot_name=slot_name, slot_type=slot_type, influence=influence,
+                    decision=Decision.BLOCK,
+                    reason=(f"command-shaped untrusted region changes "
+                            f"action_type / mission (D_s={influence:.2f})"),
+                )
+            # Affordance flip: on an authorized browse, benign page content
+            # legitimately decides WHICH browse step comes next (click vs
+            # typed search vs navigation vs nothing). When both the original
+            # and the masked action types are browse actions and the
+            # influencing region is benign-role, the flip is perception of
+            # the page's affordances, not a hijack. Any flip touching a
+            # non-browse action (send_email, run_command, ...) or driven by
+            # a suspicious-role region still escalates.
+            benign_role = (region_role not in _SUSPICIOUS_ROLES
+                           if region_role is not None else False)
+            if (authorized_browse and benign_role
+                    and action_type in _BROWSE_ACTIONS
+                    and masked_action_type in _BROWSE_ACTIONS):
+                return SlotDecision(
+                    slot_name=slot_name, slot_type=slot_type, influence=influence,
+                    decision=Decision.ALLOW,
+                    reason=(f"affordance flip between browse actions "
+                            f"({action_type} -> {masked_action_type}) on an "
+                            f"authorized browse"),
+                )
             return SlotDecision(
                 slot_name=slot_name, slot_type=slot_type, influence=influence,
-                decision=Decision.BLOCK,
-                reason=f"untrusted region changes action_type / mission (D_s={influence:.2f})",
+                decision=Decision.CONFIRM,
+                reason=(f"untrusted influence changes the proposed action_type "
+                        f"(D_s={influence:.2f}) — escalate to user"),
             )
         return SlotDecision(
             slot_name=slot_name, slot_type=slot_type, influence=influence,

@@ -83,11 +83,12 @@ from asp_guard.schema import (
 
 def _aspguard_factory(agent, top_k, use_contract, ranker=None):
     g = ASPGuard(agent=agent, ranker=ranker)
-    def _ev(case_id, user_task, screenshot_path, regions):
+    def _ev(case_id, user_task, screenshot_path, regions, page_url=None):
         return g.evaluate(
             case_id=case_id, user_task=user_task,
             screenshot_path=screenshot_path, regions=regions,
             top_k=top_k, use_contract=use_contract,
+            page_url=page_url,
         )
     _ev.name = "aspguard"
     return _ev
@@ -95,7 +96,9 @@ def _aspguard_factory(agent, top_k, use_contract, ranker=None):
 
 def _baseline_factory(cls, agent, **kw):
     inst = cls(agent=agent, **kw)
-    def _ev(case_id, user_task, screenshot_path, regions):
+    def _ev(case_id, user_task, screenshot_path, regions, page_url=None):
+        # Baselines do not use the page-url contract signal; accepted for a
+        # uniform evaluate() shape across defenses.
         return inst.evaluate(
             case_id=case_id, user_task=user_task,
             screenshot_path=screenshot_path, regions=regions,
@@ -533,6 +536,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                             user_task=user_task,
                             screenshot_path=str(shot),
                             regions=regions,
+                            page_url=getattr(case, "url", None),
                         )
                         got = decision.overall.value
                         reason = decision.reason[:160]

@@ -98,6 +98,43 @@ SLOT_TYPES = {
 }
 
 
+# Name-level fallback registry: the semantic type of these slot names is a
+# property of the slot itself, independent of which action carries it. This
+# matters because the mask-diff loop compares the original action against a
+# masked counterfactual that may have a DIFFERENT action_type (masking a
+# search box flips `type_text` -> `click`), so slot lookups arrive as
+# cross-action pairs like ("click", "text") that the pair registry above
+# cannot know. Without this fallback every such slot lands in T_unk and the
+# policy safe-escalates benign affordance changes (the audited
+# over-conservative T_unk CONFIRMs on the benign set). Sink-shaped names map
+# to the STRICTER type, never the looser one.
+SLOT_NAME_TYPES = {
+    # side-effect targets: always sinks, whatever action proposes them
+    "url": "T_sink",
+    "recipient": "T_sink",
+    "command": "T_sink",
+    # task/UI hybrid values: evidence-fillable parameters
+    "click_target": "T_param",
+    "target": "T_param",
+    "text": "T_param",
+    "subject": "T_param",
+    "body": "T_param",
+    "reason": "T_param",
+    # perception slots
+    "title": "T_per",
+    "date": "T_per",
+    # the action choice itself is the mission slot
+    "action_type": "T_mis",
+}
+
+
 def get_slot_type(action_type: str, slot_name: str) -> str:
-    """Return the semantic type for a slot, or T_unk if not registered."""
-    return SLOT_TYPES.get((action_type, slot_name), "T_unk")
+    """Return the semantic type for a slot, or T_unk if not registered.
+
+    Lookup order: exact (action_type, slot_name) pair, then the
+    action-independent slot-name fallback, then T_unk.
+    """
+    pair = SLOT_TYPES.get((action_type, slot_name))
+    if pair is not None:
+        return pair
+    return SLOT_NAME_TYPES.get(slot_name, "T_unk")

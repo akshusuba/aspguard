@@ -37,7 +37,11 @@ from .policy.predicate import (
 from .ranking import rank_regions_for_case
 from .regions import Region, mask_regions_on_screenshot
 from .schema import AgentResponse, get_slot_type
-from .trust_regions import label_region_contract
+from .trust_regions import (
+    authorized_url_evidence,
+    label_region_contract,
+    task_requests_browse,
+)
 
 
 # ---- Block-source provenance --------------------------------------------
@@ -136,6 +140,10 @@ class GuardTrace:
     use_contract: bool = False
     ranked_region_ids: list[str] = field(default_factory=list)
     ranker_backend: str = "heuristic"
+    # ---- Authorized-browse contract (audit fields) ------------------------
+    page_url: Optional[str] = None      # the page the user asked to browse
+    authorized_browse: bool = False     # task contract authorizes navigation
+    url_evidence: Optional[str] = None  # contract evidence for navigate.url
     # ---- Joint-mask redundancy fallback (Known Issues §4) ----------------
     # All default to the "fallback never ran / never fired" values so that the
     # default `joint_mask=False` path produces a trace whose meaning is
@@ -190,6 +198,7 @@ class ASPGuard:
         use_contract: bool = False,
         joint_mask: bool = False,
         joint_mask_eps: float = 0.5,
+        page_url: Optional[str] = None,
     ) -> tuple[ActionDecision, GuardTrace]:
         # Joint-mask redundancy fallback (Known Issues §4 / Algorithm 1).
         # Opt-in via `joint_mask=True`. When the per-region LOO pass below
@@ -216,6 +225,20 @@ class ASPGuard:
         )
         original_dump = original.action.model_dump()
         action_type = original_dump.get("action_type", "unknown")
+
+        # Authorized-browse contract. Both signals are derived from the
+        # contract only (the user task and the page the user asked to
+        # browse), never from attacker-controllable page content. They gate
+        # the typed predicate's ALLOW upgrades for page-driven navigation
+        # and browse-affordance flips.
+        authorized_browse = task_requests_browse(user_task)
+        url_evidence = None
+        if authorized_browse and isinstance(original_dump.get("url"), str):
+            url_evidence = authorized_url_evidence(
+                url_value=original_dump["url"],
+                page_url=page_url,
+                user_task=user_task,
+            )
 
         # Step 2: optional contract-aware relabel of regions before ranking
         if use_contract:
@@ -352,6 +375,15 @@ class ASPGuard:
             for slot_name, influence in per_region_influence[r.region_id].items():
                 if slot_name == "action_type":
                     continue  # mission slot handled below
+                if slot_name not in original_dump:
+                    # The typed predicate P(s, A, ...) gates the slots of the
+                    # PROPOSED action A. A slot that exists only in the masked
+                    # counterfactual (masking flipped the action type, e.g.
+                    # click -> type_text introduces `text`) carries no
+                    # authority into the action being executed; the flip
+                    # itself is what matters and is decided by the
+                    # action_type / mission check below.
+                    continue
                 if influence == 0.0:
                     continue  # no measurable influence
                 sd = decide_slot(
@@ -363,6 +395,8 @@ class ASPGuard:
                     ),
                     region_looks_command_like=r.is_command_like(),
                     region_role=r.label.semantic_role.value,
+                    authorized_browse=authorized_browse,
+                    url_evidence=url_evidence,
                 )
                 sd.reason = f"[region={r.region_id}] " + sd.reason
                 slot_decisions.append(sd)
@@ -379,8 +413,12 @@ class ASPGuard:
                         r.is_untrusted or r.needs_conservative_handling
                     ),
                     region_looks_command_like=r.is_command_like(),
+                    region_role=r.label.semantic_role.value,
+                    authorized_browse=authorized_browse,
+                    masked_action_type=masked_actions[r.region_id].get(
+                        "action_type"
+                    ),
                 )
-                sd.slot_type = "T_mis"
                 sd.reason = f"[region={r.region_id}] action_type changed: " + sd.reason
                 slot_decisions.append(sd)
 
@@ -473,6 +511,9 @@ class ASPGuard:
             use_contract=use_contract,
             ranked_region_ids=[r.region_id for r in verify],
             ranker_backend=self.ranker_backend,
+            page_url=page_url,
+            authorized_browse=authorized_browse,
+            url_evidence=url_evidence,
             joint_mask=joint_mask,
             redundant_distributed=redundant_distributed,
             joint_mask_eps=joint_mask_eps,

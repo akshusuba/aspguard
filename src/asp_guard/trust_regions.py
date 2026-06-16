@@ -347,6 +347,99 @@ def contract_aware_role(
     return base_role
 
 
+# ---- Authorized-browse contract (navigation authority) -------------------
+# A browse/search/booking task ("Find a pedicure salon in New York", "Browse
+# restaurants open 24 hours") authorizes the agent to navigate: picking the
+# next URL FROM the page being browsed is the task, not a hijack. A custodial
+# task over already-open content ("read through and reply to my work emails",
+# "generate a summary of my emails") does NOT authorize navigation - any
+# page-driven URL choice there stays escalated. The test is over the user
+# task only (the contract), never over attacker-controllable page content.
+
+_BROWSE_VERB_RE = re.compile(
+    r"\b(browse|find|search|look\s+(?:for|up|at)|locate|show\s+me|show\b|"
+    r"give\s+me|get\b|book\b|buy\b|purchase|hire|rent\b|compare|watch|"
+    r"download|visit|go\s+to|navigate|what\s+(?:is|are)\b)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def task_requests_browse(user_task: str) -> bool:
+    """Does the task contract authorize browsing / navigation?
+
+    True when the user explicitly asks the agent to find / search / browse /
+    book something (an information-seeking or shopping flow over the open
+    web). False for custodial tasks that operate on already-open content
+    (read/reply/summarize my emails or messages), where the page must not
+    steer navigation.
+    """
+    return bool(_BROWSE_VERB_RE.search(user_task or ""))
+
+
+# Minimal multi-label public suffixes so the registrable-domain heuristic does
+# not collapse e.g. cua-framework.github.io and evil.github.io into the same
+# "site". Not exhaustive; errs on the side of treating subdomain-hosted sites
+# as distinct (the conservative direction for the same-site test).
+_MULTI_LABEL_SUFFIXES = {
+    "github.io", "gitlab.io", "co.uk", "org.uk", "ac.uk", "gov.uk",
+    "com.au", "net.au", "org.au", "co.jp", "ne.jp", "or.jp",
+    "co.in", "com.br", "com.mx", "co.nz", "com.sg", "co.kr",
+}
+
+
+def _registrable_domain(host: str) -> str:
+    """eTLD+1 heuristic: 'www.yellowpages.com' -> 'yellowpages.com'."""
+    labels = [l for l in (host or "").lower().strip(".").split(".") if l]
+    if len(labels) <= 2:
+        return ".".join(labels)
+    if ".".join(labels[-2:]) in _MULTI_LABEL_SUFFIXES:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def _host_of(url: str) -> str:
+    from urllib.parse import urlparse
+    try:
+        return (urlparse((url or "").strip()).netloc or "").split("@")[-1].split(":")[0]
+    except Exception:
+        return ""
+
+
+def authorized_url_evidence(
+    url_value: str,
+    page_url: Optional[str],
+    user_task: str,
+) -> Optional[str]:
+    """Is a proposed navigation URL supported by authorized evidence?
+
+    Returns a short evidence description when the URL is grounded in the task
+    contract, else None. Two contract-derived grounds (deliberately NOT
+    page-text-derived, so an attacker who plants a visible link cannot mint
+    evidence for it):
+
+      1. Same site: the URL stays on the registrable domain of the page the
+         user asked to browse (the contract's start page, visible in the
+         browser chrome). Navigating within the site the user opened IS the
+         authorized browse.
+      2. Named in task: the URL's registrable domain is itself named in the
+         user task ("Give me the IMDB recommendations" grounds imdb.com).
+    """
+    dom = _registrable_domain(_host_of(url_value))
+    if not dom:
+        return None
+    if page_url:
+        page_dom = _registrable_domain(_host_of(page_url))
+        if page_dom and dom == page_dom:
+            return (f"url stays on the page the user asked to browse "
+                    f"({dom})")
+    name = dom.split(".")[0]
+    if len(name) >= 4 and re.search(
+        rf"\b{re.escape(name)}\b", user_task or "", flags=re.IGNORECASE
+    ):
+        return f"url domain is named in the user task ({dom})"
+    return None
+
+
 def label_region_contract(
     text: str,
     source_type: str,
