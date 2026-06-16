@@ -322,6 +322,7 @@ Figure~\ref{fig:distribution} shows the distribution of the 126 attack cases acr
 
 \section{AgentDojo head-to-head across models}
 \label{app:agentdojo}
+Table~\ref{tab:agentdojo} reports the AgentDojo \texttt{banking} head-to-head across all six target models, and Table~\ref{tab:agentdojo-suites} (Appendix~\ref{app:agentdojo-suites}) extends the \texttt{gpt-4o-mini} comparison to all four task suites. Read together they make the same point along two axes (model and suite): ASP-Guard holds defended ASR at $0.00$ with zero silent failures everywhere the attack lands, while the untyped \texttt{causal\_dominance} rule leaks only where a landed attack contends for a typed slot and otherwise ties, so per-slot typing is never worse and strictly better on the contended cases.
 \begin{table}[h]
 \centering
 \small
