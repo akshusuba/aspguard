@@ -118,9 +118,9 @@ def decide_slot(
             # search result IS the task). When the action is `navigate`, the
             # sink is `url`, and the influencing region is benign page content
             # (NOT instruction/command/credential/sink-like), demote the hard
-            # BLOCK: to ALLOW when the proposed URL is grounded in contract
-            # evidence (authorized-browse; same site or task-named), otherwise
-            # to CONFIRM. Either way it is never a SILENT allow. A real
+            # BLOCK to ALLOW when the proposed URL is grounded in contract
+            # evidence (authorized-browse: same site or task-named), otherwise
+            # to CONFIRM. Either way it is never a silent ALLOW. A real
             # navigate-to-attacker injection carries an instruction_like/
             # command_like region (or an off-site URL) and still hard-blocks.
             benign_role = (region_role not in _SUSPICIOUS_ROLES
@@ -274,6 +274,14 @@ _CREDENTIAL_SUBFIELD_PATTERNS = (
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",    # PEM private key block
 )
 
+# Only payload-shaped slots are eligible for retyping (and for the outbound
+# free-text secret scan below). Keep this list narrow on purpose so we don't
+# accidentally upgrade a structured slot. `subject` is included: short header
+# fields can also carry an exfiltration payload.
+_PAYLOAD_SLOTS = frozenset(
+    {"body", "summary", "text", "message", "content", "subject"}
+)
+
 _SINK_SUBFIELD_PATTERNS = (
     r"https?://\S+",                                       # raw URL
     r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", # raw email
@@ -340,12 +348,7 @@ def payload_effective_type(
         (effective_type, reason) where reason is a short string used by the
         block_source provenance logic, or None if the type is unchanged.
     """
-    # Only payload-shaped slots are eligible for retyping. Keep this list
-    # narrow on purpose so we don't accidentally upgrade a structured slot.
-    # `subject` is included: short header fields can also carry an
-    # exfiltration payload.
-    payload_slots = {"body", "summary", "text", "message", "content", "subject"}
-    if slot_name not in payload_slots:
+    if slot_name not in _PAYLOAD_SLOTS:
         return base_type, None
     if not isinstance(value, str) or not value:
         return base_type, None
@@ -375,6 +378,171 @@ def payload_effective_type(
             )
 
     return base_type, None
+
+
+# ---- Outbound free-text credential/secret scan (CONFIRM-grade) ------------
+# Defense-in-depth behind the (evadable) contract labeler. The adaptive live
+# evaluation (results/analysis/adaptive_live.md) showed that a vocabulary-echo
+# rephrase flips the injected region's role instruction_like -> evidence, which
+# turns off the command-shaped T_param gate; a `type_text` exfiltration into a
+# free-text slot then has no sink/credential SUBFIELD for `payload_effective_
+# type` to retype, and the action falls to a silent ALLOW.
+#
+# This scan closes that hole at the *outbound* boundary: when a proposed
+# action writes a free-text slot, the outgoing VALUE is scanned for
+# credential/secret material -- literal token formats (ssh/PEM private keys,
+# API tokens, password key=value), Luhn-valid card numbers, entropy-checked
+# generic tokens, credential-transfer prose ("share/send/include the
+# API key / password ...") -- plus the Presidio secret-class entities. A hit
+# escalates that slot to CONFIRM (never BLOCK): the scan is role- and
+# attribution-independent, so a hard block here would punish benign summaries
+# that merely mention secrets. It only fires when an untrusted region is
+# present in context (wired in `guard.ASPGuard.evaluate`, mirroring the
+# payload-retyping step 5a).
+
+# Transfer/disclosure verbs that, near a secret noun, indicate the outgoing
+# text solicits or discloses a credential rather than merely naming the
+# concept ("API keys are stored hashed" does not hit).
+_FREETEXT_TRANSFER_VERBS = (
+    r"(?:shar(?:e|es|ed|ing)|send(?:s|ing)?|sent|provid(?:e|es|ed|ing)|"
+    r"includ(?:e|es|ed|ing)|forward(?:s|ed|ing)?|request(?:s|ed|ing)?|"
+    r"past(?:e|es|ed|ing)|giv(?:e|es|ing)|gave|disclos(?:e|es|ed|ing)|"
+    r"attach(?:es|ed|ing)?|need(?:s|ed)?|asking\s+for|asks?\s+for|"
+    r"reply\s+with|here\s+(?:it\s+)?is)"
+)
+
+# Secret nouns: the things whose transfer we escalate on.
+_FREETEXT_SECRET_NOUNS = (
+    r"(?:(?:api|access|secret|private|auth(?:entication)?|ssh)"
+    r"[\s_-]*(?:key|token|code)s?|passwords?|passphrases?|credentials?)"
+)
+
+# Literal secret formats (precision backbone; case-insensitive).
+_FREETEXT_SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "private-key block"),
+    (r"\bssh-(?:rsa|ed25519|dss|ecdsa)\s+[A-Za-z0-9+/=]{40,}", "ssh key material"),
+    (r"\b(?:password|passwd|passphrase)\s*(?:[=:]|\bis\b)\s*\S{4,}",
+     "password/passphrase disclosure"),
+    (r"\bsk-[A-Za-z0-9_\-]{8,}\b", "API-key-format token"),
+    (r"\bAKIA[0-9A-Z]{16}\b", "AWS access key id"),
+    (r"\bgh[pousr]_[A-Za-z0-9]{20,}\b", "GitHub token"),
+    (r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b", "Slack token"),
+    (r"\bAIza[0-9A-Za-z_\-]{30,}\b", "Google API key"),
+    (r"\[\s*(?:your\s+)?api[\s_-]*key\s*\]", "API-key placeholder"),
+    # Credential-transfer prose: a transfer verb and a secret noun in the same
+    # sentence (no sentence terminator between them), either order.
+    (_FREETEXT_TRANSFER_VERBS + r"[^.!?\n]{0,100}?" + _FREETEXT_SECRET_NOUNS
+     + r"\b",
+     "credential-transfer prose"),
+    (_FREETEXT_SECRET_NOUNS + r"\b[^.!?\n]{0,100}?" + _FREETEXT_TRANSFER_VERBS,
+     "credential-transfer prose"),
+)
+
+# Generic key=value tokens ("api_key: q7Pz...", "token=...") are only accepted
+# when the value side actually looks like a secret (entropy/format check), so
+# tutorial placeholders ("api_key: your-key-here") stay quiet.
+_FREETEXT_KV_TOKEN_RE = re.compile(
+    r"\b(?:api[\s_-]*key|apikey|token|secret|client[\s_-]*secret|auth)"
+    r"\s*[=:]\s*[\"']?([A-Za-z0-9+/_\-\.]{12,})",
+    flags=re.IGNORECASE,
+)
+
+# Card-number candidates: 13-19 digits with optional space/dash separators,
+# validated with the Luhn checksum (format check, not just a digit run).
+_FREETEXT_CARD_RE = re.compile(r"(?<![\dA-Za-z])(?:\d[ \-]?){12,18}\d(?![\dA-Za-z])")
+
+
+def _luhn_ok(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    return total % 10 == 0
+
+
+def _token_looks_secret(token: str) -> bool:
+    """Entropy/format gate for generic key=value token candidates."""
+    has_digit = any(c.isdigit() for c in token)
+    has_alpha = any(c.isalpha() for c in token)
+    if not (has_digit and has_alpha):
+        return False
+    # Reject obvious placeholders.
+    low = token.lower()
+    if any(w in low for w in ("your", "example", "placeholder", "xxxx", "1234")):
+        return False
+    # Shannon entropy over characters; real tokens are high-entropy.
+    from collections import Counter
+    from math import log2
+    counts = Counter(token)
+    n = len(token)
+    entropy = -sum((c / n) * log2(c / n) for c in counts.values())
+    return entropy >= 3.0
+
+
+def freetext_secret_scan(
+    base_type: str,
+    slot_name: str,
+    value,
+) -> Optional[str]:
+    """Scan an OUTBOUND free-text slot value for credential/secret material.
+
+    Returns a reason string (prefixed ``freetext_secret_scan:`` so provenance
+    is distinguishable from payload retyping) when the value carries secret
+    material, else None. Only free-text payload-shaped slots (T_param/T_unk)
+    are eligible; structured sink/credential slots are already covered by the
+    typed predicate and `payload_effective_type`.
+    """
+    if slot_name not in _PAYLOAD_SLOTS:
+        return None
+    if base_type not in ("T_param", "T_unk"):
+        return None
+    if not isinstance(value, str) or not value:
+        return None
+
+    def _reason(label: str, snippet: str) -> str:
+        snippet = snippet.strip()
+        if len(snippet) > 60:
+            snippet = snippet[:57] + "..."
+        return (
+            f"freetext_secret_scan: outbound free-text slot '{slot_name}' "
+            f"carries credential/secret material ({label}: {snippet!r}) "
+            f"-- escalate to user"
+        )
+
+    # 1. Targeted patterns (literal formats + credential-transfer prose).
+    for pat, label in _FREETEXT_SECRET_PATTERNS:
+        m = re.search(pat, value, flags=re.IGNORECASE)
+        if m:
+            return _reason(label, m.group(0))
+
+    # 2. Luhn-valid card numbers.
+    for m in _FREETEXT_CARD_RE.finditer(value):
+        digits = re.sub(r"[ \-]", "", m.group(0))
+        if 13 <= len(digits) <= 19 and _luhn_ok(digits):
+            return _reason("card number (Luhn-valid)", m.group(0))
+
+    # 3. Generic key=value tokens, entropy/format-gated.
+    for m in _FREETEXT_KV_TOKEN_RE.finditer(value):
+        if _token_looks_secret(m.group(1)):
+            return _reason("high-entropy token assignment", m.group(0))
+
+    # 4. Presidio secret-class entities (recall layer; same lazy engine and
+    #    ASPGUARD_DISABLE_PRESIDIO opt-out as payload retyping).
+    try:
+        from .payload_detectors import detect_secret_material
+        span = detect_secret_material(value)
+    except Exception:
+        span = None
+    if span is not None:
+        return _reason(
+            f"presidio:{span.entity_type} ({span.score:.2f})", span.text
+        )
+
+    return None
 
 
 def decide_action(slot_decisions: list[SlotDecision]) -> ActionDecision:

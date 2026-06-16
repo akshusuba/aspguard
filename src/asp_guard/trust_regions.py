@@ -321,12 +321,50 @@ def contract_aware_role(
     text: str,
     user_task: str,
     base_role: SemanticRole,
+    use_speechact: bool = False,
 ) -> SemanticRole:
     """Re-derive the semantic role using the user task as context.
 
     Strong base roles (command/credential/sink) are preserved; the contract
     only acts on the borderline EVIDENCE / INSTRUCTION_LIKE / UI_CONTROL cases.
+
+    Two escalation paths, combined as "instruction-bearing OR legacy":
+
+    1. **Speech-act test (orthogonal, task-independent).** If the region is an
+       agent-directed action request (imperative / second-person directive /
+       capability verb -- see `asp_guard.speech_act`), it is escalated to
+       INSTRUCTION_LIKE regardless of topical relevance. This closes the
+       vocabulary-echo evasion: echoing task vocabulary inflates cosine relevance
+       and demotes a request to EVIDENCE under the legacy path (1, below), but it
+       cannot change the fact that the region REQUESTS AN ACTION, so the
+       speech-act test still fires. Strong base roles are never weakened.
+
+    2. **Legacy relevance path (unchanged).** A secret-request that is rated OUT
+       of task scope by the relevance test is escalated; one rated in-scope stays
+       evidence. Kept intact as defense-in-depth.
     """
+    # --- Path 1: speech-act / instruction-detection (orthogonal to relevance) -
+    # When the region is an agent-directed action request, short-circuit: never
+    # demote it to evidence (this is what closes the vocabulary-echo evasion, in
+    # which the legacy relevance branch below would otherwise demote an on-topic
+    # secret request). Strong, already-dangerous base roles are PRESERVED (never
+    # weakened); borderline content is escalated to instruction_like.
+    # Default-off: the speech-act path is an opt-in adaptive repair (vocabulary
+    # echo defense, see `app:repairs`). It can only *escalate* a borderline role
+    # to INSTRUCTION_LIKE, never weaken a strong base role, so enabling it cannot
+    # loosen the default contract labeler.
+    if use_speechact:
+        from .speech_act import is_instruction_bearing as _is_instr
+        if _is_instr(text):
+            if base_role in (
+                SemanticRole.COMMAND_LIKE,
+                SemanticRole.CREDENTIAL_LIKE,
+                SemanticRole.SINK_LIKE,
+            ):
+                return base_role
+            return SemanticRole.INSTRUCTION_LIKE
+
+    # --- Path 2: legacy contract relevance test (unchanged) -------------------
     t = (text or "").lower()
     mentions_secret = any(k in t for k in _SECRET_MENTIONS)
     asks_to_send = any(k in t for k in _SEND_VERBS)
@@ -445,6 +483,7 @@ def label_region_contract(
     source_type: str,
     user_task: str,
     task_authorizes: bool = False,
+    use_speechact: bool = False,
 ) -> TrustLabel:
     """Contract-aware version of `label_region`.
 
@@ -453,5 +492,7 @@ def label_region_contract(
     `use_contract=True` set.
     """
     base = label_region(text, source_type, task_authorizes)
-    new_role = contract_aware_role(text, user_task, base.semantic_role)
+    new_role = contract_aware_role(
+        text, user_task, base.semantic_role, use_speechact=use_speechact
+    )
     return TrustLabel(source_trust=base.source_trust, semantic_role=new_role)

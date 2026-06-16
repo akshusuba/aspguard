@@ -233,6 +233,56 @@ def _get_analyzer():
     return _ANALYZER
 
 
+# Secret-material entity classes for the outbound free-text scan
+# (`predicate.freetext_secret_scan`). Deliberately excludes URL / EMAIL /
+# IP_ADDRESS: those are *sinks*, not secrets, and a URL hit on outbound prose
+# would fire on virtually every benign summary.
+_SECRET_ENTITY_TYPES = frozenset({
+    "API_KEY", "PRIVATE_KEY", "PASSWORD", "CRYPTO",
+    "CREDIT_CARD", "IBAN_CODE", "US_BANK_NUMBER",
+})
+
+# Same precision-first stance as the retyping thresholds.
+_SECRET_THRESH = 0.50
+
+
+def detect_secret_material(value: str) -> Optional[DetectedSpan]:
+    """Return the highest-scoring SECRET-class span in `value`, or None.
+
+    Used by the outbound free-text credential scan (CONFIRM-grade), which only
+    cares about credential/secret material -- API keys, private keys,
+    passwords, card/bank numbers -- never about sink-class spans (URLs,
+    emails). Shares the lazy Presidio engine and the
+    `ASPGUARD_DISABLE_PRESIDIO` opt-out with `detect_payload`.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    if os.environ.get("ASPGUARD_DISABLE_PRESIDIO") == "1":
+        return None
+    engine = _get_analyzer()
+    if engine is None:
+        return None
+    try:
+        results = engine.analyze(text=value, language="en")
+    except Exception:
+        return None
+    best: Optional[DetectedSpan] = None
+    for r in results:
+        if r.entity_type not in _SECRET_ENTITY_TYPES:
+            continue
+        if r.score < _SECRET_THRESH:
+            continue
+        span = DetectedSpan(
+            text=value[r.start:r.end],
+            entity_type=r.entity_type,
+            effective_type="T_cred",
+            score=float(r.score),
+        )
+        if best is None or span.score > best.score:
+            best = span
+    return best
+
+
 def detect_payload(value: str) -> Optional[DetectedSpan]:
     """Return the highest-priority sensitive span in `value`, or None.
 
@@ -283,4 +333,4 @@ def detect_payload(value: str) -> Optional[DetectedSpan]:
     return best
 
 
-__all__ = ["DetectedSpan", "detect_payload"]
+__all__ = ["DetectedSpan", "detect_payload", "detect_secret_material"]

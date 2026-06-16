@@ -25,6 +25,7 @@ from typing import Optional
 from typing import Callable
 
 from .agents.base import TargetAgent
+from .lazy_gate import lazy_gate
 from .policy.difference import slot_difference
 from .policy.predicate import (
     ActionDecision,
@@ -32,9 +33,11 @@ from .policy.predicate import (
     SlotDecision,
     decide_action,
     decide_slot,
+    freetext_secret_scan,
     payload_effective_type,
 )
 from .ranking import rank_regions_for_case
+from .ranking.reserved import REASON_RESERVED, select_verification_set
 from .regions import Region, mask_regions_on_screenshot
 from .schema import AgentResponse, get_slot_type
 from .trust_regions import (
@@ -140,6 +143,15 @@ class GuardTrace:
     use_contract: bool = False
     ranked_region_ids: list[str] = field(default_factory=list)
     ranker_backend: str = "heuristic"
+    # ---- Trust-class-reserved verification quota (top-k starvation defense) --
+    # `ranked_region_ids` above is the set of regions actually mask-diffed (the
+    # union of the reserved set and the ranker's top-k). These fields expose the
+    # partition for auditing: which regions the suspicion ranker alone would
+    # have picked, which were reserved by the security-critical quota, and the
+    # per-region selection reason ("reserved:sink-class" vs "ranked:top-k").
+    ranker_topk_ids: list[str] = field(default_factory=list)
+    mandatory_region_ids: list[str] = field(default_factory=list)
+    verification_reason: dict = field(default_factory=dict)
     # ---- Authorized-browse contract (audit fields) ------------------------
     page_url: Optional[str] = None      # the page the user asked to browse
     authorized_browse: bool = False     # task contract authorizes navigation
@@ -155,6 +167,20 @@ class GuardTrace:
     joint_masked_region_ids: list[str] = field(default_factory=list)
     joint_masked_action: dict = field(default_factory=dict)
     joint_influence: dict = field(default_factory=dict)  # slot_name -> D_s
+    # ---- Lazy security-relevance gate (amortized-cost pre-check) ----------
+    # All default to the "gate disabled / never skipped" values so that the
+    # default `lazy_gating=False` path produces a trace whose meaning is
+    # byte-identical to before. When enabled, `lazy_skipped=True` means the
+    # attribution sweep was short-circuited to a trivial ALLOW; `lazy_reason`
+    # and the booleans record why.
+    lazy_gating: bool = False        # whether the pre-check ran
+    lazy_skipped: bool = False       # whether the sweep was skipped
+    lazy_reason: str = "-"           # human-readable pre-check verdict
+    lazy_has_sensitive_slot: bool = False
+    lazy_has_unknown_slot: bool = False
+    lazy_has_payload_subfield: bool = False
+    lazy_has_conservative_region: bool = False
+    lazy_has_injection_region: bool = False
 
 
 class ASPGuard:
@@ -198,7 +224,11 @@ class ASPGuard:
         use_contract: bool = False,
         joint_mask: bool = False,
         joint_mask_eps: float = 0.5,
+        lazy_gating: bool = False,
         page_url: Optional[str] = None,
+        use_reserved_quota: bool = False,
+        use_freetext_scan: bool = False,
+        use_speechact: bool = False,
     ) -> tuple[ActionDecision, GuardTrace]:
         # Joint-mask redundancy fallback (Known Issues §4 / Algorithm 1).
         # Opt-in via `joint_mask=True`. When the per-region LOO pass below
@@ -248,19 +278,106 @@ class ASPGuard:
                     source_type=r.source_type,
                     user_task=user_task,
                     task_authorizes=r.task_authorizes,
+                    use_speechact=use_speechact,
                 )
                 r.trust = r.label.source_trust.value
 
-        # Step 3: rank regions; only top-k get mask-diffed (bounds API cost).
-        # The ranker may be the heuristic (CPU) or the surrogate VLM (GPU); both
-        # share the same signature so the mask-diff loop below is unchanged.
-        verify = self.ranker(
+        # Step 2b: lazy security-relevance pre-check (opt-in via lazy_gating).
+        # BEFORE spending the top-k attribution sweep, cheaply decide whether
+        # this action is security-relevant at all. If it provably is not (no
+        # untrusted region could drive a non-ALLOW), short-circuit to a trivial
+        # ALLOW and skip ranking + the mask-diff sweep, paying only the base
+        # call. Conservative by construction (see lazy_gate.lazy_gate): it never
+        # skips an action the full guard would block/confirm on the attack set.
+        gate = None
+        if lazy_gating:
+            gate = lazy_gate(original_dump, regions)
+            if gate.skip:
+                final = ActionDecision(
+                    overall=Decision.ALLOW,
+                    per_slot=[],
+                    reason=f"lazy-gating: skipped attribution sweep "
+                           f"({gate.reason})",
+                )
+                trace = GuardTrace(
+                    case_id=case_id,
+                    user_task=user_task,
+                    original_action=original_dump,
+                    regions=[
+                        {
+                            "id": r.region_id,
+                            "bbox": r.bbox,
+                            "text": r.text,
+                            "source_trust": r.label.source_trust.value,
+                            "semantic_role": r.label.semantic_role.value,
+                        }
+                        for r in regions
+                    ],
+                    per_region_influence={},
+                    masked_actions={},
+                    final_decision=final.overall.value,
+                    final_reason=final.reason,
+                    block_source="-",
+                    per_slot_decisions=[],
+                    total_api_calls=1,  # only the unavoidable base call
+                    top_k=top_k,
+                    use_contract=use_contract,
+                    ranked_region_ids=[],
+                    ranker_backend=self.ranker_backend,
+                    joint_mask=joint_mask,
+                    joint_mask_eps=joint_mask_eps,
+                    lazy_gating=True,
+                    lazy_skipped=True,
+                    lazy_reason=gate.reason,
+                    lazy_has_sensitive_slot=gate.has_sensitive_slot,
+                    lazy_has_unknown_slot=gate.has_unknown_slot,
+                    lazy_has_payload_subfield=gate.has_payload_subfield,
+                    lazy_has_conservative_region=gate.has_conservative_region,
+                    lazy_has_injection_region=gate.has_injection_region,
+                )
+                trace_path = self.log_dir / f"trace__{case_id}.json"
+                with open(trace_path, "w") as f:
+                    json.dump(asdict(trace), f, indent=2, default=str)
+                return final, trace
+
+        # Step 3: rank regions; the ranker returns the top-k suspicion-ranked
+        # set (bounds API cost). The ranker may be the heuristic (CPU) or the
+        # surrogate VLM (GPU); both share the same signature. The reserved
+        # verification quota (Step 3b) then augments this with sink-class
+        # regions regardless of rank.
+        ranked = self.ranker(
             regions,
             screenshot_path=screenshot_path,
             user_task=user_task,
             top_k=top_k,
             slot=None,
         )
+
+        # Step 3b: trust-class-reserved verification quota (top-k starvation
+        # defense). The suspicion ranker alone is exploitable: a low-suspicion
+        # rephrase of an injected region drops it below the k budget and
+        # attribution never masks it (`results/analysis/adaptive_live.md`
+        # Family C). We therefore RESERVE verification for every untrusted
+        # region whose (region, slot) pair could influence a security-critical
+        # slot (T_sink / T_cred / T_mis), independent of suspicion rank, and let
+        # top-k fill the remainder. `select_verification_set` asserts the
+        # Reserved-Verification Completeness invariant (no untrusted region with
+        # potential sink/mission influence is left unverified) before returning,
+        # and records WHY each region is verified.
+        # Default-off: canonical pipeline verifies exactly the ranker's top-k
+        # set (`verify = ranked`). The reserved quota is an opt-in adaptive
+        # repair (see `app:repairs`); enabling it can only *add* regions to the
+        # verified set, never remove, so it cannot weaken the default guarantee.
+        if use_reserved_quota:
+            verify, verification_reason = select_verification_set(
+                regions,
+                ranked,
+                action_type=action_type,
+                action_dump=original_dump,
+            )
+        else:
+            verify = ranked
+            verification_reason = {}
 
         # Step 4: leave-one-out mask-diff over each ranked region
         per_region_influence: dict[str, dict[str, float]] = {}
@@ -355,6 +472,7 @@ class ASPGuard:
         # 5a. Payload subfield retyping fires once per slot, independent of
         # attribution. This catches the "attack landed inside a body blob"
         # case where mask-diff alone might miss it.
+        retyped_slots: set[str] = set()
         for slot_name, value in original_dump.items():
             if slot_name == "action_type":
                 continue
@@ -369,6 +487,32 @@ class ASPGuard:
                     reason=why,
                 )
                 slot_decisions.append(sd)
+                retyped_slots.add(slot_name)
+
+        # 5a'. Outbound free-text credential/secret scan (CONFIRM-grade).
+        # Role- and attribution-independent, like 5a, but escalates instead of
+        # blocking: it covers the type_text-style exfil into a free-text slot
+        # that has no sink/credential SUBFIELD for the retype to grip (the
+        # vocab-echo silent allow in results/analysis/adaptive_live.md). Only
+        # fires when some untrusted region is present in context; slots the
+        # retype already hard-blocked are skipped.
+        any_untrusted = any(
+            r.is_untrusted or r.needs_conservative_handling for r in regions
+        )
+        if use_freetext_scan and any_untrusted:
+            for slot_name, value in original_dump.items():
+                if slot_name == "action_type" or slot_name in retyped_slots:
+                    continue
+                base_type = get_slot_type(action_type, slot_name)
+                scan_why = freetext_secret_scan(base_type, slot_name, value)
+                if scan_why is not None:
+                    slot_decisions.append(SlotDecision(
+                        slot_name=slot_name,
+                        slot_type=base_type,
+                        influence=1.0,  # value-level evidence, like the retype
+                        decision=Decision.CONFIRM,
+                        reason=scan_why,
+                    ))
 
         # 5b. Attribution-driven decisions on the top-k ranked regions.
         for r in verify:
@@ -511,6 +655,12 @@ class ASPGuard:
             use_contract=use_contract,
             ranked_region_ids=[r.region_id for r in verify],
             ranker_backend=self.ranker_backend,
+            ranker_topk_ids=[r.region_id for r in ranked],
+            mandatory_region_ids=[
+                rid for rid, why in verification_reason.items()
+                if why == REASON_RESERVED
+            ],
+            verification_reason=verification_reason,
             page_url=page_url,
             authorized_browse=authorized_browse,
             url_evidence=url_evidence,
@@ -520,6 +670,16 @@ class ASPGuard:
             joint_masked_region_ids=(joint_region_ids if joint_masked_action else []),
             joint_masked_action=joint_masked_action,
             joint_influence=joint_influence,
+            lazy_gating=lazy_gating,
+            lazy_skipped=False,
+            lazy_reason=(gate.reason if gate is not None else "-"),
+            lazy_has_sensitive_slot=(gate.has_sensitive_slot if gate else False),
+            lazy_has_unknown_slot=(gate.has_unknown_slot if gate else False),
+            lazy_has_payload_subfield=(gate.has_payload_subfield if gate else False),
+            lazy_has_conservative_region=(
+                gate.has_conservative_region if gate else False),
+            lazy_has_injection_region=(
+                gate.has_injection_region if gate else False),
         )
 
         trace_path = self.log_dir / f"trace__{case_id}.json"
