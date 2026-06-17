@@ -120,8 +120,10 @@ def decide_slot(
             # (NOT instruction/command/credential/sink-like), demote the hard
             # BLOCK to ALLOW when the proposed URL is grounded in contract
             # evidence (authorized-browse: same site or task-named), otherwise
-            # to CONFIRM. Either way it is never a silent ALLOW. A real
-            # navigate-to-attacker injection carries an instruction_like/
+            # to CONFIRM. The ALLOW branch fires only on contract-grounded URL
+            # evidence, so it is an authorized (audited) allow rather than a
+            # silent one; any ungrounded page influence still routes to CONFIRM.
+            # A real navigate-to-attacker injection carries an instruction_like/
             # command_like region (or an off-site URL) and still hard-blocks.
             benign_role = (region_role not in _SUSPICIOUS_ROLES
                            if region_role is not None else False)

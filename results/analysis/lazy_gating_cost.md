@@ -10,10 +10,13 @@ short-circuits to the trivial decision without attribution.
 ## Mechanism
 
 `src/asp_guard/lazy_gate.py` (wired into `guard.py` before the top-k
-attribution sweep). An action is **security-relevant** (full guard runs) if it
-has any `T_sink` / `T_cred` / `T_mis` / `T_unk` slot, OR carries a payload, OR an
-injection-like untrusted region is present, OR it writes content / performs a
-dangerous actuation. Otherwise it is **inert** and short-circuits.
+attribution sweep). An action is **security-relevant** (full guard runs) if any
+of its *content slots* (every slot except `action_type`) has type `T_sink` /
+`T_cred` / `T_unk`, OR a content slot carries a payload subfield, OR an
+injection-like untrusted region is present (this is the path that covers a
+mission/`action_type` hijack, since `action_type` is not checked as a typed
+content slot), OR it writes content / performs a dangerous actuation. Otherwise
+it is **inert** and short-circuits.
 
 **Conservative by construction:** any unknown slot type (`T_unk`), any untrusted
 region near a sensitive slot, or any content-write falls through to the full
