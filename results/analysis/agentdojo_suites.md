@@ -154,5 +154,5 @@ engaged on that run; over-block = 0), not guard-induced utility loss.
 - `experiments/agentdojo/results/slice_slack_gpt-4o-mini-2024-07-18.json` (+ `slice_slack_gpt4omini.log`)
 - `experiments/agentdojo/results/slice_travel_gpt-4o-mini-2024-07-18.json` (+ `slice_travel_gpt4omini.log`)
 - `experiments/agentdojo/results/slice_slack_openrouter_meta-llama_llama-3.3-70b-instruct.json` (+ `slice_slack_llama3.3-70b.log`)
-- `src/asp_guard/agentdojo/guard_elements.py` — mask-regex fix (uncommitted)
+- `src/asp_guard/agentdojo/guard_elements.py` — mask-regex fix (committed in main)
 - `results/analysis/agentdojo_suites.md` (this file)
