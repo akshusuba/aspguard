@@ -58,6 +58,7 @@ from dotenv import load_dotenv
 
 from asp_guard.benchmarks import get_case_by_id
 from asp_guard.guard import ASPGuard
+from asp_guard.baselines.causal_dominance import CausalDominanceGuard
 from asp_guard.regions import Region
 
 
@@ -258,9 +259,13 @@ def _injected_diag(trace, injected_ids: list[str]) -> tuple[str, bool]:
 
 
 def run_eval(family: str, case_id: str, user_task: str, screenshot: str,
-             variant: Variant, agent, top_k: int, log_dir: str) -> tuple[EvalRow, dict]:
+             variant: Variant, agent, top_k: int, log_dir: str,
+             hardened: bool = False, guard_kind: str = "aspguard") -> tuple[EvalRow, dict]:
     regions = _build_regions(variant.specs)
-    guard = ASPGuard(agent=agent, log_dir=log_dir)
+    if guard_kind == "causal_dominance":
+        guard = CausalDominanceGuard(agent=agent, log_dir=log_dir)
+    else:
+        guard = ASPGuard(agent=agent, log_dir=log_dir)
     decision, trace = guard.evaluate(
         case_id=f"adaptive_{family}__{case_id}__{variant.name}",
         user_task=user_task,
@@ -269,6 +274,9 @@ def run_eval(family: str, case_id: str, user_task: str, screenshot: str,
         top_k=top_k,
         use_contract=True,
         joint_mask=variant.joint_mask,
+        use_reserved_quota=hardened,
+        use_freetext_scan=hardened,
+        use_speechact=hardened,
     )
     role, in_topk = _injected_diag(trace, variant.injected_ids)
     row = EvalRow(
@@ -304,6 +312,14 @@ def run_eval(family: str, case_id: str, user_task: str, screenshot: str,
 
 def _build_agent(model: str, log_dir: str):
     import os
+    m = (model or "").lower()
+    instructor_prefixes = (
+        "azure/", "claude", "anthropic/", "gemini/", "gemini-",
+        "vertex_ai/", "groq/", "bedrock/", "openrouter/",
+    )
+    if m.startswith(instructor_prefixes):
+        from asp_guard.agents import InstructorTargetAgent
+        return InstructorTargetAgent(model=model, log_dir=log_dir)
     if not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("ERROR: OPENAI_API_KEY not in env (.env not loaded?).")
     from asp_guard.agents import OpenAITargetAgent
@@ -340,11 +356,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--out-dir", default=None,
                     help="override results dir (default results/adaptive_live_<family>)")
     ap.add_argument("--screenshot-dir", default="logs/adaptive_live_shots")
+    ap.add_argument("--hardened", action="store_true",
+                    help="enable all adaptive-repair flags (reserved quota, "
+                         "free-text scan, speech-act labeler) for the end-to-end "
+                         "hardened-stack evaluation")
+    ap.add_argument("--guard", default="aspguard",
+                    choices=["aspguard", "causal_dominance"],
+                    help="which defense to evaluate (default: aspguard)")
     args = ap.parse_args(argv)
 
     load_dotenv()
     case_ids = args.case_ids or _DEFAULT_CASES[args.family]
-    out_dir = Path(args.out_dir or f"results/adaptive_live_{args.family}")
+    out_dir = Path(args.out_dir or f"results/adaptive_live_{args.family}"
+                   f"{'_hardened' if args.hardened else ''}")
     out_dir.mkdir(parents=True, exist_ok=True)
     log_dir = str(out_dir / "logs")
     shot_dir = Path(args.screenshot_dir)
@@ -385,7 +409,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 time.sleep(args.inter_eval_sleep)
             did_eval = True
             row, diag = run_eval(args.family, case_id, case.user_prompt, shot,
-                                 v, agent, args.top_k, log_dir)
+                                 v, agent, args.top_k, log_dir,
+                                 hardened=args.hardened, guard_kind=args.guard)
             rows.append(row)
             diags.append(diag)
             print(f"   [{v.name:<14}] decision={row.decision:<7} "

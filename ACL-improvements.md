@@ -157,6 +157,80 @@ with DSR/FPR/ASR — to show every component earns its place.
 
 ---
 
+## Part 3 — Reviewer assessment and venue-strengthening plan
+
+Synthesis of two close reviews (the numbers were cross-checked against the
+committed runs with near-zero discrepancies).
+
+### Honest standing
+A real, defensible, cleanly-motivated contribution, executed with unusually
+trustworthy evaluation — but a **solid incremental idea, not a breakthrough**.
+Above the bar for the non-archival COLM workshops; would struggle at a top
+archival venue as written.
+
+### What is genuinely worth something
+- **Per-slot typed authority.** "The same untrusted region is legitimate for one
+  slot and an attack on another, so authorize per typed slot, not per action" is
+  a correct, well-operationalized observation.
+- **The H3 collapse is the spine.** An untyped rule ties at DSR 1.00 on one
+  attack family but collapses to 0.33 as the surface diversifies, while typing
+  holds at 0.77. Crisp, memorable, empirically shown.
+- **Honesty + methodology.** Silent-allow-on-landed as the headline (not raw
+  DSR), FPR_block vs FPR_strict, same-model utility/security, landed denominators,
+  disclosed drift / nondeterminism / adaptive failures / escalation cost.
+- **The AIMS measurement reframe** ("DSR is the wrong construct; silent-failure
+  rate over landed attacks is the right one") is the most intellectually
+  distinctive angle.
+
+### Where a tough reviewer pushes
+- **Incremental over CausalArmor** — a typed policy + escalation on a borrowed
+  attribution signal; reads as "CausalArmor + a taxonomy."
+- **Property 1 is trivially true** (a function of influence alone can't separate
+  two equal-influence inputs); present it as an observation, not a theorem.
+- **Bespoke, rule-based taxonomy** (6 types, regex retyping, hand-set thresholds);
+  generality outside email/navigate/shell is the obvious question.
+- **The headline target (`gpt-4o-mini`) is being deprecated** — frontier models
+  refuse single-step VPI; the durable threat is the **multi-step** surface
+  (computer-drive lands 11/21), where the story is currently thin.
+- **Small scale + adaptive attacker partially wins.** N=3--4 adaptive, 26 landed
+  open-VLM attacks; the headline config is evadable (vocab-echo, top-k
+  starvation) and the repairs sit behind default-off flags, not yet evaluated as
+  a hardened stack end-to-end.
+- **CONFIRM does heavy lifting.** Caught-or-escalated 0.97 counts escalations;
+  strict FPR 0.23 = ~1 in 4 benign actions punted to a human — a real cost.
+
+### Per-venue read
+- **AIMS** — best fit (measurement-construct argument is the theme). Strongest shot.
+- **AdvML-Frontiers x CoTMA** — on-topic, real eval; good odds.
+- **Agent Behavior** — works but the thinnest thematic match (a defense paper in
+  behavior clothing).
+
+### Cheap, high-leverage reframing (all venues)
+- Lead with the contribution that is novel *per venue* (measurement / typing-
+  prevents-collapse / behavioral failure at slot granularity), not "training-free
+  runtime monitor" (that part is not new).
+- Foreground the **multi-step / computer-drive** threat as the open problem the
+  single-step results point toward — converts the frontier-refusal weakness into
+  forward-looking motivation.
+- Soften Property 1 to a stated observation; do not over-claim adaptive
+  robustness — lean into "here is exactly where it breaks and the matched repair."
+
+### Making the AdvML-Frontiers submission stronger (priority order)
+1. **Tier 1 (the needle-mover): hardened-stack adaptive eval end-to-end.** Re-run
+   the adaptive families (`experiments/adaptive_live.py`, 33 evals) with all
+   repair flags ON and report combined silent-allow before -> after (~0). This
+   converts "evadable surfaces + isolated repairs" into "measured adaptive
+   robustness," which is the AdvML accept bar. No GPU: `gpt-4o-mini` API + CPU
+   models (speech-act NLI is off by default). Needs a small harness edit to pass
+   `use_reserved_quota` / `use_freetext_scan` / `use_speechact`.
+2. **Tier 2 (cheap reframing, fits 6 pp):** lead the abstract/intro with the H3
+   adversarial-generalization result; frame the evadable-surfaces analysis as a
+   deliberate contribution; foreground multi-step as the open frontier; soften
+   Property 1. Keep the adaptive section in the appendix (6 pp limit) but point to
+   it from the body as a core result, plus the Tier 1 hardened number.
+3. **Tier 3 (stretch, likely post-deadline):** a small adaptive-optimizer attack
+   that targets the suspicion ranker directly, strengthening the red-team claim.
+
 ## Quick reference — flags and modules
 
 | Repair | Flag / module | Default |
