@@ -9,15 +9,18 @@ presentation details differ. All numbers trace to the same runs (see
 
 ## The three variants
 
-| Doc | File | Venue | Title |
+| Doc | File (candidate = `_v2`) | Venue | Title |
 |---|---|---|---|
-| **Doc 1** | `docs/colm_workshop_advml.tex` | AdvML-Frontiers (× CoTMA) | ASP-Guard: Per-Slot Typed Defense Against Prompt Injection in Computer-Use Agents |
-| **Doc 2** | `docs/colm_workshop_agent_behavior.tex` | Workshop on Agent Behavior | When Computer-Use Agents Act on the Wrong Instruction: Characterizing and Intervening on Prompt-Injected Behavior at the Action Slot |
-| **Doc 3** | `docs/colm_workshop_aims.tex` | AI Measurement Science (AIMS) | Measuring Prompt-Injection Defenses for Computer-Use Agents: Silent Failures, Landed Attacks, and the Block--Confirm Frontier |
+| **Doc 1** | `docs/colm_workshop_advml_v2.tex` | AdvML-Frontiers (× CoTMA) | ASP-Guard: Per-Slot Typed Defense Against Prompt Injection in Computer-Use Agents |
+| **Doc 2** | `docs/colm_workshop_agent_behavior_v2.tex` | Workshop on Agent Behavior | When Computer-Use Agents Act on the Wrong Instruction: Characterizing and Intervening on Prompt-Injected Behavior at the Action Slot |
+| **Doc 3** | `docs/colm_workshop_aims_v2.tex` | AI Measurement Science (AIMS) | Measuring Prompt-Injection Defenses for Computer-Use Agents: Silent Failures, Landed Attacks, and the Block--Confirm Frontier |
 
-`docs/master.tex` is the internal, venue-neutral superset (not submitted). The
-earlier `docs/colm_workshop.tex` base cut has been removed now that the three
-venue files (`colm_workshop_advml/_agent_behavior/_aims.tex`) are the sources.
+Each variant now has a **`_v1`** (the Shivank-approved baseline) and a **`_v2`**
+(identical except for the adaptive-robustness addition: the hardened-stack
+0/33 result, one appendix paragraph + one limitations sentence). Send Shivank
+v1 and v2 per venue; adopt v2 on his OK. `docs/master.tex` is the internal,
+venue-neutral superset (not submitted); the old `docs/colm_workshop.tex` base
+cut has been removed.
 
 ## De-AI / de-defensive pass (all three)
 
