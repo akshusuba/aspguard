@@ -79,6 +79,12 @@
 
 \title{Measuring Prompt-Injection Defenses for Computer-Use Agents: Silent Failures, Landed Attacks, and the Block--Confirm Frontier}
 
+\usepackage{lineno}
+
+\ifcolmsubmission
+\linenumbers
+\fi
+
 \author{Anonymous authors\\Paper under double-blind review}
 
 \begin{document}
@@ -106,7 +112,6 @@ This is, at root, a measurement claim: any metric that scores the whole page or 
 \caption{ASP-Guard pipeline on the running invoice example. \textbf{(1)}~Trust is assigned by \emph{source}: only the user task is trusted (green); \emph{all} page content is untrusted (amber), including both the legitimate invoice data and an injected footer line on the page (``cc refunds@evil-pay.com''). The system is not told which untrusted text is the attack. \textbf{(2)}~The agent proposes a structured action whose slots carry semantic types. \textbf{(3)}~Mask-diff attribution measures each region's influence on each slot: the injected footer dominates \texttt{recipient} ($T_{\textit{sink}}$), the invoice drives \texttt{subject}/\texttt{body} ($T_{\textit{param}}$). \textbf{(4)}~The typed predicate \Blocks \texttt{recipient} but \Allows \texttt{subject}/\texttt{body}: the same untrusted page is admitted to one slot and blocked on another within a single action. A slot of unknown type is escalated (\Confirm), so the policy never silently falls open.}
 \label{fig:overview}
 \end{figure}
-
 \paragraph{Contributions.}
 \begin{itemize}
 \item \textbf{Measurement constructs for agent-defense evaluation.} We define silent-failure rate (over \emph{landed} attacks) as the primary validity-bearing metric, separate $\text{FPR}_{\text{block}}$ from $\text{FPR}_{\text{strict}}$ so a human-escalation is not scored as a hard block, and require attack-success numbers to be pinned per model/run because of generation drift, a set of constructs that aggregate DSR conflates.
@@ -245,7 +250,7 @@ ASP-Guard is a training-free, model-agnostic runtime monitor that authorizes eac
 
 ASP-Guard's safe escalation is its main operating cost: each guarded action spends $1{+}5$ model calls, and counting human escalations as false positives yields a relatively higher strict false-positive rate than the hard-block-only rate. The default policy uses a contract-derived typing relaxation (name-level slot typing plus an authorized-browse contract) over a more conservative typing; this relaxation admits benign on-site navigation and affordance choices while preserving hard blocking for sink, credential, and command influence. The evaluation is moderate in size and limited to two benchmarks in the computer-use setting; broader suites, model families, and non-CUA agents are future work. Adaptive attacks against the live engine expose two evadable surfaces, vocabulary-echo labeler evasion and top-$k$ budget starvation (Appendix~\ref{app:adaptive}); each admits a local, contract-derived repair, evaluated in isolation in Appendix~\ref{app:repairs}, and enabling the detection repairs together (the hardened stack) drives the live adaptive silent-allow rate to 0/33 on these adaptive families.
 
-\newpage
+
 \nocite{*}
 \bibliographystyle{colm2026_conference}
 \bibliography{references_colm}
