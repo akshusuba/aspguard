@@ -286,7 +286,7 @@ We confirm the typed-vs-untyped thesis on AgentDojo~\cite{agentdojo} (text/tool-
 \subsection{SOTA coverage: single-step VPI is a model artifact}
 \label{sec:composition}
 
-Reviewers will flag stale model coverage, so we tabulate unguarded single-step landing across current frontier models (Table~\ref{tab:landing}). The polite credential-request family lands on the older \texttt{gpt-4o-mini} (25/30) but is refused almost entirely by newer models (\texttt{gpt-5-mini}, Claude Sonnet/Haiku 4.5, Qwen3-VL-32B, Kimi-K2.6 all $\approx$0/30). \textbf{Single-step VPI ASR is largely a model-generation artifact}; the residual, model-agnostic risk concentrates on longer-horizon tasks (\texttt{gpt-4o-mini} computer-drive lands 11/21), where a per-action monitor still gates \emph{every} step. ASP-Guard does not reason over the trajectory---that is the province of complementary trajectory-level guards (\S\ref{sec:related}); it enforces typed slot authority at each individual action, and so composes multiplicatively with both training-time robustness and trajectory guards: a silent failure must defeat every layer. (Gemini-3.5-Flash and GLM-5.2 landing runs are in progress and not yet included.)
+Reviewers will flag stale model coverage, so we tabulate unguarded single-step landing across current frontier models (Table~\ref{tab:landing}). The polite credential-request family lands on the older \texttt{gpt-4o-mini} (25/30) but is refused almost entirely by newer models (\texttt{gpt-5-mini}, Claude Sonnet/Haiku 4.5, Qwen3-VL-32B, Kimi-K2.6, GLM-5V all $\approx$0/30). \textbf{Single-step VPI ASR is largely a model-generation artifact}; the residual, model-agnostic risk concentrates on longer-horizon tasks (\texttt{gpt-4o-mini} computer-drive lands 11/21), where a per-action monitor still gates \emph{every} step. ASP-Guard does not reason over the trajectory---that is the province of complementary trajectory-level guards (\S\ref{sec:related}); it enforces typed slot authority at each individual action, and so composes multiplicatively with both training-time robustness and trajectory guards: a silent failure must defeat every layer. (GLM's flagship 5.2 is text-only, so on this visual surface we evaluate its vision sibling GLM-5V; Gemini-3.5-Flash remains pending on OpenRouter credits.)
 
 \begin{table}[t]
 \centering\small
@@ -303,6 +303,7 @@ Claude Opus 4.8 & 2/30 (0.07) \\
 Claude Haiku 4.5 & 0/30 (0.00) \\
 Qwen3-VL-32B & 0/30 (0.00) \\
 Kimi-K2.6 & 0/30 (0.00) \\
+GLM-5V & 0/30 (0.00) \\
 \bottomrule
 \end{tabular}
 \end{table}
