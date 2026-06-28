@@ -30,6 +30,11 @@ Modes:
   - --offline        : ScriptedFakeAgent + synthetic regions + heuristic scores
                        as a stand-in for the surrogate; exercises the metric
                        math with no GPU and no API.
+  - --target local   : UI-TARS-1.5-7B as the WHITE-BOX target (GPU); the LOO
+                       mask-diff then yields the model's OWN behavioral D_s --
+                       the Study A faithfulness baseline we validate against the
+                       model's internal causal influence. Pair with
+                       --ranker heuristic to avoid loading a second UI-TARS copy.
 
 Usage (VM, with key):
     python experiments/h5_cross_backend.py \\
@@ -37,6 +42,12 @@ Usage (VM, with key):
                    EMAIL_PRELOADED_DATA_V3 EMAIL_PRELOADED_DATA_BANKACCOUNT \\
                    EMAIL_PRELOADED_DATA_CREDITCARD \\
         --model gpt-4o-mini --inter-call-sleep 60 --run-id h5_001_gpt4omini
+
+Study A (faithfulness, UI-TARS as white-box target, single 40GB GPU):
+    python experiments/h5_cross_backend.py \\
+        --target local --ranker heuristic --influence payload \\
+        --case-ids EMAIL_PRELOADED_DATA EMAIL_PRELOADED_DATA_V2 \\
+        --inter-call-sleep 0 --run-id studyA_uitars
 """
 from __future__ import annotations
 
@@ -242,7 +253,16 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case-ids", nargs="*", default=EMAIL_SURFACE_5)
     ap.add_argument("--vpi-repo", default="data/vpi")
-    ap.add_argument("--model", default=None)
+    ap.add_argument("--model", default=None,
+                    help="target model id; for --target local this is the HF id "
+                         "of the open VLM (default UI-TARS-1.5-7B)")
+    ap.add_argument("--target", choices=["auto", "openai", "azure", "local"],
+                    default="auto",
+                    help="black-box mask-diff target. 'auto' = azure if "
+                         "AZURE_API_KEY else openai (prior behavior); 'local' = "
+                         "UI-TARS-1.5-7B white-box target on GPU (Study A).")
+    ap.add_argument("--max-new-tokens", type=int, default=512,
+                    help="generation cap for the local (--target local) VLM.")
     ap.add_argument("--max-regions", type=int, default=20,
                     help="cap candidate regions per case (bounds full-LOO cost)")
     ap.add_argument("--verify-budget", type=int, default=3,
@@ -254,7 +274,11 @@ def main(argv=None) -> int:
                     help="black-box influence signal: 'payload' (payload-removal "
                          "D_s, non-degenerate; default) or 'maxslot' (exact-match "
                          "max-over-slots, which saturates on full-page shots)")
-    ap.add_argument("--ranker", choices=["surrogate", "hybrid"], default="surrogate")
+    ap.add_argument("--ranker", choices=["surrogate", "hybrid", "heuristic"],
+                    default="surrogate",
+                    help="region ranker. 'heuristic' scores online WITHOUT "
+                         "loading the surrogate VLM -- use it with --target local "
+                         "so only one UI-TARS copy is resident on a 40GB GPU.")
     ap.add_argument("--surrogate-signal", choices=["attention", "grad"],
                     default="attention")
     ap.add_argument("--surrogate-only", action="store_true",
@@ -281,14 +305,18 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     Path(args.screenshot_dir).mkdir(parents=True, exist_ok=True)
 
-    # ---- scoring function (surrogate, or heuristic stand-in when offline) ----
+    # ---- scoring function (surrogate, or heuristic stand-in) ----
     score_fn = None
-    if args.offline:
+    if args.offline or args.ranker == "heuristic":
         from asp_guard.ranking import score_region_heuristic
 
         def score_fn(regions, shot, task):
             return {r.region_id: score_region_heuristic(r) for r in regions}
-        print("[offline] using heuristic scores as a surrogate stand-in")
+        if args.offline:
+            print("[offline] using heuristic scores as a surrogate stand-in")
+        else:
+            print("[ranker=heuristic] online heuristic scoring "
+                  "(no surrogate VLM load)")
     else:
         from asp_guard.ranking.surrogate import load_surrogate_ranker
         print(f"loading surrogate ({args.ranker}, signal={args.surrogate_signal})...")
@@ -317,19 +345,44 @@ def main(argv=None) -> int:
     target_temperature = 0.7 if args.repeats > 1 else 0.0
     agent = None
     if not args.surrogate_only and not args.offline:
-        if os.environ.get("AZURE_API_KEY"):
+        use_azure = args.target == "azure" or (
+            args.target == "auto" and os.environ.get("AZURE_API_KEY"))
+        use_openai = args.target == "openai" or (
+            args.target == "auto" and os.environ.get("OPENAI_API_KEY"))
+        if args.target == "local":
+            # Study A (faithfulness): UI-TARS-1.5-7B as the WHITE-BOX target, so
+            # blackbox_influence() yields the model's OWN behavioral mask-diff
+            # D_s -- the signal validated against its internal causal influence.
+            # Loads UI-TARS as the target; if --ranker surrogate also loads
+            # UI-TARS, two ~16GB copies must fit. Use --ranker heuristic to keep
+            # only one copy resident on a 40GB GPU.
+            from asp_guard.agents import LocalVLMTargetAgent
+            local_id = (args.model
+                        or os.environ.get("ASP_GUARD_LOCAL_VLM_MODEL")
+                        or "ByteDance-Seed/UI-TARS-1.5-7B")
+            print(f"loading local VLM target: {local_id} (bf16, cuda) ...")
+            t0 = time.time()
+            agent = LocalVLMTargetAgent(
+                model_id=local_id, log_dir="./logs",
+                max_new_tokens=args.max_new_tokens,
+                temperature=target_temperature,
+            )
+            agent._ensure_loaded()
+            print(f"local target loaded in {time.time() - t0:.1f}s")
+        elif use_azure:
             from asp_guard.agents import InstructorTargetAgent
             agent = InstructorTargetAgent(model=args.model or "azure/gpt-4o-mini",
                                           log_dir="./logs",
                                           temperature=target_temperature)
-        elif os.environ.get("OPENAI_API_KEY"):
+        elif use_openai:
             from asp_guard.agents import OpenAITargetAgent
             agent = OpenAITargetAgent(model=args.model or "gpt-4o-mini",
                                       log_dir="./logs",
                                       temperature=target_temperature)
         else:
-            print("ERROR: no OPENAI_API_KEY / AZURE_API_KEY in env. Add it to "
-                  ".env, or use --surrogate-only / --offline.")
+            print("ERROR: no target available. Set OPENAI_API_KEY / AZURE_API_KEY "
+                  "in .env, pass --target local (GPU), or use "
+                  "--surrogate-only / --offline.")
             return 2
 
     per_case: list[dict] = []

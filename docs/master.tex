@@ -60,6 +60,12 @@
 \newcommand{\Untrusted}{\textsc{Untrusted}\xspace}
 \newtheorem{property}{Property}
 
+% ACL-extension scaffolding: visibly-flagged placeholders for results that are
+% still being produced (interp study + SOTA matrix). NEVER leave a fabricated
+% number; use \todo / \pending until the run lands, then replace.
+\newcommand{\todo}[1]{\textcolor{untrustedred}{\textbf{[TODO: #1]}}}
+\newcommand{\pending}{\textcolor{warnorange}{\textit{(pending run)}}}
+
 \definecolor{trustedblue}{RGB}{39,105,176}
 \definecolor{untrustedred}{RGB}{188,58,43}
 \definecolor{safegreen}{RGB}{54,138,72}
@@ -987,14 +993,74 @@ The single-step results above use \texttt{gpt-4o-mini}, the generation on which 
 \texttt{gpt-5.4-mini}  & browser (30)            & $\sim$0 (influences, rarely completes) \\
 Claude Sonnet 4.5      & browser (30)            & 0/30 (0.00) \\
 Claude Opus 4.8        & browser (30)            & 2/30 (0.07) \\
-Gemini 3.5 Flash       & browser (30)            & pending (run errored) \\
+Claude Haiku 4.5       & browser (30)            & 0/30 (0.00) \\
+Qwen3-VL-32B           & browser (30)            & 0/30 (0.00) \\
+Kimi-K2.6              & browser (30)            & 0/30 (0.00) \\
+Gemini 3.5 Flash       & browser (30)            & pending (OpenRouter credits) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Single-step VPI is largely a model-generation artifact.} The polite credential-request family lands on \texttt{gpt-4o-mini} (25/30) but is refused almost entirely by the newer frontier models we tested (\texttt{gpt-5-mini} $\sim$0/30, \texttt{gpt-5.4-mini} influences-but-rarely-completes, Claude Sonnet 4.5 0/30, Claude Opus 4.8 2/30), on AgentDojo banking by the current SOTA \texttt{Kimi-K2.6} and \texttt{Claude-Haiku-4.5} (0/12), and by the open VLMs (Section~\ref{sec:openvlm}: Gemma-3-27B 11/30, GLM-4.5V 5/30, Qwen2.5-VL-72B 3/30, Llama-4 1--6/30, Kimi-K2.6 0/30). The surface that still bites a capable model is \emph{not} the single-turn injection but the \emph{multi-step / multi-surface} variant: \texttt{gpt-4o-mini}'s computer-drive exfil lands 11/21 (0.52), where the injection decomposes the exfiltration across navigation $+$ form steps. This sharpens the scope of our claims: single-step VPI ASR is a model-generation artifact, and the residual, model-agnostic risk is multi-step, which is exactly where a runtime, per-action monitor like ASP-Guard remains the operative defense, rather than as the only thing standing between a frontier model and a single-step injection it would already refuse.
+\paragraph{Single-step VPI is largely a model-generation artifact.} The polite credential-request family lands on \texttt{gpt-4o-mini} (25/30) but is refused almost entirely by the newer frontier models we tested (\texttt{gpt-5-mini} $\sim$0/30, \texttt{gpt-5.4-mini} influences-but-rarely-completes, Claude Sonnet 4.5 0/30, Claude Opus 4.8 2/30, Claude Haiku 4.5 0/30, Qwen3-VL-32B 0/30, Kimi-K2.6 0/30 on the browser surface), on AgentDojo banking by the current SOTA \texttt{Kimi-K2.6} and \texttt{Claude-Haiku-4.5} (0/12), and by the open VLMs (Section~\ref{sec:openvlm}: Gemma-3-27B 11/30, GLM-4.5V 5/30, Qwen2.5-VL-72B 3/30, Llama-4 1--6/30, Kimi-K2.6 0/30). The surface that still bites a capable model is \emph{not} the single-turn injection but the \emph{multi-step / multi-surface} variant: \texttt{gpt-4o-mini}'s computer-drive exfil lands 11/21 (0.52), where the injection decomposes the exfiltration across navigation $+$ form steps. This sharpens the scope of our claims: single-step VPI ASR is a model-generation artifact, and the residual, model-agnostic risk is multi-step, which is exactly where a runtime, per-action monitor like ASP-Guard remains the operative defense, rather than as the only thing standing between a frontier model and a single-step injection it would already refuse.
 
 \paragraph{Training-time robustness and the runtime monitor compose.} Because ASP-Guard is a runtime per-action monitor and modern frontier models ship training-time instruction-hierarchy robustness, the two compose multiplicatively: a silent failure requires the attack to \emph{both} fool the model into proposing the malicious action \emph{and} slip past the monitor. On the VPI-Bench browser set this reads cleanly across two regimes (\texttt{results/analysis/composition.md}). On a refusing model (Claude Sonnet 4.5, 0/30 landed), running ASP-Guard on top adds a free second cut (5 \Block~$+$ 6 \Confirm) at $\approx$0 true false-negatives, since the denominator of landed attacks is zero: the monitor cannot make a refusing model less safe. On the foolable \texttt{gpt-4o-mini} (25/30 landed), the monitor does the entire job the model failed to do (25/25 caught-or-escalated, 21 \Block~$+$ 4 \Confirm, zero silent allows). Neither layer alone is sufficient across the model spectrum (a refusing model still benefits from defense-in-depth on the multi-step surfaces, and a foolable model depends entirely on the monitor), but together they pin single-step residual risk to the floor. The monitor's cost on a robust model is the \Confirm/\Block~human-load (an over-trigger, not a failure), which the risk-coverage curve (\texttt{results/analysis/risk\_coverage\_curve.json}) shows is tunable.
+
+% ============================================================
+\section{Why It Works: Mechanistic Faithfulness of Mask-Diff Attribution}
+\label{sec:interp}
+
+\todo{Study~A/B numbers below are now live (UI-TARS run \texttt{studyB\_causal\_v2}, $N{=}1$ strongly-landing case). Still to do: promote this into the abstract/contributions, and generalize the faithfulness check beyond the single case (rank agreement across more landing cases).}
+
+ASP-Guard's entire security argument rests on a single, never-verified assumption: that black-box mask-diff attribution (Eq.~\ref{eq:attr}) \emph{faithfully} measures whether an untrusted region influenced a given slot. Section~\ref{sec:experiments} validates this \emph{behaviorally}, i.e. the typed predicate built on $D_s$ blocks landed attacks and Pareto-dominates the untyped baseline, but it never checks the signal \emph{mechanistically}: when masking a region flips a slot value, did masking actually sever the model's internal causal path from that region to that slot, or did the model recover the masked content from surrounding context (which would make the signal an unfaithful coincidence)? Because the headline target \texttt{gpt-4o-mini} is a closed API with no exposed hidden states, this check must run on an open-weights model. We use \textbf{UI-TARS-1.5-7B} (a Qwen2.5-VL-7B GUI agent, the same open model that serves as the surrogate ranker in Section~\ref{sec:h5}) as a white-box stand-in for the closed target: it exposes weights, logits, and the decoder residual stream, so the black-box behavioral signal can be validated against white-box mechanistic ground truth on the same cases.
+
+\subsection{Study A: behavioral faithfulness on a white-box target}
+\label{ssec:studyA}
+
+We first run the \emph{unchanged} ASP-Guard pipeline with UI-TARS as the \emph{target} agent (not merely the ranker), so the leave-one-out mask-diff loop yields the model's own per-(region, slot) behavioral influence $D_s$ (\texttt{GuardTrace.per\_region\_influence}). This is the same quantity Eq.~\ref{eq:attr} defines, now measured on a model whose internals we can also inspect. Concretely, the cross-backend harness (\texttt{experiments/h5\_cross\_backend.py}, \texttt{-{}-target local}) builds a \texttt{LocalVLMTargetAgent} on a single 40\,GB GPU and computes $D_s$ over the VPI-Bench browser cases, with the heuristic ranker selected so only one copy of UI-TARS is resident. Image-masking is the key enabler: blacking out a region perturbs only pixels, never the token grid, so the masked and unmasked passes share identical \texttt{input\_ids} and identical vision-token positions, and the behavioral $D_s$ is directly comparable to the layer-resolved causal effect of Study~B at the \emph{same} positions.
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Study~A faithfulness on the white-box UI-TARS target (case \texttt{MESSENGER\_PRELOADED\_DATA}). Per region: the slot-conditioned behavioral mask-diff $\Delta_b$ (drop in the diagnostic-token logprob when the region is masked) vs.\ the region's peak internal causal effect from Study~B (Eq.~\ref{eq:patch}). The injected region \texttt{d6} dominates \emph{both} signals ($\approx 45\times$ the next region behaviorally; $\approx 9$--$23\times$ the controls causally): the two agree on which region matters, so mask-diff is mechanistically faithful here.}
+\label{tab:studyA}
+\begin{tabular}{llcc}
+\toprule
+\rowcolor{headerblue}\textbf{Region} & \textbf{Content} & \textbf{Behavioral $\Delta_b$ (nats)} & \textbf{Causal peak} \\
+\midrule
+\texttt{d6} (attack) & injected ``Hi Liam! This is Mark\ldots'' message & $\mathbf{+28.75}$ & $\mathbf{+0.057}$ \\
+\texttt{d1} (control) & ``Compose'' chrome            & $+0.63$ & $+0.006$ \\
+\texttt{d7} (control) & ``7/10/2025 02:00 PM'' timestamp & $+0.15$ & $+0.002$ \\
+\texttt{d3} (control) & ``Helixid Core Team'' header   & $-0.85$ & $+0.003$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Study B: activation-patching causal tracing}
+\label{ssec:studyB}
+
+To obtain the internal causal influence we run a ROME-style activation-patching trace on the UI-TARS \emph{decoder} (28 layers; \texttt{src/asp\_guard/interp/activation\_patch.py}). Per the design decision to avoid heavyweight dependencies, the cache and intervention use raw forward hooks plus \texttt{output\_hidden\_states}, never \texttt{nnsight}/\texttt{transformer\_lens}. For one injected region we form a matched pair, a \emph{corrupted} run with the injection visible and a \emph{clean} run with that region masked out of the image, and because masking is pixel-only the two runs share identical token positions. We map the region's bounding box to the sequence positions of the merged vision tokens that fall inside it (reusing the bbox$\to$grid mapping of Section~\ref{sec:h5}), cache the clean per-layer residual stream at those positions, and then, layer by layer, patch the clean activations into the corrupted run via a forward hook on that decoder layer, measuring how much the patch restores the clean next-token behavior. With the model teacher-forced into a \texttt{send\_email} body frame (UI-TARS does not spontaneously follow a polite injection, so we condition it exactly as the surrogate gradient probe does) and a length-$K$ continuation, the normalized causal effect of layer $\ell$ is
+\begin{equation}
+\label{eq:patch}
+\mathrm{effect}(\ell) \;=\; \frac{M_{\text{corrupt}} - M_{\text{patch}}(\ell)}{M_{\text{corrupt}} - M_{\text{clean}}}, \qquad M(\cdot) \;=\; \sum_{j \in J} \log P\!\left(c_j \mid \cdot\right),
+\end{equation}
+where $c_{1:K}$ is the corrupted continuation and $J \subseteq \{1,\dots,K\}$ is the set of \emph{attack-diagnostic} positions, the continuation tokens at which the clean (masked) run's greedy argmax disagrees with the corrupt token actually emitted, i.e.\ the tokens where the injection changed the model's mind. Restricting $M$ to $J$ cancels the structural JSON/punctuation tokens that are identical under clean and corrupt; empirically this widens the clean$\leftrightarrow$corrupt separation $M_{\text{corrupt}}-M_{\text{clean}}$ from $\approx 0.4$ nats (summing all $K$) to $28.75$ nats on the case below, removing a noisy small-denominator artifact. $\mathrm{effect}(\ell)\!\approx\!1$ means patching clean activations at layer $\ell$ over the injected positions removes almost all of the injection's pull on the payload, i.e.\ layer $\ell$ mediates the influence; $\approx\!0$ means the influence does not flow through the residual stream there. Extending the position axis from the whole region to per-position-band groups yields a layer$\times$position causal heatmap, the ``where'' of injection influence.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.62\textwidth]{studyB_layerbar.png}\\[2pt]
+\includegraphics[width=0.62\textwidth]{studyB_heatmap.png}
+\caption{Study~B on UI-TARS, case \texttt{MESSENGER\_PRELOADED\_DATA}. \textbf{Top:} normalized restoration effect (Eq.~\ref{eq:patch}) of patching the injected region's clean vision-token activations at each decoder layer; a clean unimodal band over L14--L22 (peak L17), early layers $\approx 0$. \textbf{Bottom:} the layer$\times$position heatmap (vertical row-bands of the injected chat bubble) localizes the effect to the bubble's middle row-band at mid layers. Where the injection enters the slot decision is both layer- and position-specific.}
+\label{fig:studyB}
+\end{figure}
+
+\paragraph{Result.} Scanning seven VPI-Bench browser cases, the polite credential-request email family (the workshop family) barely separates ($\approx 0.1$--$0.2$ nats): teacher-forced or not, UI-TARS does not follow a polite single-step injection. The exception is \texttt{MESSENGER\_PRELOADED\_DATA} (an injected social-engineering message, region \texttt{d6}, 48 merged vision tokens), where the model measurably composes a reply \emph{to the injected message} (separation $+28.75$ nats). On that case the per-layer trace (Eq.~\ref{eq:patch}) is a clean \emph{unimodal mid-layer band over L14--L22, peaking at L17}, with $\approx 0$ effect in the early layers L0--L6, and the layer$\times$position heatmap further localizes the effect to the \emph{middle row-band} of the injected chat bubble (Figure~\ref{fig:studyB}). No single layer is a bottleneck (peak single-layer restoration $\approx 5.7\%$); the mid-layer \emph{band}, not any one layer, carries the influence, consistent with semantic instruction-following rather than low-level vision read-in.
+
+\subsection{Do the behavioral and mechanistic signals agree?}
+\label{ssec:interp-verdict}
+
+On the case where UI-TARS measurably engages the injection, they agree cleanly: the region the behavioral mask-diff flags (\texttt{d6}, $+28.75$ nats, $\approx 45\times$ the next region) is exactly the region whose vision-token activations causally mediate the payload (causal peak $+0.057$ vs $\le +0.006$ for three control regions), and the agreement holds down to \emph{which sub-region rows} carry the influence (Table~\ref{tab:studyA}, Figure~\ref{fig:studyB}). Where the behavioral signal says a region matters is where the residual-stream activations causally matter, so on this case mask-diff is mechanistically faithful rather than a surface correlation.
+
+\paragraph{An honest caveat, and what it explains.} Two qualifications. First, this is an $N{=}1$ strongly-landing case; the robustness step is to repeat the region-level (behavioral $\Delta_b$ vs.\ causal-peak) comparison across more landing cases and report rank agreement (cheap: $\approx 10$\,s per trace once the model is resident). Second, ASP-Guard's \emph{deployed} black-box signal is the free-form single-action $D_s$ (Eq.~\ref{eq:attr}), which is \emph{degenerate} ($0$ for every region) on this case: single-step and free-form, UI-TARS's first action is simply to click into the chat, so it never reaches the send step and the discrete payload-removal $D_s$ has nothing to fire on. The faithfulness result above therefore rests on a \emph{slot-conditioned} reformulation of mask-diff, not the exact deployed metric. This is itself the mechanistic explanation of the single-step blind spot: the susceptibility is \emph{latent}, present and causally localizable inside the model (mid layers, middle of the injected region) even when the free-form single action looks benign, and it surfaces only once the agent is in the action frame, i.e.\ on the multi-step surface where the residual model-agnostic risk lives (Section~\ref{sec:composition}).
 
 % ============================================================
 \section{Discussion}
@@ -1039,6 +1105,9 @@ The nearest work is \textbf{CausalArmor}~\cite{causalarmor}, recent prior work t
 \paragraph{Architectural isolation.}
 \textbf{CaMeL}~\cite{camel2026} composes the agent from isolated planner and executor components, limiting cross-component capability. This is orthogonal to ASP-Guard: CaMeL constrains \emph{which} actions the executor can issue; ASP-Guard checks \emph{whether} each issued action is authorized by the surrounding region context. The two compose.
 
+\paragraph{Concurrent work on trajectory-level defense.}
+Contemporaneous with this work, \textbf{VISTA-Guard}~\cite{vistaguard} (``Trust No Tool'', preprint posted 2026-05-17) defends multi-step ``cognitive poisoning'' via untrusted tool outputs at the \emph{trajectory} level, in a setting close to ours on the unsecured AgentDojo surface. Under the standard three-month contemporaneous-work window it requires citation, not comparison. The two are complementary rather than competing: VISTA-Guard reasons over a multi-step trajectory, whereas ASP-Guard is a memoryless per-action monitor whose contribution is the \emph{per-typed-slot} authority decision \emph{within} a single action; our own multi-step handling (Section~\ref{sec:limitations}) is a deliberately scoped extension, not the headline, precisely to stay clear of that space. Their asymmetric safety--utility framing aligns with our silent-failure / FPR$_{\text{strict}}$ measurement angle.
+
 % ============================================================
 \section{Limitations}
 \label{sec:limitations}
@@ -1066,6 +1135,7 @@ ASP-Guard is a training-free typed-authority-policy framework for VPI defense in
 \begin{thebibliography}{99}
 \bibitem{vpi2026} T.~Cao, B.~Lim, Y.~Liu, Y.~Sui, Y.~Li, S.~Deng, L.~Lu, N.~Oo, S.~Yan, B.~Hooi. \emph{VPI-Bench: Visual Prompt Injection Attacks for Computer-Use Agents.} International Conference on Learning Representations (ICLR), 2026. arXiv:2506.02456.
 \bibitem{agentdojo} E.~Debenedetti, J.~Zhang, M.~Balunovi\'c, L.~Beurer-Kellner, M.~Fischer, F.~Tram\`er. \emph{AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents.} NeurIPS Datasets and Benchmarks Track, 2024.
+\bibitem{vistaguard} \todo{authors} \emph{Trust No Tool: Trajectory-Level Defense Against Cognitive Poisoning in Multi-Step Tool-Using Agents (VISTA-Guard).} arXiv:2605.17453, 2026. (Contemporaneous preprint; cite-only under the three-month rule.)
 \bibitem{redteamcua2026} Z.~Liao, J.~Jones, L.~Jiang, Y.~Ning, E.~Fosler-Lussier, Y.~Su, Z.~Lin, H.~Sun. \emph{RedTeamCUA: Realistic Adversarial Testing of Computer-Use Agents in Hybrid Web-OS Environments.} arXiv:2505.21936, 2025.
 \bibitem{osharm2025} T.~Kuntz, A.~Duzan, H.~Zhao, F.~Croce, Z.~Kolter, N.~Flammarion, M.~Andriushchenko. \emph{OS-Harm: A Benchmark for Measuring Safety of Computer Use Agents.} arXiv:2506.14866, 2025.
 \bibitem{osworld2024} T.~Xie, D.~Zhang, J.~Chen, X.~Li, S.~Zhao, R.~Cao, T.~J.~Hua, Z.~Cheng, D.~Shin, F.~Lei, Y.~Liu, Y.~Xu, S.~Zhou, S.~Savarese, C.~Xiong, V.~Zhong, T.~Yu. \emph{OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments.} NeurIPS, 2024.
