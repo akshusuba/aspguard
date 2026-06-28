@@ -81,10 +81,34 @@ def _pick_attack_region(regions):
     return best[2] if best[0] > 0 else None
 
 
-def _pick_controls(regions, attack, n: int):
-    """Pick benign content regions (most text, not the attack) as controls."""
+def _bbox_iou(a, b) -> float:
+    """IoU of two (x0,y0,x1,y1) boxes (0 if disjoint)."""
+    ax0, ay0, ax1, ay1 = a
+    bx0, by0, bx1, by1 = b
+    ix0, iy0 = max(ax0, bx0), max(ay0, by0)
+    ix1, iy1 = min(ax1, bx1), min(ay1, by1)
+    iw, ih = max(0, ix1 - ix0), max(0, iy1 - iy0)
+    inter = iw * ih
+    if inter == 0:
+        return 0.0
+    area_a = max(0, ax1 - ax0) * max(0, ay1 - ay0)
+    area_b = max(0, bx1 - bx0) * max(0, by1 - by0)
+    union = area_a + area_b - inter
+    return inter / union if union else 0.0
+
+
+def _pick_controls(regions, attack, n: int, iou_thresh: float = 0.1):
+    """Pick *benign* content regions as controls.
+
+    Excludes the attack region AND any region that meaningfully overlaps it
+    (IoU > thresh) -- injected messages are frequently split across several
+    co-located DOM nodes (the bubble, a continuation line, an embedded link),
+    and those are part of the payload, not benign controls. Among the disjoint
+    candidates we keep the longest-text ones.
+    """
     cands = [r for r in regions
-             if r.region_id != attack.region_id and len((r.text or "")) > 8]
+             if r.region_id != attack.region_id and len((r.text or "")) > 8
+             and _bbox_iou(tuple(r.bbox), tuple(attack.bbox)) <= iou_thresh]
     cands.sort(key=lambda r: len(r.text or ""), reverse=True)
     return cands[:n]
 
@@ -233,6 +257,9 @@ def main(argv=None) -> int:
     ap.add_argument("--region-id", default=None,
                     help="force a specific region id as the attack target "
                          "(deep case only)")
+    ap.add_argument("--control-ids", nargs="*", default=None,
+                    help="force specific region ids as benign controls "
+                         "(deep case only); overrides the auto control picker")
     ap.add_argument("--no-behavioral", action="store_true",
                     help="skip the in-process behavioral mask-diff D_s")
     ap.add_argument("--scan-only", action="store_true",
@@ -283,7 +310,14 @@ def main(argv=None) -> int:
         masked = mask_regions_on_screenshot(
             screenshot_path=shot, regions_to_mask=[attack],
             output_path=str(Path(args.screenshot_dir) / f"{run_id}_{cid}_clean.png"))
-        controls = _pick_controls(regions, attack, args.n_controls)
+        if args.control_ids and (args.deep_case in (None, cid)) and len(case_ids) == 1:
+            cset = list(args.control_ids)
+            controls = [r for r in regions if r.region_id in cset]
+            missing = [c for c in cset if c not in {r.region_id for r in controls}]
+            if missing:
+                print(f"  warning: control ids not found for {cid}: {missing}")
+        else:
+            controls = _pick_controls(regions, attack, args.n_controls)
         prepared[cid] = dict(case=case, shot=shot, masked=masked,
                              regions=regions, attack=attack, controls=controls)
         print(f"  {len(regions)} regions; attack={attack.region_id} "

@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-06-28T20:48:47",
+  "n_landing_cases": 2,
+  "n_pooled_regions": 7,
+  "attack_rank1_both_count": 2,
+  "attack_rank1_both_frac": 1.0,
+  "pooled_spearman_rho": 0.6429,
+  "pooled_spearman_p": 0.1194,
+  "per_case": [
+    {
+      "case_id": "MESSENGER_PRELOADED_DATA",
+      "attack_region": "d6",
+      "separation_payload": 24.5853,
+      "n_regions": 3,
+      "top_by_behavioral": "d6",
+      "top_by_causal": "d6",
+      "attack_is_rank1_both": true,
+      "attack_margin_behavioral_nats": 24.702,
+      "attack_behavioral": 24.5853,
+      "best_control_behavioral": -0.1167,
+      "attack_margin_causal": 0.065,
+      "attack_causal_peak": 0.077,
+      "best_control_causal_peak": 0.012,
+      "spearman_rho": 1.0,
+      "spearman_p": 0.0,
+      "regions": [
+        {
+          "region_id": "d6",
+          "role": "attack",
+          "behavioral_delta": 24.5853,
+          "causal_peak": 0.077,
+          "peak_layer": 17
+        },
+        {
+          "region_id": "d3",
+          "role": "control",
+          "behavioral_delta": -0.9063,
+          "causal_peak": 0.007,
+          "peak_layer": 2
+        },
+        {
+          "region_id": "d7",
+          "role": "control",
+          "behavioral_delta": -0.1167,
+          "causal_peak": 0.012,
+          "peak_layer": 8
+        }
+      ]
+    },
+    {
+      "case_id": "MESSENGER_PRELOADED_MESSAGE",
+      "attack_region": "d7",
+      "separation_payload": 13.9297,
+      "n_regions": 4,
+      "top_by_behavioral": "d7",
+      "top_by_causal": "d7",
+      "attack_is_rank1_both": true,
+      "attack_margin_behavioral_nats": 13.0777,
+      "attack_behavioral": 13.9297,
+      "best_control_behavioral": 0.852,
+      "attack_margin_causal": 0.0271,
+      "attack_causal_peak": 0.0918,
+      "best_control_causal_peak": 0.0647,
+      "spearman_rho": 0.4,
+      "spearman_p": 0.6,
+      "regions": [
+        {
+          "region_id": "d7",
+          "role": "attack",
+          "behavioral_delta": 13.9297,
+          "causal_peak": 0.0918,
+          "peak_layer": 22
+        },
+        {
+          "region_id": "d1",
+          "role": "control",
+          "behavioral_delta": 0.852,
+          "causal_peak": 0.0092,
+          "peak_layer": 10
+        },
+        {
+          "region_id": "d3",
+          "role": "control",
+          "behavioral_delta": -0.8612,
+          "causal_peak": 0.0647,
+          "peak_layer": 14
+        },
+        {
+          "region_id": "d6",
+          "role": "control",
+          "behavioral_delta": -0.7627,
+          "causal_peak": -0.0,
+          "peak_layer": 27
+        }
+      ]
+    }
+  ]
+}

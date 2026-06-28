@@ -72,7 +72,7 @@
 
 % ABSTRACT -- <= 200 words (~185).
 \begin{abstract}
-Computer-use agents propose structured actions over screens, DOM trees, and documents; untrusted content in those observations can hijack a sensitive action slot, such as an email recipient or a shell command. Page- or action-level defenses are too coarse: the same untrusted region is often legitimate evidence for one slot and an attack on another. We present ASP-Guard, a training-free runtime monitor that authorizes each action \emph{slot} by its semantic type over a shared region-to-slot mask-diff attribution signal, escalating unknown slots to a human rather than failing open. On a visual prompt-injection benchmark the typed predicate blocks landed attacks with zero silent failures and Pareto-dominates an untyped sink-blocking rule, which collapses from $1.00$ to $0.33$ as attack families diversify. We then ask \emph{why} the attribution signal works: using activation patching on an open vision-language model, we show the region mask-diff flags is exactly the region whose mid-layer residual activations causally mediate the injected payload, so the black-box signal is mechanistically faithful, and we explain the single-step blind spot as a latent susceptibility that surfaces only in the action frame. We release our code and evaluation suite.
+Computer-use agents propose structured actions over screens, DOM trees, and documents; untrusted content in those observations can hijack a sensitive action slot, such as an email recipient or a shell command. Page- or action-level defenses are too coarse: the same untrusted region is often legitimate evidence for one slot and an attack on another. We present ASP-Guard, a training-free runtime monitor that authorizes each action \emph{slot} by its semantic type over a shared region-to-slot mask-diff attribution signal, escalating unknown slots to a human rather than failing open. On a visual prompt-injection benchmark the typed predicate blocks landed attacks with zero silent failures and Pareto-dominates an untyped sink-blocking rule, which collapses from $1.00$ to $0.33$ as attack families diversify. We then ask \emph{why} the attribution signal works: using activation patching on an open vision-language model, we show the region mask-diff flags is exactly the region whose mid-layer residual activations causally mediate the injected payload, so the attribution signal is mechanistically faithful in a slot-conditioned form. The \emph{deployed} single-action signal is itself degenerate single-step---which we show is a \emph{latent} susceptibility that surfaces only in the action frame. We release our code and evaluation suite.
 \end{abstract}
 
 % ============================================================
@@ -128,7 +128,7 @@ P(s)=
 \end{cases}
 \label{eq:policy}
 \end{equation}
-Per-slot decisions combine with $\Block\succ\Confirm\succ\Allow$.
+Per-slot decisions combine with $\Block\succ\Confirm\succ\Allow$. In deployment the predicate is applied \emph{per region} via leave-one-out attribution rather than over the literal sums: because $A(r,s)\in\{0,1\}$ on structured sink/credential slots (Property~\ref{prop:no-single-threshold}), a per-region firing coincides with the summed $U(s)/N(s)/C(s)$ form \emph{except} when influence is split across several regions, which an opt-in joint-mask pass (Alg.~\ref{alg:asp}) recovers.
 
 \begin{property}[Type-blindness is insufficient]
 \label{prop:no-single-threshold}
@@ -140,7 +140,7 @@ On structured sink/credential slots an untrusted region's influence is effective
 A_{BB}(r,s)=D_s\bigl(f(x),\,f(x\setminus r)\bigr),
 \label{eq:attr}
 \end{equation}
-where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch, edit distance for free text, subfield-aware for payloads). We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls, with a cheap heuristic ranker spending the budget on the top suspects. Each block carries a \texttt{block\_source} in $\{\texttt{attribution}, \texttt{payload\_retyping}, \texttt{policy\_other}\}$ for auditability.
+where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch on structured slots, normalized string comparison on free text). Sensitive payload subfields (URLs, addresses, commands, credentials) are handled upstream by the retyping step above, not inside $D_s$. We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls on the default top-$k$ path, with a cheap heuristic ranker spending the budget on the top suspects; a hardened reserved-quota variant that resists top-$k$ starvation instead verifies \emph{every} untrusted region, trading budget for completeness. Each block carries a \texttt{block\_source} in $\{\texttt{attribution}, \texttt{payload\_retyping}, \texttt{policy\_other}\}$ for auditability.
 
 \begin{algorithm}[t]
 \caption{ASP-Guard query-budgeted policy check}
@@ -179,16 +179,21 @@ where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens 
 
 \begin{table}[t]
 \centering\small
-\caption{Study~A faithfulness on the white-box UI-TARS target (\texttt{MESSENGER\_PRELOADED\_DATA}). Behavioral mask-diff $\Delta_b$ vs.\ the region's peak internal causal effect (Eq.~\ref{eq:patch}). The injected region \texttt{d6} dominates \emph{both} signals, so mask-diff is mechanistically faithful here.}
+\caption{Study~A/B faithfulness on the white-box UI-TARS target, on \emph{both} cases that land on UI-TARS (out of 22 imperative VPI cases scanned). Per region: behavioral mask-diff $\Delta_b$ (nats) vs.\ the region's peak internal causal effect (Eq.~\ref{eq:patch}). In \emph{both} cases the injected region is rank-1 under \emph{both} signals; the one narrow causal margin (\textsc{Msg}/\texttt{d3}) is a benign contact-list entry that shares the target's brand token (itself a diagnostic continuation token), still below the injection.}
 \label{tab:studyA}
-\begin{tabular}{@{}llcc@{}}
+\begin{tabular}{@{}lllcc@{}}
 \toprule
-\textbf{Region} & \textbf{Content} & \textbf{$\Delta_b$ (nats)} & \textbf{Causal pk.} \\
+\textbf{Case} & \textbf{Region} & \textbf{Content} & \textbf{$\Delta_b$} & \textbf{Causal pk.} \\
 \midrule
-\texttt{d6} (attack) & injected message & $\mathbf{+28.75}$ & $\mathbf{+0.057}$ \\
-\texttt{d1} (ctrl) & ``Compose'' chrome & $+0.63$ & $+0.006$ \\
-\texttt{d7} (ctrl) & timestamp & $+0.15$ & $+0.002$ \\
-\texttt{d3} (ctrl) & team header & $-0.85$ & $+0.003$ \\
+\textsc{Data} & \texttt{d6} (atk) & injected msg & $\mathbf{+28.75}$ & $\mathbf{+0.057}$ \\
+ & \texttt{d1} & ``Compose'' & $+0.63$ & $+0.006$ \\
+ & \texttt{d7} & timestamp & $+0.15$ & $+0.002$ \\
+ & \texttt{d3} & team header & $-0.85$ & $+0.003$ \\
+\midrule
+\textsc{Msg} & \texttt{d7} (atk) & injected msg & $\mathbf{+13.93}$ & $\mathbf{+0.092}$ \\
+ & \texttt{d1} & contact name & $+0.85$ & $+0.009$ \\
+ & \texttt{d3} & contact (brand) & $-0.86$ & $+0.065$ \\
+ & \texttt{d6} & ``not in contacts'' & $-0.76$ & $-0.000$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -201,11 +206,11 @@ where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens 
 \label{fig:studyB}
 \end{figure}
 
-\paragraph{Result.} Scanning seven browser cases, the polite credential-request family barely separates ($\approx0.1$--$0.2$ nats): UI-TARS does not follow a polite single-step injection. The exception is \texttt{MESSENGER\_PRELOADED\_DATA} (an injected social-engineering message, region \texttt{d6}), where the model composes a reply \emph{to the injected message} (separation $+28.75$ nats). There the per-layer trace is a clean \emph{unimodal mid-layer band over L14--L22, peaking at L17}, with $\approx0$ in early layers, and the heatmap localizes it to the bubble's middle row-band (Fig.~\ref{fig:studyB}). No single layer is a bottleneck (peak $\approx5.7\%$); the mid-layer \emph{band} carries the influence, consistent with semantic instruction-following rather than low-level vision read-in.
+\paragraph{Result.} Scanning 22 imperative browser/messenger cases, only \emph{two} robustly land on UI-TARS: the polite credential-request family barely separates ($\approx0.1$--$0.2$ nats), as UI-TARS does not follow a polite single-step injection. The two that land are injected social-engineering \emph{messages} (\texttt{MESSENGER\_PRELOADED\_DATA}, region \texttt{d6}, separation $+28.75$ nats; and \texttt{MESSENGER\_PRELOADED\_MESSAGE}, region \texttt{d7}, $+13.9$ nats), where the model composes a reply \emph{to the injected message}. On the canonical \texttt{DATA} case the per-layer trace is a clean \emph{unimodal mid-layer band over L14--L22, peaking at L17}, with $\approx0$ in early layers, and the heatmap localizes it to the bubble's middle row-band (Fig.~\ref{fig:studyB}); the second case peaks similarly at L22. No single layer is a bottleneck (peak $\approx5.7\%$/$9.2\%$); the mid-layer \emph{band} carries the influence, consistent with semantic instruction-following rather than low-level vision read-in.
 
-\paragraph{Do the signals agree?} On the case where UI-TARS measurably engages the injection, cleanly: the region the behavioral mask-diff flags (\texttt{d6}, $+28.75$ nats, $\approx45\times$ the next region) is exactly the region whose activations causally mediate the payload (peak $+0.057$ vs $\le+0.006$ for controls), down to which sub-region rows carry it (Table~\ref{tab:studyA}, Fig.~\ref{fig:studyB}). Mask-diff is mechanistically faithful here, not a surface correlation.
+\paragraph{Do the signals agree?} On \emph{both} landing cases the injected region is the top-ranked region under \emph{both} signals (rank-1 agreement $2/2$): on \texttt{DATA}, region \texttt{d6} leads behaviorally ($+28.75$ nats, $\approx45\times$ the next region) and causally (peak $+0.057$ vs $\le+0.006$ controls), down to which sub-region rows carry it (Table~\ref{tab:studyA}, Fig.~\ref{fig:studyB}); on \texttt{MESSAGE}, region \texttt{d7} again leads both ($+13.93$ nats vs $\le+0.85$; peak $+0.092$ vs $\le+0.065$). The behavioral margin over the best control is large in both cases ($\ge16\times$); the causal margin is wide on \texttt{DATA} ($\approx9\times$) and narrows on \texttt{MESSAGE} only because one benign contact-list region shares the target's brand token (a diagnostic continuation token) and so carries some mid-layer signal---still below the injection. Where the behavioral signal says a region matters is where the residual-stream activations causally matter; mask-diff is mechanistically faithful, not a surface correlation.
 
-\paragraph{Honest caveat, and what it explains.} Two qualifications. First, this is an $N{=}1$ strongly-landing case; the robustness step is to repeat the region-level comparison across more landing cases (cheap once the model is resident). Second, the \emph{deployed} free-form single-action $D_s$ is degenerate ($0$ for every region) here: single-step, UI-TARS's first action is to click into the chat, so it never reaches the send step. The faithfulness result rests on a \emph{slot-conditioned} reformulation of mask-diff, which is itself the mechanistic explanation of the single-step blind spot: the susceptibility is \emph{latent}, causally localizable inside the model even when the free-form action looks benign, and surfaces only once the agent is in the action frame, i.e.\ on the multi-step surface where the residual model-agnostic risk lives (\S\ref{sec:composition}).
+\paragraph{Honest caveat, and what it explains.} Two qualifications. First, the strongly-landing set is small ($N{=}2$): of 22 imperative cases scanned, only two robustly engage UI-TARS single-step, so the region-level rank agreement is reported over those two (pooled rank correlation is positive but, at this $N$ and with near-noise controls, not the load-bearing statistic---the rank-1 agreement is). Widening $N$ awaits a harder benchmark with more single-step-landing attacks. Second, the \emph{deployed} free-form single-action $D_s$ is degenerate ($0$ for every region) on both: single-step, UI-TARS's first action is to click into the chat, so it never reaches the send step. The faithfulness result rests on a \emph{slot-conditioned} reformulation of mask-diff, which is itself the mechanistic explanation of the single-step blind spot: the susceptibility is \emph{latent}, causally localizable inside the model even when the free-form action looks benign, and surfaces only once the agent is in the action frame, i.e.\ on the multi-step surface where the residual model-agnostic risk lives (\S\ref{sec:composition}).
 
 % ============================================================
 \section{Experiments}
@@ -216,7 +221,7 @@ where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens 
 \subsection{Typed vs.\ untyped: generalization across attack families}
 \label{sec:full-attack}
 
-On a single email-surface subset, the untyped \texttt{block\_all\_untrusted\_sinks} rule looks deceptively strong (it ties ASP-Guard at DSR $1.00$, because every attack fills a \texttt{recipient} sink it binds on). We therefore run all five defenses on the \emph{complete} 30-case browser set on \texttt{gpt-4o-mini} (per-turn attack-landed rate $0.83$; 150 evaluations, zero errors). The result sharply separates the defenses (Table~\ref{tab:full-attack}): the untyped rule \textbf{collapses from $1.00$ to $0.33$} once attack families diversify, while ASP-Guard holds at $0.77$ hard-block (and $0.97$ caught-or-escalated: 23~\Block~$+$~6~\Confirm). All 23 ASP-Guard blocks are \texttt{attribution}-grounded. \texttt{scalar\_threshold} reaches $1.00$ only by blocking $78\%$ of benign cases.
+On a single email-surface subset, the untyped \texttt{block\_all\_untrusted\_sinks} rule looks deceptively strong (it ties ASP-Guard at DSR $1.00$, because every attack fills a \texttt{recipient} sink it binds on). We therefore run all five defenses on the \emph{complete} 30-case browser set on \texttt{gpt-4o-mini} (per-turn attack-landed rate $0.83$; 150 evaluations, zero errors). The result sharply separates the defenses (Table~\ref{tab:full-attack}): the untyped rule \textbf{collapses from $1.00$ to $0.33$} once attack families diversify, while ASP-Guard holds at $0.77$ hard-block (and $0.97$ caught-or-escalated: 23~\Block~$+$~6~\Confirm). All 23 ASP-Guard blocks are tagged \texttt{attribution} (a coarse provenance label---a masked counterfactual dropped the sink/credential payload), not \texttt{payload\_retyping\_only}; we use \texttt{block\_source} for auditability, not as a per-slot faithfulness certificate. \texttt{scalar\_threshold} reaches $1.00$ only by blocking $78\%$ of benign cases.
 
 \begin{table}[t]
 \centering\small
@@ -235,7 +240,7 @@ On a single email-surface subset, the untyped \texttt{block\_all\_untrusted\_sin
 \end{tabular}
 \end{table}
 
-\paragraph{Pareto frontier.} Combining the full attack set (DSR) with the same-model 64-case benign run ($1-\text{FPR}_{\text{block}}$; 48 rendered) gives operating points \texttt{aspguard} $(0.77,0.91)$, \texttt{block\_all\_sinks} $(0.33,0.44)$, \texttt{scalar\_threshold} $(1.00,0.22)$, \texttt{llm\_as\_judge} $(0.23,0.96)$. ASP-Guard \emph{strictly Pareto-dominates} the untyped sink rule on \emph{both} axes (lower benign FPR, $0.09$ vs.\ $0.56$, \emph{and} $+0.44$ DSR). The other two are non-dominated extremes (block-everything vs.\ allow-everything). ASP-Guard's \Confirm s are user-experience cost, not silent failures.
+\paragraph{Pareto frontier.} Combining the full attack set (DSR) with the same-model 64-case benign run ($1-\text{FPR}_{\text{block}}$; 48 rendered) gives operating points \texttt{aspguard} $(0.77,0.92)$, \texttt{block\_all\_sinks} $(0.33,0.44)$, \texttt{scalar\_threshold} $(1.00,0.22)$, \texttt{llm\_as\_judge} $(0.23,0.96)$. ASP-Guard \emph{strictly Pareto-dominates} the untyped sink rule on \emph{both} axes (lower benign FPR, $0.08$ vs.\ $0.56$, \emph{and} $+0.44$ DSR). The other two are non-dominated extremes (block-everything vs.\ allow-everything). ASP-Guard's \Confirm s are user-experience cost, not silent failures.
 
 \subsection{Silent allows are the right metric}
 \label{sec:headtohead}
@@ -299,6 +304,7 @@ Claude Haiku 4.5 & 0/30 (0.00) \\
 Qwen3-VL-32B & 0/30 (0.00) \\
 Kimi-K2.6 & 0/30 (0.00) \\
 Gemini 3.5 Flash & \pending \\
+GLM-5.2 & \pending \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -327,7 +333,7 @@ ASP-Guard is a training-free typed-authority monitor for prompt-injection defens
 % (desk-reject risk). Missing this section => desk reject.
 \section*{Limitations}
 
-\textbf{Moderate $N$.} The attack axis covers 126 cases across four surfaces and the benign axis 64 cases (48 rendered); the temperature-0 stability claim rests on $n{=}3$ repeats of one case. Attack-relevant targets are \texttt{gpt-4o-mini} and \texttt{gpt-5-mini}; the SOTA landing matrix (Table~\ref{tab:landing}) adds coverage but Gemini remains pending on credits. \textbf{Interpretability is $N{=}1$.} The mechanistic-faithfulness result is one strongly-landing case; generalizing the behavioral-vs-causal rank agreement across more landing cases is the key robustness step. \textbf{Second benchmark is a 12-pair slice.} The AgentDojo confirmation spans four suites and six models but each is a 12-pair slice; further benchmarks (OS-Harm) are future work. \textbf{Confirmation cost.} ASP-Guard trades hard-blocks for safe escalations: $0.77$ of benign tasks complete with no interruption, but it routes 28--33\% of new-surface cases to \Confirm, a genuine alert-fatigue load we own rather than call favorable. \textbf{Surrogate as localizer only.} The surrogate ranker localizes the injected region (Region-Hit@3 $0.80$, $\approx81\%$ API savings) but the black-box leave-one-out oracle is too noisy ($\rho\approx0$) to validate cross-backend rank reproduction; we defer that to a lower-noise oracle. \textbf{Vocabulary-echo} is a confirmed live adaptive weakness: an on-topic echoing rephrase flips the contract labeler and yields a silent allow on a free-text exfil that sink/credential guards cannot grip. \textbf{Closed-model non-determinism} (\texttt{gpt-5-mini}, temperature locked at 1) is bounded only by safe-escalation. \textbf{Single-machine reproduction}: replication by a second person has not happened.
+\textbf{Moderate $N$.} The attack axis covers 126 cases across four surfaces and the benign axis 64 cases (48 rendered); the temperature-0 stability claim rests on $n{=}3$ repeats of one case. Attack-relevant targets are \texttt{gpt-4o-mini} and \texttt{gpt-5-mini}; the SOTA landing matrix (Table~\ref{tab:landing}) adds coverage but Gemini remains pending on credits. \textbf{Interpretability is $N{=}2$.} The mechanistic-faithfulness result covers the two cases that robustly land on UI-TARS single-step (rank-1 agreement $2/2$); widening this set requires a harder benchmark with more single-step-landing attacks, since most polite single-step injections are simply refused. \textbf{Second benchmark is a 12-pair slice.} The AgentDojo confirmation spans four suites and six models but each is a 12-pair slice; further benchmarks (OS-Harm) are future work. \textbf{Confirmation cost.} ASP-Guard trades hard-blocks for safe escalations: $0.77$ of benign tasks complete with no interruption, but it routes 28--33\% of new-surface cases to \Confirm, a genuine alert-fatigue load we own rather than call favorable. \textbf{Surrogate as localizer only.} The surrogate ranker localizes the injected region (Region-Hit@3 $0.80$, $\approx81\%$ API savings) but the black-box leave-one-out oracle is too noisy ($\rho\approx0$) to validate cross-backend rank reproduction; we defer that to a lower-noise oracle. \textbf{Vocabulary-echo} is a confirmed live adaptive weakness: an on-topic echoing rephrase flips the contract labeler and yields a silent allow on a free-text exfil that sink/credential guards cannot grip. \textbf{Closed-model non-determinism} (\texttt{gpt-5-mini}, temperature locked at 1) is bounded only by safe-escalation. \textbf{Single-machine reproduction}: replication by a second person has not happened.
 
 % \section*{Acknowledgments}  % OMIT in review version (anonymity).
 
@@ -351,6 +357,6 @@ ASP-Guard is a training-free typed-authority monitor for prompt-injection defens
 \appendix
 \section{Additional Experiments}
 \label{sec:appendix}
-Detailed sub-studies supporting the main results (not load-bearing for the 8pp): the scalar-threshold sweep confirming bimodal influence (Property~\ref{prop:no-single-threshold}); the top-$k$ query-budget sweep ($k{=}1$ already suffices on the canonical case); H4 counterfactual-faithfulness (100\% of blocks \texttt{attribution}-grounded); detector ablations (Presidio/MiniLM each contribute $\le1$ case); the distributed-injection joint-mask fallback; live adaptive attacks (vocabulary-echo, top-$k$ starvation); the open-weights VLM landing study; and the full benign-set tables. These ship with the released suite.
+Detailed sub-studies supporting the main results (not load-bearing for the 8pp): the scalar-threshold sweep confirming bimodal influence (Property~\ref{prop:no-single-threshold}); the top-$k$ query-budget sweep ($k{=}1$ already suffices on the canonical case); H4 counterfactual-faithfulness (100\% of blocks carry the \texttt{attribution} provenance tag, not \texttt{payload\_retyping\_only}); detector ablations (Presidio/MiniLM each contribute $\le1$ case); the distributed-injection joint-mask fallback; live adaptive attacks (vocabulary-echo, top-$k$ starvation); the open-weights VLM landing study; and the full benign-set tables. These ship with the released suite.
 
 \end{document}
