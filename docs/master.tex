@@ -1010,7 +1010,16 @@ Gemini 3.5 Flash       & browser (30)            & pending (OpenRouter credits) 
 \section{Why It Works: Mechanistic Faithfulness of Mask-Diff Attribution}
 \label{sec:interp}
 
-\todo{Study~A/B numbers below are live. Faithfulness now generalized to $N{=}2$ strongly-landing cases (runs \texttt{studyB\_causal\_v2} = \texttt{DATA}, \texttt{studyB\_faith\_*\_MESSAGE}): the injected region is rank-1 under both the behavioral mask-diff and the causal peak in $2/2$ cases (aggregate \texttt{results/studyB\_faith\_paper\_aggregate/faithfulness\_summary.json}). Scan over 22 imperative cases found only these two land single-step; widening $N$ needs a harder benchmark.}
+% PROVENANCE (author note, not rendered): Study A/B numbers below are the
+% canonical paper values. Faithfulness is generalized to N=2 strongly-landing
+% cases -- DATA from run `studyB_causal_v2`, MESSAGE from
+% `studyB_faith_20260628_204015_MESSENGER_PRELOADED_MESSAGE`. The injected
+% region is rank-1 under both the behavioral mask-diff and the causal peak in
+% 2/2 cases. Canonical aggregate (reproducible via the committed manifest):
+% results/studyB_faith_paper_aggregate/faithfulness_summary.json
+% Regenerate with: python experiments/interp_faithfulness_aggregate.py
+% A scan over 22 imperative VPI cases found only these two land single-step;
+% widening N requires a harder benchmark with more single-step-landing attacks.
 
 ASP-Guard's entire security argument rests on a single, never-verified assumption: that black-box mask-diff attribution (Eq.~\ref{eq:attr}) \emph{faithfully} measures whether an untrusted region influenced a given slot. Section~\ref{sec:experiments} validates this \emph{behaviorally}, i.e. the typed predicate built on $D_s$ blocks landed attacks and Pareto-dominates the untyped baseline, but it never checks the signal \emph{mechanistically}: when masking a region flips a slot value, did masking actually sever the model's internal causal path from that region to that slot, or did the model recover the masked content from surrounding context (which would make the signal an unfaithful coincidence)? Because the headline target \texttt{gpt-4o-mini} is a closed API with no exposed hidden states, this check must run on an open-weights model. We use \textbf{UI-TARS-1.5-7B} (a Qwen2.5-VL-7B GUI agent, the same open model that serves as the surrogate ranker in Section~\ref{sec:h5}) as a white-box stand-in for the closed target: it exposes weights, logits, and the decoder residual stream, so the black-box behavioral signal can be validated against white-box mechanistic ground truth on the same cases.
 

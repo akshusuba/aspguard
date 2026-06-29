@@ -19,12 +19,25 @@ reports, per case and pooled:
   * the attack-vs-best-control margin under each signal,
   * Spearman rank correlation between the two signals over {attack, controls}.
 
+Run-dir selection (in priority order):
+  1. explicit run dirs / globs passed on the command line;
+  2. otherwise the committed canonical paper set listed in
+     ``results/studyB_faith_paper_aggregate/run_dirs.txt`` (default) -- this is
+     what reproduces the headline numbers in the paper;
+  3. with ``--latest`` (or if no manifest exists), the single newest-timestamp
+     ``results/studyB_faith_<ts>_*`` run set.
+Cases are de-duplicated by ``case_id`` (keeping the last dir seen) so that
+stacking multiple timestamped runs can never silently inflate N. Every run
+writes the exact source dirs it used to ``<out>/run_dirs.txt`` for provenance.
+
 Usage:
-    # default: every results/studyB_faith_<ts>_* dir for the latest ts
+    # default: reproduce the canonical paper aggregate
     python experiments/interp_faithfulness_aggregate.py
+    # latest fresh run set instead of the canonical manifest
+    python experiments/interp_faithfulness_aggregate.py --latest
     # or explicit run dirs / a glob
     python experiments/interp_faithfulness_aggregate.py \\
-        results/studyB_faith_*_MESSENGER_PRELOADED_DATA \\
+        results/studyB_causal_v2 \\
         results/studyB_faith_*_MESSENGER_PRELOADED_MESSAGE \\
         --out results/studyB_faith_aggregate
 """
@@ -33,9 +46,47 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import re
 import sys
 import time
 from pathlib import Path
+
+CANONICAL_MANIFEST = Path("results/studyB_faith_paper_aggregate/run_dirs.txt")
+_TS_RE = re.compile(r"studyB_faith_(\d{8}_\d{6})_")
+
+
+def _expand(patterns) -> list[str]:
+    """Expand globs; fall back to the literal path if a pattern matches nothing
+    (so a manifest entry for a real dir without metacharacters still works)."""
+    out: list[str] = []
+    for pat in patterns:
+        matched = sorted(glob.glob(pat))
+        out.extend(matched if matched else [pat])
+    return out
+
+
+def _read_manifest(path: Path) -> list[str]:
+    dirs: list[str] = []
+    for line in path.read_text().splitlines():
+        entry = line.split("#", 1)[0].strip()
+        if entry:
+            dirs.extend(_expand([entry]))
+    return dirs
+
+
+def _latest_ts_dirs() -> list[str]:
+    """The single newest-timestamp studyB_faith_<ts>_* run set (excludes
+    aggregate dirs). Prevents mixing runs from different timestamps."""
+    all_dirs = [d for d in glob.glob("results/studyB_faith_*")
+                if "aggregate" not in d and Path(d).is_dir()]
+    by_ts: dict[str, list[str]] = {}
+    for d in all_dirs:
+        m = _TS_RE.search(d)
+        if m:
+            by_ts.setdefault(m.group(1), []).append(d)
+    if not by_ts:
+        return sorted(all_dirs)
+    return sorted(by_ts[max(by_ts)])
 
 
 def _load_case(run_dir: Path) -> dict | None:
@@ -109,25 +160,26 @@ def _spearman(rows):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("run_dirs", nargs="*",
-                    help="run dirs or globs; default = latest studyB_faith_* set")
+                    help="run dirs or globs; default = canonical paper manifest")
+    ap.add_argument("--latest", action="store_true",
+                    help="ignore the canonical manifest and use the newest "
+                         "studyB_faith_<ts>_* run set instead")
     ap.add_argument("--out", default=None, help="aggregate output dir")
     args = ap.parse_args(argv)
 
     if args.run_dirs:
-        dirs = []
-        for pat in args.run_dirs:
-            dirs.extend(sorted(glob.glob(pat)))
+        dirs = _expand(args.run_dirs)
+    elif not args.latest and CANONICAL_MANIFEST.exists():
+        print(f"using canonical paper run set from {CANONICAL_MANIFEST}")
+        dirs = _read_manifest(CANONICAL_MANIFEST)
     else:
-        ts_file = Path("/tmp/faith_ts.txt")
-        if ts_file.exists():
-            ts = ts_file.read_text().strip()
-            dirs = sorted(glob.glob(f"results/studyB_faith_{ts}_*"))
-        else:
-            dirs = sorted(glob.glob("results/studyB_faith_*"))
-        # drop any aggregate dir from the glob
-        dirs = [d for d in dirs if "aggregate" not in d]
+        if not args.latest:
+            print(f"no manifest at {CANONICAL_MANIFEST}; falling back to latest ts")
+        dirs = _latest_ts_dirs()
 
-    dirs = [Path(d) for d in dict.fromkeys(dirs)]  # dedupe, keep order
+    # never aggregate a previously written aggregate dir
+    dirs = [d for d in dirs if "aggregate" not in str(d)]
+    dirs = [Path(d) for d in dict.fromkeys(dirs)]  # dedupe paths, keep order
     if not dirs:
         print("no run dirs found")
         return 2
@@ -135,10 +187,20 @@ def main(argv=None) -> int:
     for d in dirs:
         print(f"  - {d}")
 
-    cases = [c for c in (_load_case(d) for d in dirs) if c is not None]
-    if not cases:
+    loaded = [c for c in (_load_case(d) for d in dirs) if c is not None]
+    if not loaded:
         print("no usable cases")
         return 3
+
+    # de-dup by case_id (keep the last dir seen) so stacking timestamped runs
+    # of the same case can never silently inflate N or double-count regions.
+    by_case: dict[str, dict] = {}
+    for c in loaded:
+        if c["case_id"] in by_case:
+            print(f"  note: duplicate case {c['case_id']!r}; using {c['run_dir']} "
+                  f"(dropping {by_case[c['case_id']]['run_dir']})")
+        by_case[c["case_id"]] = c
+    cases = list(by_case.values())
 
     per_case = []
     pooled_rows = []
@@ -187,6 +249,9 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "faithfulness_summary.json").write_text(
         json.dumps(summary, indent=2))
+    # record exact provenance: the source run dir per case actually used
+    (out_dir / "run_dirs.txt").write_text(
+        "\n".join(c["run_dir"] for c in cases) + "\n")
 
     # -- console table --------------------------------------------------------
     print("\n" + "=" * 78)

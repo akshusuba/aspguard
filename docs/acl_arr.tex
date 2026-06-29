@@ -29,6 +29,10 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 
+% acl.sty loads natbib in author-year mode, but our manual thebibliography uses
+% unlabeled numeric \bibitem entries; switch natbib to numeric citations.
+\setcitestyle{numbers,square,comma}
+
 % Placeholder helpers (remove before camera-ready); visible so no fabricated
 % number slips through.
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
@@ -140,7 +144,7 @@ On structured sink/credential slots an untrusted region's influence is effective
 A_{BB}(r,s)=D_s\bigl(f(x),\,f(x\setminus r)\bigr),
 \label{eq:attr}
 \end{equation}
-where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch on structured slots, normalized string comparison on free text). Sensitive payload subfields (URLs, addresses, commands, credentials) are handled upstream by the retyping step above, not inside $D_s$. We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls on the default top-$k$ path, with a cheap heuristic ranker spending the budget on the top suspects; a hardened reserved-quota variant that resists top-$k$ starvation instead verifies \emph{every} untrusted region, trading budget for completeness. Each block carries a \texttt{block\_source} in $\{\texttt{attribution}, \texttt{payload\_retyping}, \texttt{policy\_other}\}$ for auditability.
+where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch on structured slots, normalized string comparison on free text). Sensitive payload subfields (URLs, addresses, commands, credentials) are handled upstream by the retyping step above, not inside $D_s$. We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls on the default top-$k$ path, with a cheap heuristic ranker spending the budget on the top suspects; a hardened reserved-quota variant that resists top-$k$ starvation instead verifies \emph{every} untrusted region, trading budget for completeness. Each block carries a \texttt{block\_source} in $\{\texttt{attribution}, \texttt{payload\_retyping\_only}, \texttt{policy\_other}\}$ for auditability.
 
 \begin{algorithm}[t]
 \caption{ASP-Guard query-budgeted policy check}
@@ -323,7 +327,7 @@ GLM-5V & 0/30 (0.00) \\
 % ============================================================
 \section{Conclusion}
 
-ASP-Guard is a training-free typed-authority monitor for prompt-injection defense in computer-use agents: a per-slot typed predicate over region-to-slot mask-diff, with block-source provenance and safe escalation. The typed predicate blocks landed attacks with zero silent allows and strictly Pareto-dominates the untyped sink rule (which collapses to DSR $0.33$ as attacks diversify), and the gap reproduces on a second modality (AgentDojo) across open and closed models. We further show the attribution signal is \emph{mechanistically faithful}---activation patching localizes the injection's causal effect to exactly the mask-diff-flagged region---and that the single-step blind spot is a latent susceptibility that surfaces only in the action frame. We release the code and evaluation suite.
+ASP-Guard is a training-free typed-authority monitor for prompt-injection defense in computer-use agents: a per-slot typed predicate over region-to-slot mask-diff, with block-source provenance and safe escalation. The typed predicate blocks landed attacks with zero silent allows and strictly Pareto-dominates the untyped sink rule (which collapses to DSR $0.33$ as attacks diversify), and the gap reproduces on a second modality (AgentDojo) across open and closed models. We further show the attribution signal is \emph{mechanistically faithful in a slot-conditioned form}: on the two UI-TARS cases that robustly land single-step ($N{=}2$, rank-1 agreement), activation patching localizes the injection's causal effect to the mask-diff-flagged region---and that the single-step blind spot is a latent susceptibility that surfaces only in the action frame. We release the code and evaluation suite.
 
 % ============================================================
 % Limitations: REQUIRED. Per ARR/EACL CFP it must appear AFTER the Conclusion
