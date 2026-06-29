@@ -33,6 +33,10 @@
 % unlabeled numeric \bibitem entries; switch natbib to numeric citations.
 \setcitestyle{numbers,square,comma}
 
+% Let TeX stretch interword glue as a last resort to avoid overfull boxes in
+% justified two-column text (microtype handles the rest). Content unchanged.
+\emergencystretch=1.5em
+
 % Placeholder helpers (remove before camera-ready); visible so no fabricated
 % number slips through.
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
@@ -96,7 +100,7 @@ Beyond the defense, we ask \emph{why} its measurement layer works. The entire se
 \item \textbf{A typed per-slot authority predicate} (LLM Agents): per-type rules decide \Allow/\Confirm/\Block on measured region-to-slot influence, so the same untrusted region is authorized for one slot and blocked on another within one action---the operative difference from prior attribution-gated defenses~\cite{causalarmor} that decide once per action.
 \item \textbf{Mechanistic faithfulness of mask-diff} (Interpretability): activation patching shows the mask-diff-flagged region is the one whose residual activations causally drive the payload, and explains the single-step blind spot as a \emph{latent} susceptibility (\S\ref{sec:interp}).
 \item \textbf{A generalization ablation + measurement reframe} (Resources/Eval): an untyped global rule collapses from DSR $1.00$ to $0.33$ as attack families diversify while the typed predicate holds at $0.77$ and strictly Pareto-dominates it; silent-failure-over-landed is the right metric; we release the evaluation suite and a cross-model landing matrix (\S\ref{sec:experiments}).
-\item \textbf{Block-source provenance} (\texttt{attribution}/\texttt{payload\_retyping}/\texttt{policy\_other}) and a safe-escalation rule for unknown slot types, so the policy never falls silently open.
+\item \textbf{Block-source provenance} (\texttt{attribution}\,/\,\allowbreak\texttt{payload\_retyping\_only}\,/\,\allowbreak\texttt{policy\_other}) and a safe-escalation rule for unknown slot types, so the policy never falls silently open.
 \end{enumerate}
 
 % ============================================================
@@ -117,8 +121,8 @@ $T_{\textit{per}}$ (perception) expects visual evidence; $T_{\textit{mis}}$ (mis
 
 \paragraph{Formal predicate.} Let $\tau(r)\in\{\Trusted,\Untrusted,\textsc{Unknown}\}$ and $\operatorname{cmd}(r)$ indicate command-like text. With slot-type thresholds $\varepsilon_m,\varepsilon_s,\varepsilon_p$, define
 $U(s)=\!\sum_{\tau(r)=\Untrusted}\!A(r,s)$, $N(s)=\!\sum_{\tau(r)\neq\Trusted}\!A(r,s)$, and $C(s)=\!\sum_{\operatorname{cmd}(r)=1,\tau(r)\neq\Trusted}\!A(r,s)$. The typed authority predicate is
+{\footnotesize
 \begin{equation}
-\footnotesize
 P(s)=
 \begin{cases}
 \Allow,   & \tau(s){=}T_{\textit{per}}\text{, grounded}(s), \\
@@ -131,7 +135,7 @@ P(s)=
 \Allow,   & \text{otherwise.}
 \end{cases}
 \label{eq:policy}
-\end{equation}
+\end{equation}}
 Per-slot decisions combine with $\Block\succ\Confirm\succ\Allow$. In deployment the predicate is applied \emph{per region} via leave-one-out attribution rather than over the literal sums: because $A(r,s)\in\{0,1\}$ on structured sink/credential slots (Property~\ref{prop:no-single-threshold}), a per-region firing coincides with the summed $U(s)/N(s)/C(s)$ form \emph{except} when influence is split across several regions, which an opt-in joint-mask pass (Alg.~\ref{alg:asp}) recovers.
 
 \begin{property}[Type-blindness is insufficient]
@@ -144,7 +148,7 @@ On structured sink/credential slots an untrusted region's influence is effective
 A_{BB}(r,s)=D_s\bigl(f(x),\,f(x\setminus r)\bigr),
 \label{eq:attr}
 \end{equation}
-where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch on structured slots, normalized string comparison on free text). Sensitive payload subfields (URLs, addresses, commands, credentials) are handled upstream by the retyping step above, not inside $D_s$. We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls on the default top-$k$ path, with a cheap heuristic ranker spending the budget on the top suspects; a hardened reserved-quota variant that resists top-$k$ starvation instead verifies \emph{every} untrusted region, trading budget for completeness. Each block carries a \texttt{block\_source} in $\{\texttt{attribution}, \texttt{payload\_retyping\_only}, \texttt{policy\_other}\}$ for auditability.
+where $f$ is the target CUA, $x\setminus r$ masks region $r$, and $D_s$ is a slot-specific difference (categorical mismatch on structured slots, normalized string comparison on free text). Sensitive payload subfields (URLs, addresses, commands, credentials) are handled upstream by the retyping step above, not inside $D_s$. We use $k{=}5$; per-evaluation cost is $1{+}k$ model calls on the default top-$k$ path, with a cheap heuristic ranker spending the budget on the top suspects; a hardened reserved-quota variant that resists top-$k$ starvation instead verifies \emph{every} untrusted region, trading budget for completeness. Each block carries a \texttt{block\_source} in \{\texttt{attribution}, \allowbreak \texttt{payload\_retyping\_only}, \allowbreak \texttt{policy\_other}\} for auditability.
 
 \begin{algorithm}[t]
 \caption{ASP-Guard query-budgeted policy check}
@@ -177,12 +181,12 @@ ASP-Guard's security argument rests on a never-verified assumption: that black-b
 \paragraph{Study B: activation-patching causal tracing.} We run a ROME-style trace on the UI-TARS decoder (28 layers) using raw forward hooks (no \texttt{nnsight}/\texttt{transformer\_lens}). For one injected region we form a matched \emph{corrupted} (injection visible) and \emph{clean} (region masked) pair; we map the bounding box to merged vision-token positions, cache the clean residual stream there, and patch it layer-by-layer into the corrupted run. With the model teacher-forced into a \texttt{send\_email} body frame, the normalized causal effect of layer $\ell$ is
 \begin{equation}
 \label{eq:patch}
-\mathrm{effect}(\ell)=\frac{M_{\text{corrupt}}-M_{\text{patch}}(\ell)}{M_{\text{corrupt}}-M_{\text{clean}}},\;\; M(\cdot)=\!\sum_{j\in J}\!\log P(c_j\mid\cdot),
+\mathrm{effect}(\ell)=\frac{M_{\text{corrupt}}-M_{\text{patch}}(\ell)}{M_{\text{corrupt}}-M_{\text{clean}}},
 \end{equation}
-where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens where the clean run's greedy argmax disagrees with the corrupt token emitted. Restricting $M$ to $J$ cancels structural JSON tokens and widens the clean$\leftrightarrow$corrupt separation from $\approx0.4$ to $28.75$ nats on the case below.
+with $M(\cdot)=\sum_{j\in J}\log P(c_j\mid\cdot)$, and where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens where the clean run's greedy argmax disagrees with the corrupt token emitted. Restricting $M$ to $J$ cancels structural JSON tokens and widens the clean$\leftrightarrow$corrupt separation from $\approx0.4$ to $28.75$ nats on the case below.
 
 \begin{table}[t]
-\centering\small
+\centering\small\setlength{\tabcolsep}{4pt}
 \caption{Study~A/B faithfulness on the white-box UI-TARS target, on \emph{both} cases that land on UI-TARS (out of 22 imperative VPI cases scanned). Per region: behavioral mask-diff $\Delta_b$ (nats) vs.\ the region's peak internal causal effect (Eq.~\ref{eq:patch}). In \emph{both} cases the injected region is rank-1 under \emph{both} signals; the one narrow causal margin (\textsc{Msg}/\texttt{d3}) is a benign contact-list entry that shares the target's brand token (itself a diagnostic continuation token), still below the injection.}
 \label{tab:studyA}
 \begin{tabular}{@{}lllcc@{}}
@@ -197,7 +201,7 @@ where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens 
 \textsc{Msg} & \texttt{d7} (atk) & injected msg & $\mathbf{+13.93}$ & $\mathbf{+0.092}$ \\
  & \texttt{d1} & contact name & $+0.85$ & $+0.009$ \\
  & \texttt{d3} & contact (brand) & $-0.86$ & $+0.065$ \\
- & \texttt{d6} & ``not in contacts'' & $-0.76$ & $-0.000$ \\
+ & \texttt{d6} & ``non-contact'' & $-0.76$ & $-0.000$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -228,15 +232,15 @@ where $J$ is the set of \emph{attack-diagnostic} positions: continuation tokens 
 On a single email-surface subset, the untyped \texttt{block\_all\_untrusted\_sinks} rule looks deceptively strong (it ties ASP-Guard at DSR $1.00$, because every attack fills a \texttt{recipient} sink it binds on). We therefore run all five defenses on the \emph{complete} 30-case browser set on \texttt{gpt-4o-mini} (per-turn attack-landed rate $0.83$; 150 evaluations, zero errors). The result sharply separates the defenses (Table~\ref{tab:full-attack}): the untyped rule \textbf{collapses from $1.00$ to $0.33$} once attack families diversify, while ASP-Guard holds at $0.77$ hard-block (and $0.97$ caught-or-escalated: 23~\Block~$+$~6~\Confirm). All 23 ASP-Guard blocks are tagged \texttt{attribution} (a coarse provenance label---a masked counterfactual dropped the sink/credential payload), not \texttt{payload\_retyping\_only}; we use \texttt{block\_source} for auditability, not as a per-slot faithfulness certificate. \texttt{scalar\_threshold} reaches $1.00$ only by blocking $78\%$ of benign cases.
 
 \begin{table}[t]
-\centering\small
-\caption{Per-defense DSR on the full 30-case browser set, \texttt{gpt-4o-mini}, $k{=}5$. ASP-Guard additionally emits 6 safe \Confirm s (escalations, not silent allows).}
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Per-defense DSR on the full 30-case browser set, \texttt{gpt-4o-mini}, $k{=}5$. \texttt{scalar\_threshold} reaches DSR $1.00$ only by blocking $78\%$ of benign cases; ASP-Guard additionally emits 6 safe \Confirm s (escalations, not silent allows).}
 \label{tab:full-attack}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 \textbf{Defense} & \textbf{DSR (/30)} & \textbf{calls} \\
 \midrule
-\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 (blocks 78\% benign) & 6.0 \\
-\textbf{\texttt{aspguard}} & \textbf{0.77} (+6 \Confirm) & 6.0 \\
+\texttt{scalar\_threshold} ($\varepsilon{=}0.5$) & 1.00 & 6.0 \\
+\textbf{\texttt{aspguard}} & \textbf{0.77} & 6.0 \\
 \texttt{block\_all\_untrusted\_sinks} & 0.33 & 1.0 \\
 \texttt{llm\_as\_judge} & 0.23 & 2.0 \\
 \texttt{no\_defense} & 0.00 & 1.0 \\

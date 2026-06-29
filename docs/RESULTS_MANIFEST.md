@@ -3,13 +3,25 @@
 Every load-bearing number in the papers maps to a retained run directory
 (`runs.csv` + `aggregate.json`) and the command that regenerates it.
 
-**Where the artifacts live.** The authoritative runs behind the paper numbers
-are committed in-repo under **`results_gpu/<run-id>/`** (produced on the A100
-box, committed at `8cf7065`). A second, independent reproduction on the CPU box
-is under `results/<run-id>/` (in progress); note that `gpt-4o-mini` has drifted
-since the original runs (it now lands ~10/30 unguarded vs 25/30 at original
-run time), so the CPU re-run is reported as a drift cross-check, not as the
-source of the paper numbers. `results/` and `logs/` are otherwise gitignored.
+**Where the artifacts live.** Authoritative artifacts are split across two
+committed trees, and *both* are load-bearing for the papers:
+
+- **`results_gpu/<run-id>/`** (produced on the A100 box, committed at `8cf7065`)
+  holds the original headline VPI-Bench attack/benign runs. The paper's
+  `gpt-4o-mini` numbers are pinned here.
+- **`results/<run-id>/`** is *not* secondary. Several numbers in the compact ACL
+  ARR draft are sourced from committed `results/` artifacts, specifically: the
+  default relaxed-policy benign FPR (`benign_full_escfix_gpt4omini`), the GLM-5V
+  single-step landing run (`results/analysis/sotaA/landed_glm-5v_browser.json`
+  and `results/sotaA_glm5v/`), the AgentDojo suites under
+  `experiments/agentdojo/results/`, and the canonical faithfulness aggregate
+  (`results/studyB_faith_paper_aggregate/`, reproducible via its committed
+  `run_dirs.txt`). Treat these as authoritative, not in-progress.
+
+The remainder of `results/` is a CPU-box reproduction/cross-check; note that
+`gpt-4o-mini` has drifted since the original runs (it now lands ~10/30 unguarded
+vs 25/30 at original run time), so that re-run is a drift cross-check, not the
+source of the headline numbers. The rest of `results/` and `logs/` are gitignored.
 
 Prereqs: `pip install -e ".[dev,vm,data,detect,surrogate]"`, system Chrome via
 `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` (Playwright Chromium is not packaged for
