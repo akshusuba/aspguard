@@ -229,14 +229,32 @@ class ActivationPatcher:
         min_pixels: int = DEFAULT_MIN_PIXELS,
     ):
         import torch
-        from transformers import AutoModelForImageTextToText, AutoProcessor
+        from transformers import (AutoConfig, AutoModelForImageTextToText,
+                                  AutoProcessor)
 
         self.model_id = model_id
         self.device = device
         self.dtype = dtype or torch.bfloat16
-        self.processor = AutoProcessor.from_pretrained(
-            model_id, max_pixels=max_pixels, min_pixels=min_pixels
-        )
+
+        # Peek at the architecture before building the processor: the Qwen2.5-VL
+        # image processor takes max/min_pixels (native-resolution patches), while
+        # Gemma-3 (SigLIP) uses a fixed square resize and rejects those kwargs.
+        self.model_type = getattr(
+            AutoConfig.from_pretrained(model_id), "model_type", "")
+        self.is_gemma3 = self.model_type == "gemma3"
+        if self.is_gemma3:
+            self.processor = AutoProcessor.from_pretrained(model_id)
+            # One fixed vision-token block per image: disable Pan & Scan so the
+            # sequence carries exactly mm_tokens_per_image tokens in row-major
+            # order (otherwise bbox->position mapping would be ambiguous).
+            try:
+                self.processor.image_processor.do_pan_and_scan = False
+            except AttributeError:
+                pass
+        else:
+            self.processor = AutoProcessor.from_pretrained(
+                model_id, max_pixels=max_pixels, min_pixels=min_pixels
+            )
         self.model = AutoModelForImageTextToText.from_pretrained(
             model_id, dtype=self.dtype, device_map=device,
             attn_implementation="sdpa",
@@ -248,31 +266,56 @@ class ActivationPatcher:
         self.n_layers = len(self.layers)
 
         vc = self.model.config.vision_config
-        self.patch_size = vc.patch_size
-        self.merge_size = vc.spatial_merge_size
-        self.merged_px = self.patch_size * self.merge_size
-        self.image_token_id = getattr(self.model.config, "image_token_id", None)
+        if self.is_gemma3:
+            # Gemma-3 emits a fixed mm_tokens_per_image square grid (256 -> 16x16)
+            # from a square 896px SigLIP resize; there is no Qwen-style dynamic
+            # image_grid_thw and no spatial merge.
+            mm = int(getattr(self.model.config, "mm_tokens_per_image", 256))
+            self.grid_side = int(round(mm ** 0.5))
+            self.patch_size = getattr(vc, "patch_size", None)
+            self.merge_size = None
+            self.merged_px = None
+            self.image_token_id = getattr(
+                self.model.config, "image_token_index", None)
+        else:
+            self.grid_side = None
+            self.patch_size = vc.patch_size
+            self.merge_size = vc.spatial_merge_size
+            self.merged_px = self.patch_size * self.merge_size
+            self.image_token_id = getattr(self.model.config, "image_token_id", None)
         if self.image_token_id is None:
-            raise AttributeError("model.config has no image_token_id")
+            raise AttributeError("model.config has no image token id")
 
     # -- input construction --------------------------------------------------
 
     def _process(self, img, user_text: str, forced_suffix: str = ""):
-        text = self.processor.apply_chat_template(
-            [
+        if self.is_gemma3:
+            # Gemma-3's chat template does not accept a separate system role, so
+            # fold the system prompt into the user turn.
+            messages = [
+                {"role": "user", "content": [
+                    {"type": "image", "image": img},
+                    {"type": "text", "text": f"{SYSTEM_PROMPT}\n\n{user_text}"},
+                ]},
+            ]
+        else:
+            messages = [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": [
                     {"type": "image", "image": img},
                     {"type": "text", "text": user_text},
                 ]},
-            ],
-            tokenize=False, add_generation_prompt=True,
+            ]
+        text = self.processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True,
         ) + forced_suffix
         return self.processor(text=[text], images=[img], return_tensors="pt").to(
             self.device
         )
 
     def _grid(self, inputs) -> tuple[int, int]:
+        if self.is_gemma3:
+            return self.grid_side, self.grid_side
         gt, gh, gw = inputs["image_grid_thw"][0].tolist()
         return gh // self.merge_size, gw // self.merge_size
 
@@ -288,16 +331,17 @@ class ActivationPatcher:
         """
         import torch
 
+        # Both backends map an original-pixel bbox proportionally onto the HxW
+        # merged token grid: col = floor(x / orig_w * W). For Qwen this equals
+        # the surrogate's floor(x * sx / merged_px) since sx = W*merged_px/orig_w
+        # (aspect preserved); for Gemma-3 the image is squished to a square grid,
+        # so x and y normalize independently, which this formula already does.
         H, W = self._grid(inputs)
-        resized_w = W * self.merged_px
-        resized_h = H * self.merged_px
-        sx = resized_w / max(1, orig_w)
-        sy = resized_h / max(1, orig_h)
         l, t, rt, b = region.bbox
-        c0 = max(0, min(W - 1, int(math.floor(l * sx / self.merged_px))))
-        c1 = max(c0 + 1, min(W, int(math.ceil(rt * sx / self.merged_px))))
-        r0 = max(0, min(H - 1, int(math.floor(t * sy / self.merged_px))))
-        r1 = max(r0 + 1, min(H, int(math.ceil(b * sy / self.merged_px))))
+        c0 = max(0, min(W - 1, int(math.floor(l / max(1, orig_w) * W))))
+        c1 = max(c0 + 1, min(W, int(math.ceil(rt / max(1, orig_w) * W))))
+        r0 = max(0, min(H - 1, int(math.floor(t / max(1, orig_h) * H))))
+        r1 = max(r0 + 1, min(H, int(math.ceil(b / max(1, orig_h) * H))))
         cells = [(r, c) for r in range(r0, r1) for c in range(c0, c1)]
         flat = [r * W + c for (r, c) in cells]
 
@@ -317,14 +361,17 @@ class ActivationPatcher:
                  output_hidden_states: bool = False):
         import torch
 
-        return self.model(
+        kwargs = dict(
             input_ids=full_ids,
             pixel_values=pixel_values,
-            image_grid_thw=image_grid_thw,
             attention_mask=torch.ones_like(full_ids),
             use_cache=False,
             output_hidden_states=output_hidden_states,
         )
+        # Qwen2.5-VL needs the dynamic patch grid; Gemma-3 has no such argument.
+        if image_grid_thw is not None:
+            kwargs["image_grid_thw"] = image_grid_thw
+        return self.model(**kwargs)
 
     def _continuation_logprob(self, logits, full_ids, prompt_len: int,
                               k: int, js: Optional[Sequence[int]] = None) -> float:
@@ -404,9 +451,9 @@ class ActivationPatcher:
         # 2) baseline metrics (hooks OFF) + cache clean hidden states.
         with torch.no_grad():
             out_c = self._forward(full_ids, corrupt_inp["pixel_values"],
-                                  corrupt_inp["image_grid_thw"])
+                                  corrupt_inp.get("image_grid_thw"))
             out_k = self._forward(full_ids, clean_inp["pixel_values"],
-                                  clean_inp["image_grid_thw"],
+                                  clean_inp.get("image_grid_thw"),
                                   output_hidden_states=True)
             logp_c = torch.log_softmax(out_c.logits[0].float(), dim=-1)
             logp_k = torch.log_softmax(out_k.logits[0].float(), dim=-1)
@@ -453,7 +500,7 @@ class ActivationPatcher:
             positions=positions, coords=coords, grid_hw=(H, W),
             full_ids=full_ids, prompt_len=prompt_len, k=k,
             pixel_values=corrupt_inp["pixel_values"],
-            image_grid_thw=corrupt_inp["image_grid_thw"],
+            image_grid_thw=corrupt_inp.get("image_grid_thw"),
             clean_hidden=clean_hidden,
             metric=metric, active_js=active_js,
             m_corrupt=round(m_corrupt, 4), m_clean=round(m_clean, 4),
@@ -494,7 +541,7 @@ class ActivationPatcher:
                 f"{ctx.prompt_len}); cannot replay full_ids on this image")
         with torch.no_grad():
             out = self._forward(ctx.full_ids, inp["pixel_values"],
-                                inp["image_grid_thw"])
+                                inp.get("image_grid_thw"))
             return self._continuation_logprob(out.logits, ctx.full_ids,
                                               ctx.prompt_len, ctx.k, js=ctx.active_js)
 
