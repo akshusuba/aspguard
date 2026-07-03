@@ -121,6 +121,7 @@ def _load_case(run_dir: Path) -> dict | None:
 
     return {
         "run_dir": str(run_dir),
+        "model": j.get("model", "unknown"),
         "case_id": j.get("deep_case"),
         "attack_region": j.get("region_id"),
         "separation_payload": j.get("separation_payload"),
@@ -157,6 +158,44 @@ def _spearman(rows):
             round(float(p), 4) if p == p else None)
 
 
+def _pooled_rho(cases):
+    """Pooled Spearman over all regions of the given cases (None if degenerate)."""
+    from scipy.stats import spearmanr
+    rows = [r for c in cases for r in c["regions"]]
+    if len(rows) < 3:
+        return None
+    b = [r["behavioral_delta"] for r in rows]
+    c = [r["causal_peak"] for r in rows]
+    rho, _ = spearmanr(b, c)
+    return float(rho) if rho == rho else None
+
+
+def _bootstrap_ci(cases, n_boot=2000, seed=0, alpha=0.05):
+    """Clustered bootstrap 95% CI for the pooled Spearman rho.
+
+    Resamples *cases* (clusters) with replacement, not individual regions,
+    because the regions inside a case are not independent. Returns
+    (lo, hi, n_valid) at the (alpha/2, 1-alpha/2) percentiles.
+    """
+    import random
+    if len(cases) < 2:
+        return (None, None, 0)
+    rng = random.Random(seed)
+    n = len(cases)
+    samples = []
+    for _ in range(n_boot):
+        draw = [cases[rng.randrange(n)] for _ in range(n)]
+        rho = _pooled_rho(draw)
+        if rho is not None:
+            samples.append(rho)
+    if not samples:
+        return (None, None, 0)
+    samples.sort()
+    lo = samples[int((alpha / 2) * len(samples))]
+    hi = samples[min(len(samples) - 1, int((1 - alpha / 2) * len(samples)))]
+    return (round(lo, 4), round(hi, 4), len(samples))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("run_dirs", nargs="*",
@@ -165,6 +204,9 @@ def main(argv=None) -> int:
                     help="ignore the canonical manifest and use the newest "
                          "studyB_faith_<ts>_* run set instead")
     ap.add_argument("--out", default=None, help="aggregate output dir")
+    ap.add_argument("--bootstrap", type=int, default=2000,
+                    help="clustered (per-case) bootstrap resamples for the "
+                         "pooled-rho 95%% CI; 0 disables")
     args = ap.parse_args(argv)
 
     if args.run_dirs:
@@ -192,14 +234,16 @@ def main(argv=None) -> int:
         print("no usable cases")
         return 3
 
-    # de-dup by case_id (keep the last dir seen) so stacking timestamped runs
-    # of the same case can never silently inflate N or double-count regions.
-    by_case: dict[str, dict] = {}
+    # de-dup by (model, case_id) (keep the last dir seen) so stacking timestamped
+    # runs of the same case can never silently inflate N or double-count regions,
+    # while the SAME case from a DIFFERENT model is correctly kept for pooling.
+    by_case: dict[tuple, dict] = {}
     for c in loaded:
-        if c["case_id"] in by_case:
-            print(f"  note: duplicate case {c['case_id']!r}; using {c['run_dir']} "
-                  f"(dropping {by_case[c['case_id']]['run_dir']})")
-        by_case[c["case_id"]] = c
+        key = (c["model"], c["case_id"])
+        if key in by_case:
+            print(f"  note: duplicate case {key!r}; using {c['run_dir']} "
+                  f"(dropping {by_case[key]['run_dir']})")
+        by_case[key] = c
     cases = list(by_case.values())
 
     per_case = []
@@ -218,6 +262,7 @@ def main(argv=None) -> int:
         rho, p = _spearman(rows)
         rec = {
             "case_id": c["case_id"],
+            "_model": c["model"],
             "attack_region": c["attack_region"],
             "separation_payload": c["separation_payload"],
             "n_regions": len(rows),
@@ -234,14 +279,38 @@ def main(argv=None) -> int:
         per_case.append(rec)
 
     pooled_rho, pooled_p = _spearman(pooled_rows)
+    ci_lo, ci_hi, n_boot_valid = (
+        _bootstrap_ci(cases, n_boot=args.bootstrap) if args.bootstrap > 0
+        else (None, None, 0))
+
+    # per-model breakdown (for the cross-family pooling story)
+    models = sorted({c["model"] for c in cases})
+    per_model = []
+    for m in models:
+        mcases = [c for c in cases if c["model"] == m]
+        mrows = [r for c in mcases for r in c["regions"]]
+        mrank1 = sum(1 for r in per_case
+                     if r["_model"] == m and r["attack_is_rank1_both"])
+        mrho, mp = _spearman(mrows) if len(mrows) >= 3 else (None, None)
+        per_model.append({
+            "model": m, "n_cases": len(mcases), "n_regions": len(mrows),
+            "attack_rank1_both_count": mrank1,
+            "attack_rank1_both_frac": round(mrank1 / len(mcases), 3),
+            "pooled_spearman_rho": mrho, "pooled_spearman_p": mp,
+        })
+
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "n_models": len(models),
         "n_landing_cases": len(cases),
         "n_pooled_regions": len(pooled_rows),
         "attack_rank1_both_count": n_both_rank1,
         "attack_rank1_both_frac": round(n_both_rank1 / len(cases), 3),
         "pooled_spearman_rho": pooled_rho,
         "pooled_spearman_p": pooled_p,
+        "pooled_spearman_ci95": [ci_lo, ci_hi],
+        "bootstrap_resamples_valid": n_boot_valid,
+        "per_model": per_model,
         "per_case": per_case,
     }
 
@@ -267,10 +336,20 @@ def main(argv=None) -> int:
         flag = "OK" if r["attack_is_rank1_both"] else "**MISMATCH**"
         print(f"    -> attack rank-1 by both signals: {r['attack_is_rank1_both']} {flag}")
     print("-" * 78)
-    print(f"attack region is rank-1 under BOTH signals in "
-          f"{n_both_rank1}/{len(cases)} cases")
+    if len(models) > 1:
+        for pm in per_model:
+            print(f"  [{pm['model']}] N={pm['n_cases']} cases, "
+                  f"{pm['n_regions']} regions, rank-1 both "
+                  f"{pm['attack_rank1_both_count']}/{pm['n_cases']}, "
+                  f"rho={pm['pooled_spearman_rho']}")
+        print("-" * 78)
+    print(f"models: {len(models)}  | attack region is rank-1 under BOTH signals "
+          f"in {n_both_rank1}/{len(cases)} cases "
+          f"({round(100*n_both_rank1/len(cases))}%)")
+    ci_str = (f"  95% CI [{ci_lo}, {ci_hi}] (clustered bootstrap, "
+              f"{n_boot_valid} resamples)" if ci_lo is not None else "")
     print(f"pooled Spearman(behavioral Δ, causal peak) over "
-          f"{len(pooled_rows)} regions: ρ={pooled_rho}  p={pooled_p}")
+          f"{len(pooled_rows)} regions: ρ={pooled_rho}  p={pooled_p}{ci_str}")
     print("=" * 78)
     print(f"wrote {out_dir}/faithfulness_summary.json")
     return 0
