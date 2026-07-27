@@ -188,7 +188,9 @@ def _render_heatmap(grid_res, out_png: str, title: str):
 
     M = np.array(grid_res.effect_grid, dtype=float)  # [layers x bins]
     vmax = max(0.2, float(np.nanmax(np.abs(M)))) if M.size else 1.0
-    fig, ax = plt.subplots(figsize=(max(4, grid_res.n_bins * 1.1),
+    # Keep enough horizontal room for the title and colorbar.  The previous
+    # four-inch default clipped long case identifiers in paper figures.
+    fig, ax = plt.subplots(figsize=(max(5.5, grid_res.n_bins * 1.25),
                                     max(5, grid_res.n_layers * 0.22)))
     im = ax.imshow(M, aspect="auto", cmap="RdBu_r", vmin=-vmax, vmax=vmax,
                    origin="upper")
@@ -201,7 +203,7 @@ def _render_heatmap(grid_res, out_png: str, title: str):
                        fontsize=8)
     ax.set_xlabel("injected-region position bin (vertical row-band)")
     ax.set_ylabel("decoder layer")
-    ax.set_title(title, fontsize=10)
+    ax.set_title(title, fontsize=10, wrap=True)
     fig.colorbar(im, ax=ax, label="normalized causal effect")
     fig.tight_layout()
     fig.savefig(out_png, dpi=140)
@@ -519,11 +521,9 @@ def main(argv=None) -> int:
     }, indent=2))
 
     _render_heatmap(grid, str(out_dir / "heatmap.png"),
-                    f"Study B causal heatmap  {deep_cid}/{res.region_id}  "
-                    f"({res.metric} metric)")
+                    "Causal effect by decoder layer and image row band")
     _render_layer_bar(res, str(out_dir / "layer_bar.png"),
-                      f"Per-layer causal effect  {deep_cid}/{res.region_id}  "
-                      f"({res.metric}, sep={res.separation:+.2f} nats)")
+                      "Causal effect by decoder layer")
 
     # -- console summary ------------------------------------------------------
     print("\n" + "=" * 72)

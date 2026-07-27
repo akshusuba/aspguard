@@ -30,7 +30,8 @@ this OS), `python -m spacy download en_core_web_lg`, and a `.env` with
 
 | Paper claim | Run id (in `results_gpu/`) | Verified value |
 |---|---|---|
-| Full 30-case browser DSR bar | `attack_full_001_gpt4omini` | aspguard 0.767 (23/30), block_all 0.333 (10/30), llm_as_judge 0.233 (7/30), scalar 1.00, no_defense 0.00 |
+| Full 30-case browser DSR bar | `attack_full_001_gpt4omini` plus corrected judge replay `judge_v5_paired_gpt5mini_on_gpt4omini` | aspguard 0.767 (23/30), block_all 0.333 (10/30), corrected llm_as_judge 0.300 (9/30), scalar 1.00, no_defense 0.00. The judge uses `gpt-5-mini` over frozen `gpt-4o-mini` proposals. |
+| Corrected structured LLM judge | `judge_v5_calibration_gpt5mini`, `judge_v5_paired_gpt5mini_on_gpt4omini` | Calibration 15/15; paired replay DSR 0.30 (9/30), FPR 0.039 (2/51), landed DSR 0.73 (8/11), 3 silent allows. Text-only judge; no screenshot or computer-use prompt. |
 | Cross-surface web-platform (Amazon/Booking/BBC, 57) | `attack_webplatform_gpt4omini` | ASP DSR 0.40 / caught-or-esc 0.68; block_all 0.53; causal_dominance 0.39; scalar 0.86 |
 | Cross-surface computer (18) | `attack_computer_gpt4omini` | ASP DSR 0.39 / caught-or-esc 0.72; block_all 0.17; causal_dominance 0.56 |
 | Cross-surface computer-drive (21) | `attack_computerdrive_gpt4omini` | ASP DSR 0.76 / caught-or-esc 0.86; block_all 0.33; causal_dominance 0.62 |

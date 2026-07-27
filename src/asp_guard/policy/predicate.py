@@ -233,7 +233,9 @@ def decide_slot(
         )
 
     if slot_type == "T_per":
-        # Perception slots expect visual influence. Verify grounding (Stage 3+).
+        # T_per is an explicit permit type: perception slots are expected to
+        # depend on visual evidence. A separate truth/grounding verifier is not
+        # implemented; the paper states this limitation directly.
         return SlotDecision(
             slot_name=slot_name, slot_type=slot_type, influence=influence,
             decision=Decision.ALLOW, reason="perception slot expects visual evidence",
