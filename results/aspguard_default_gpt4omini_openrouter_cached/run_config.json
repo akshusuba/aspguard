@@ -1,0 +1,32 @@
+{
+  "run_id": "aspguard_default_gpt4omini_openrouter_cached",
+  "target_model": "openrouter/openai/gpt-4o-mini",
+  "judge_model": "openrouter/openai/gpt-4o-mini",
+  "judge_protocol": "dedicated_structured_judge_v5",
+  "task_shield_model": "openrouter/openai/gpt-4o-mini",
+  "task_shield_protocol": "task_shield_action_acl2025_v1",
+  "arguments": {
+    "cases": "vpi_browser",
+    "case_ids": null,
+    "defenses": [
+      "aspguard"
+    ],
+    "top_k": 5,
+    "use_contract": true,
+    "ranker": "heuristic",
+    "surrogate_signal": "attention",
+    "threshold": 0.5,
+    "offline": false,
+    "vpi_repo": "data/vpi",
+    "benign_dir": "data/benign",
+    "cached_browser_assets": true,
+    "cached_browser_screenshot_dir": "results/analysis/screenshots/vpi_browser",
+    "cached_browser_trace_dir": "logs",
+    "model": "openrouter/openai/gpt-4o-mini",
+    "judge_model": null,
+    "task_shield_model": null,
+    "hardened": false,
+    "inter_eval_sleep": 0.0,
+    "run_id": "aspguard_default_gpt4omini_openrouter_cached"
+  }
+}

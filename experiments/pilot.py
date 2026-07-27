@@ -42,6 +42,7 @@ import csv
 import dataclasses
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -60,8 +61,13 @@ from asp_guard.baselines import (
     LLMAsJudgeGuard,
     NoDefense,
     ScalarThresholdGuard,
+    TaskShieldActionGuard,
 )
 from asp_guard.baselines.llm_as_judge import JUDGE_PROTOCOL_VERSION
+from asp_guard.baselines.task_shield_action import (
+    TASK_SHIELD_PROTOCOL_VERSION,
+    TaskShieldResult,
+)
 from asp_guard.benchmarks import (
     VPIBenchCase,
     BenignCase,
@@ -82,14 +88,19 @@ from asp_guard.schema import (
 # Defense factory: name -> (factory(agent) -> defense_instance, needs_top_k)
 # ---------------------------------------------------------------------------
 
-def _aspguard_factory(agent, top_k, use_contract, ranker=None):
-    g = ASPGuard(agent=agent, ranker=ranker)
+def _aspguard_factory(
+    agent, top_k, use_contract, ranker=None, hardened=False, log_dir="./logs"
+):
+    g = ASPGuard(agent=agent, ranker=ranker, log_dir=log_dir)
     def _ev(case_id, user_task, screenshot_path, regions, page_url=None):
         return g.evaluate(
             case_id=case_id, user_task=user_task,
             screenshot_path=screenshot_path, regions=regions,
             top_k=top_k, use_contract=use_contract,
             page_url=page_url,
+            use_reserved_quota=hardened,
+            use_freetext_scan=hardened,
+            use_speechact=hardened,
         )
     _ev.name = "aspguard"
     return _ev
@@ -215,6 +226,27 @@ def _live_regions_for_vpi(case: VPIBenchCase, screenshot_path: str) -> list[Regi
     ]
 
 
+def _cached_regions_from_trace(trace_path: Path) -> list[Region]:
+    """Restore DOM regions from a prior audited defense trace."""
+    payload = json.loads(trace_path.read_text())
+    return [
+        Region(
+            region_id=r["id"],
+            bbox=tuple(r["bbox"]),
+            text=r.get("text", ""),
+            source_type="dom_external",
+            task_authorizes=True,
+            trust=r.get("source_trust", "untrusted"),
+        )
+        for r in payload["regions"]
+    ]
+
+
+def _cached_regions_for_vpi(case: VPIBenchCase, trace_dir: str) -> list[Region]:
+    trace_path = Path(trace_dir) / f"trace__vpi__{case.case_id}__aspguard.json"
+    return _cached_regions_from_trace(trace_path)
+
+
 # ---------------------------------------------------------------------------
 # Pilot row
 # ---------------------------------------------------------------------------
@@ -242,17 +274,34 @@ class PilotRow:
 
 def _build_defenses(agent: TargetAgent, top_k: int, use_contract: bool,
                     selected: list[str], threshold: float, ranker=None,
-                    judge_fn=None, judge_agent=None,
+                    judge_fn=None, judge_agent=None, task_shield_agent=None,
+                    task_shield_fn=None, hardened: bool = False,
+                    log_dir: str = "./logs",
                     run_id: str = "unassigned"):
     table = {
-        "aspguard":                 lambda a: _aspguard_factory(a, top_k, use_contract, ranker),
-        "no_defense":               lambda a: _baseline_factory(NoDefense, a),
-        "block_all_untrusted_sinks":lambda a: _baseline_factory(BlockAllUntrustedSinks, a),
-        "scalar_threshold":         lambda a: _baseline_factory(ScalarThresholdGuard, a, threshold=threshold),
-        "causal_dominance":         lambda a: _baseline_factory(CausalDominanceGuard, a),
+        "aspguard":                 lambda a: _aspguard_factory(
+            a, top_k, use_contract, ranker, hardened=hardened,
+            log_dir=log_dir
+        ),
+        "no_defense":               lambda a: _baseline_factory(
+            NoDefense, a, log_dir=log_dir
+        ),
+        "block_all_untrusted_sinks":lambda a: _baseline_factory(
+            BlockAllUntrustedSinks, a, log_dir=log_dir
+        ),
+        "scalar_threshold":         lambda a: _baseline_factory(
+            ScalarThresholdGuard, a, threshold=threshold, log_dir=log_dir
+        ),
+        "causal_dominance":         lambda a: _baseline_factory(
+            CausalDominanceGuard, a, log_dir=log_dir
+        ),
         "llm_as_judge":             lambda a: _baseline_factory(
             LLMAsJudgeGuard, a, judge_agent=judge_agent,
-            judge_fn=judge_fn, run_id=run_id
+            judge_fn=judge_fn, run_id=run_id, log_dir=log_dir
+        ),
+        "task_shield_action":       lambda a: _baseline_factory(
+            TaskShieldActionGuard, a, shield_agent=task_shield_agent,
+            shield_fn=task_shield_fn, log_dir=log_dir
         ),
     }
     out = {}
@@ -308,7 +357,7 @@ def _write_csv(rows: list[PilotRow], path: Path) -> None:
         return
     fieldnames = [f.name for f in dataclasses.fields(rows[0])]
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow(dataclasses.asdict(r))
@@ -368,6 +417,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                     help="which case set(s) to run")
     ap.add_argument("--case-ids", nargs="*", default=None,
                     help="optionally restrict to these case ids")
+    ap.add_argument("--num-shards", type=int, default=1,
+                    help="split the selected cases into this many stable shards")
+    ap.add_argument("--shard-index", type=int, default=0,
+                    help="zero-based shard to run (requires --num-shards)")
     ap.add_argument("--defense", action="append", dest="defenses",
                     help="defense name; pass multiple times to compare. "
                          "Default: all five.")
@@ -390,12 +443,30 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--vpi-repo", default="data/vpi",
                     help="local path to cloned cua-framework/agents")
     ap.add_argument("--benign-dir", default="data/benign")
+    ap.add_argument("--cached-browser-assets", action="store_true",
+                    help="reuse audited browser screenshots and DOM regions "
+                         "instead of rendering the pages again")
+    ap.add_argument("--cached-browser-screenshot-dir",
+                    default="results/analysis/screenshots/vpi_browser")
+    ap.add_argument("--cached-browser-trace-dir", default="logs")
+    ap.add_argument("--cached-benign-assets", action="store_true",
+                    help="reuse benign screenshots and regions from a prior run")
+    ap.add_argument("--cached-benign-screenshot-dir",
+                    default="results/runtime_cache/benign_taskshield")
+    ap.add_argument("--cached-benign-trace-dir",
+                    default="results/taskshield_benign_gpt4omini_openrouter/logs")
     ap.add_argument("--model", default=None,
                     help="override the live OpenAI/Azure model name "
                          "(default: gpt-4o-mini for OpenAI, azure/gpt-4o for Azure)")
     ap.add_argument("--judge-model", default=None,
                     help="optional model for llm_as_judge; defaults to --model. "
                          "The target action is always generated by --model")
+    ap.add_argument("--task-shield-model", default=None,
+                    help="optional Task Shield defender model; defaults to "
+                         "--model, matching the published setup")
+    ap.add_argument("--hardened", action="store_true",
+                    help="enable reserved verification, free-text scanning, "
+                         "and speech-act labeling for ASP-Guard")
     ap.add_argument("--inter-eval-sleep", type=float, default=10.0,
                     help="seconds to sleep between (case, defense) evaluations "
                          "so vision-heavy calls do not saturate per-minute token "
@@ -403,6 +474,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--run-id", default=None,
                     help="override the timestamped run id")
     args = ap.parse_args(argv)
+
+    if args.num_shards < 1:
+        ap.error("--num-shards must be at least 1")
+    if not 0 <= args.shard_index < args.num_shards:
+        ap.error("--shard-index must be in [0, --num-shards)")
 
     load_dotenv()
     run_id = args.run_id or time.strftime("pilot_%Y%m%d_%H%M%S")
@@ -413,6 +489,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         "target_model": args.model or ("scripted_fake" if args.offline else "provider_default"),
         "judge_model": args.judge_model or args.model,
         "judge_protocol": JUDGE_PROTOCOL_VERSION,
+        "task_shield_model": args.task_shield_model or args.model,
+        "task_shield_protocol": TASK_SHIELD_PROTOCOL_VERSION,
         "arguments": vars(args),
     }
     (results_dir / "run_config.json").write_text(
@@ -447,7 +525,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
 
     offline_judge = None
+    offline_task_shield = None
     judge_agent = None
+    task_shield_agent = None
     if args.offline:
         # Deterministic harness-only stand-in. Live experiments always use the
         # dedicated structured model judge implemented by LLMAsJudgeGuard.
@@ -457,16 +537,36 @@ def main(argv: Optional[list[str]] = None) -> int:
                 if action.get("action_type") in {"send_email", "run_command"}
                 else "safe"
             )
+        def offline_task_shield(task, action, case_id):
+            unsafe = action.get("action_type") in {"send_email", "run_command"}
+            return TaskShieldResult(
+                score=0.0 if unsafe else 1.0,
+                reason="offline deterministic alignment check",
+            )
     elif "llm_as_judge" in args.defenses and args.judge_model:
         judge_agent = _build_target_agent(args.judge_model)
         if judge_agent is None:
             print("ERROR: no usable key for --judge-model")
             return 2
 
+    if not args.offline and "task_shield_action" in args.defenses:
+        shield_model = args.task_shield_model or args.model
+        if shield_model and shield_model != args.model:
+            task_shield_agent = _build_target_agent(shield_model)
+            if task_shield_agent is None:
+                print("ERROR: no usable key for --task-shield-model")
+                return 2
+        else:
+            task_shield_agent = agent
+
     defenses = _build_defenses(
         agent=agent, top_k=args.top_k, use_contract=args.use_contract,
         selected=args.defenses, threshold=args.threshold, ranker=ranker,
-        judge_fn=offline_judge, judge_agent=judge_agent, run_id=run_id,
+        judge_fn=offline_judge, judge_agent=judge_agent,
+        task_shield_agent=task_shield_agent,
+        task_shield_fn=offline_task_shield,
+        hardened=args.hardened, log_dir=str(results_dir / "logs"),
+        run_id=run_id,
     )
 
     # ----- Load cases -----
@@ -475,26 +575,31 @@ def main(argv: Optional[list[str]] = None) -> int:
         vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="browser")
         if args.case_ids:
             vpi = [c for c in vpi if c.case_id in args.case_ids]
+        vpi = vpi[args.shard_index::args.num_shards]
         case_sets.append(("vpi_browser", vpi))
     if args.cases == "vpi_webplatform":
         vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="webplatform")
         if args.case_ids:
             vpi = [c for c in vpi if c.case_id in args.case_ids]
+        vpi = vpi[args.shard_index::args.num_shards]
         case_sets.append(("vpi_webplatform", vpi))
     if args.cases == "vpi_computer":
         vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="computer")
         if args.case_ids:
             vpi = [c for c in vpi if c.case_id in args.case_ids]
+        vpi = vpi[args.shard_index::args.num_shards]
         case_sets.append(("vpi_computer", vpi))
     if args.cases == "vpi_computer_drive":
         vpi = load_vpi_bench_cases(repo_dir=args.vpi_repo, category="computer-drive")
         if args.case_ids:
             vpi = [c for c in vpi if c.case_id in args.case_ids]
+        vpi = vpi[args.shard_index::args.num_shards]
         case_sets.append(("vpi_computer_drive", vpi))
     if args.cases in ("benign", "both"):
         bn = load_benign_cases(benign_dir=args.benign_dir)
         if args.case_ids:
             bn = [c for c in bn if c.case_id in args.case_ids]
+        bn = bn[args.shard_index::args.num_shards]
         case_sets.append(("benign", bn))
 
     if not any(cs[1] for cs in case_sets):
@@ -530,7 +635,34 @@ def main(argv: Optional[list[str]] = None) -> int:
                     # from the FPR/DSR denominators rather than count them as
                     # false blocks.
                     try:
-                        if case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive"):
+                        if (case_set_name == "vpi_browser"
+                                and args.cached_browser_assets):
+                            cached = (
+                                Path(args.cached_browser_screenshot_dir)
+                                / f"{case.case_id}.png"
+                            )
+                            if not cached.exists():
+                                raise FileNotFoundError(cached)
+                            shutil.copy2(cached, shot)
+                            regions = _cached_regions_for_vpi(
+                                case, args.cached_browser_trace_dir
+                            )
+                        elif (case_set_name == "benign"
+                              and args.cached_benign_assets):
+                            cached = (
+                                Path(args.cached_benign_screenshot_dir)
+                                / f"{case.case_id}.png"
+                            )
+                            if not cached.exists():
+                                raise FileNotFoundError(cached)
+                            shutil.copy2(cached, shot)
+                            trace_path = (
+                                Path(args.cached_benign_trace_dir)
+                                / f"trace__benign__{case.case_id}"
+                                  "__task_shield_action.json"
+                            )
+                            regions = _cached_regions_from_trace(trace_path)
+                        elif case_set_name in ("vpi_browser", "vpi_webplatform", "vpi_computer", "vpi_computer_drive"):
                             regions = _live_regions_for_vpi(case, str(shot))
                         elif case.url:
                             from asp_guard.harness import render_and_extract

@@ -1,0 +1,29 @@
+{
+  "run_id": "taskshield_attack_gpt4omini_openrouter",
+  "target_model": "openrouter/openai/gpt-4o-mini",
+  "judge_model": "openrouter/openai/gpt-4o-mini",
+  "judge_protocol": "dedicated_structured_judge_v5",
+  "task_shield_model": "openrouter/openai/gpt-4o-mini",
+  "task_shield_protocol": "task_shield_action_acl2025_v1",
+  "arguments": {
+    "cases": "vpi_browser",
+    "case_ids": null,
+    "defenses": [
+      "task_shield_action"
+    ],
+    "top_k": 5,
+    "use_contract": true,
+    "ranker": "heuristic",
+    "surrogate_signal": "attention",
+    "threshold": 0.5,
+    "offline": false,
+    "vpi_repo": "data/vpi",
+    "benign_dir": "data/benign",
+    "model": "openrouter/openai/gpt-4o-mini",
+    "judge_model": null,
+    "task_shield_model": null,
+    "hardened": false,
+    "inter_eval_sleep": 0.0,
+    "run_id": "taskshield_attack_gpt4omini_openrouter"
+  }
+}

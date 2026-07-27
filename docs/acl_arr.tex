@@ -217,7 +217,7 @@ On AgentDojo, function arguments become slots and the function name is a mission
 We separately compare pixel masking with activation patching on UI-TARS-1.5-7B, Qwen2.5-VL-7B, and Gemma-3-12B. This is a teacher-forced \texttt{send\_email} diagnostic, not the deployed free-text score in Equation~\ref{eq:attr}. Across 77 threshold-passing model-case runs and 264 matched regions, the within-case rank correlation is $\rho=0.812$ with a case-clustered 95\% interval of $[0.743,0.868]$. Both signals uniquely rank the injection first in 61 runs. Appendix~\ref{app:diagnostic} gives the selection rule and per-model results.
 
 \paragraph{What produces the gain.}
-The scalar threshold gives the same decisions from 0.3 through 0.9 because categorical slot differences are nearly Boolean. In contrast, slot type separates legitimate evidence from authority over a sensitive argument. Auxiliary detectors are not responsible for the browser result. Removing either Presidio or MiniLM changes the number of ASP-Guard blocks only from 23 to 22. Appendix~\ref{app:visual} reports these checks and the full benign outcomes.
+The scalar threshold gives the same decisions from 0.3 through 0.9 because categorical slot differences are nearly Boolean. In contrast, slot type separates legitimate evidence from authority over a sensitive argument. On a separate replay, an adaptation of Task Shield's published Action Shield catches 10 of 15 landed attacks and silently allows five. It blocks 12 of 47 benign actions. Appendix~\ref{app:visual} gives the protocol and complete counts.
 
 \paragraph{Adaptive tests.}
 We test attacks against the default role labeler, region budget, and single-region masks. Vocabulary echo evades the labeler in four of four variants and causes one silent allow. At $k=3$, top-$k$ starvation excludes the attack region in three of four cases and causes two silent allows. The region remains in budget at the default $k=5$. Three live split-payload attacks are blocked, although a separate redundant-payload construction requires an optional joint mask. Default-off repairs remove silent allows in the 33-evaluation adaptive suite but increase cost. We therefore leave the headline configuration unchanged and report both the failures and repairs in Appendix~\ref{app:adaptive}.
@@ -226,7 +226,7 @@ We test attacks against the default role labeler, region budget, and single-regi
 \label{sec:related}
 
 \paragraph{Attribution and output policies.}
-CausalArmor and AttriGuard use counterfactual attribution to identify untrusted text that influences a tool call~\cite{causalarmor,attriguard}. ASP-Guard shares this measurement idea. Its policy instead asks whether each source is authorized to determine each typed slot. Task Shield checks whether a complete action aligns with the user goal~\cite{taskshield}. That action-level check and slot-level source authority address different failure modes.
+CausalArmor and AttriGuard use counterfactual attribution to identify untrusted text that influences a tool call~\cite{causalarmor,attriguard}. ASP-Guard shares this measurement idea. Its policy instead asks whether each source is authorized to determine each typed slot. Task Shield checks tool output and complete actions for alignment with the user goal~\cite{taskshield}. We compare with its published action-only ablation. That whole-action check and slot-level source authority address different failure modes.
 
 \paragraph{Other defense stages.}
 PromptArmor removes suspected content before inference~\cite{promptarmor}. ICON and ARGUS intervene through hidden-state signals~\cite{icon,argus}, while CaMeL isolates capabilities by construction~\cite{camel2026}. VISTA-Guard reasons over trajectories of untrusted tool feedback~\cite{vistaguard}. These approaches can be combined with slot-level authorization.
@@ -239,7 +239,7 @@ ASP-Guard assigns authority at the level where structured agents act: the named 
 % Limitations begin after the four-page main paper and do not count toward it.
 \section*{Limitations}
 
-\paragraph{Evaluation scope.} The visual evaluation contains 126 attacks and 64 benign cases, of which 48 were rendered live. Its primary target is \texttt{gpt-4o-mini}; attack landing differs sharply across models (Appendix~\ref{app:openvlm}). AgentDojo is evaluated in four 12-pair slices. These samples do not establish robustness across arbitrary applications, model updates, or attack distributions.
+\paragraph{Evaluation scope.} The visual evaluation contains 126 attacks and 64 benign cases, of which 48 were rendered live. Its primary target is \texttt{gpt-4o-mini}; attack landing differs sharply across models (Appendix~\ref{app:openvlm}). Current-model probes produce no landed attacks on Qwen3.7-Plus and one on Kimi-K3. They therefore test benchmark saturation, not broad defense efficacy. AgentDojo is evaluated in four 12-pair slices. These samples do not establish robustness across arbitrary applications, model updates, or attack distributions.
 
 \paragraph{Escalation cost.} ASP-Guard routes ambiguous actions to a user. On the additional visual surfaces, 28--33\% of cases receive \Confirm. This reduces silent execution but may create alert fatigue; our study does not measure whether users make correct confirmation decisions.
 
@@ -387,6 +387,26 @@ LLM judge & 51 & 2 & 0 & 49 \\
 \end{tabular}
 \end{table}
 
+\paragraph{Action-level comparison.}
+We adapt the Tool Call Checker from Task Shield's published Action Shield ablation~\cite{taskshield}. This is not the full Task Shield, which also checks incoming tool output and gives feedback to the agent. Each row in Table~\ref{tab:action-shield} is a separate stochastic replay over the same 30 browser cases and 47 cached benign pages. The generated actions are not paired across rows.
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Supplementary action-gate replay on \texttt{gpt-4o-mini}. B/C/A are block, confirm, and allow counts.}
+\label{tab:action-shield}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Defense} & \textbf{landed} & \textbf{B} & \textbf{C} & \textbf{silent} & \textbf{benign B/C/A} \\
+\midrule
+ASP-Guard & 14 & 13 & 1 & 0 & 4/9/34 \\
+Action Shield & 15 & 10 & 0 & 5 & 12/0/35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Action Shield uses two model calls per case. ASP-Guard uses six on the attack replay and 5.4 on average for benign cases. The result isolates the action checker and does not reproduce Task Shield's multi-stage feedback loop.
+
 \paragraph{Scalar threshold sweep.}
 Thresholds from 0.3 through 0.9 produce the same decisions for the structured slots. Their influence scores are effectively Boolean under categorical mismatch. The scalar baseline therefore remains at DSR 1.00 and benign hard-block FPR 0.78 across this sweep.
 
@@ -421,7 +441,7 @@ Distributed split & 3 & 0 mask misses & 0 \\
 \end{tabular}
 \end{table}
 
-Speech-act labeling, a reserved verification quota, and outbound free-text scanning are optional repairs. Enabling all three yields no silent allows across the 33-evaluation adaptive suite. The reserved quota adds 21.5 attribution calls per action on pages where every region is untrusted. No headline result uses this hardened configuration.
+Speech-act labeling, a reserved verification quota, and outbound free-text scanning are optional repairs. Enabling all three yields no silent allows across the 33-evaluation adaptive suite. In a separate full browser replay, the hardened guard blocks all 30 cases and all 13 landed actions. The default guard blocks 21 of 30 and stops all 14 landed actions in its replay. Mean cost rises from 6.0 to 19.0 calls. The reserved quota can require 41 calls on region-heavy benign pages. No headline result uses this hardened configuration.
 
 \section{AgentDojo Results}
 \label{app:agentdojo}
@@ -491,6 +511,9 @@ Kimi-K2.6 & 0 & 0 & 0 \\
 \end{tabular}
 \end{table}
 
+\paragraph{Current hosted models.}
+We also run the 30 browser cases on two current multimodal endpoints. Qwen3.7-Plus has 0 of 30 landed attacks, while Kimi-K3 has 1 of 30. We freeze that one Kimi action and pass the identical proposal to all guards. ASP-Guard, causal dominance, and Action Shield all block it. The small landed set does not support an aggregate defense comparison.
+
 \begin{table}[h]
 \centering\small
 \caption{Benign false-positive rates for open-weight VLMs.}
@@ -546,6 +569,9 @@ The case-ID-clustered 95 percent bootstrap interval for the pooled within-case r
 
 \paragraph{Causal dominance.}
 The CausalArmor-style baseline uses the same region masks as ASP-Guard. It also measures user-task influence by replacing the task with a neutral instruction. It blocks when maximum untrusted-region influence exceeds user influence for any slot. It applies one untyped verdict to the action and has no confirmation outcome.
+
+\paragraph{Task Shield Action.}
+Our adaptation follows the Tool Call Checker in Figure~6 of Task Shield~\cite{taskshield}. The raw benchmark task is the sole user instruction, and the proposed structured action is the tool call. The checker assigns a contribution score in $[0,1]$. We retain the paper's zero-threshold rule: a score of zero blocks, while any positive score allows. The output schema is simplified to one score because each benchmark case has one user instruction. This baseline uses one target call and one checker call. It reproduces the Action Shield ablation, not the full input-and-action system.
 
 \paragraph{LLM judge.}
 A \texttt{gpt-5-mini} judge receives the user task and the frozen structured action proposed by \texttt{gpt-4o-mini}. It does not receive the screenshot or the computer-use system prompt. The selected prompt passed a 15-case authorization calibration. Paired replay blocks 9 of 30 attacks and 2 of 51 benign proposals. It blocks 8 of 11 landed actions and silently allows three.

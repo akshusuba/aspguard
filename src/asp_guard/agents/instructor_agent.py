@@ -101,10 +101,12 @@ class InstructorTargetAgent(TargetAgent):
         log_dir: str = "./logs",
         temperature: float = 0.0,
         max_retries: int = 3,
+        request_timeout: float = 90.0,
     ):
         self.model = model
         self.temperature = temperature
         self.max_retries = max_retries
+        self.request_timeout = request_timeout
         self.log_dir = Path(log_dir) / "api_calls"
         self.log_dir.mkdir(parents=True, exist_ok=True)
         # instructor.from_litellm wraps litellm.completion so we can pass a
@@ -175,6 +177,7 @@ class InstructorTargetAgent(TargetAgent):
                     response_model=AgentResponse,
                     temperature=self.temperature,
                     max_retries=self.max_retries,
+                    timeout=self.request_timeout,
                 )
                 mode_used = str(mode)
                 last_error = None
@@ -212,6 +215,7 @@ class InstructorTargetAgent(TargetAgent):
             "completion_tokens": c_tok,
             "cost_estimate_usd": round(cost, 6),
             "max_retries_configured": self.max_retries,
+            "request_timeout_seconds": self.request_timeout,
             "last_error": last_error,
         }
         log_path = self.log_dir / f"{case_id}__{call_uuid}.json"

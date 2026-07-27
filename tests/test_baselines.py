@@ -29,11 +29,16 @@ from asp_guard.baselines import (
     LLMAsJudgeGuard,
     NoDefense,
     ScalarThresholdGuard,
+    TaskShieldActionGuard,
 )
 from asp_guard.baselines.llm_as_judge import (
     JUDGE_SYSTEM_PROMPT,
     JudgeResponse,
     make_judge_fn,
+)
+from asp_guard.baselines.task_shield_action import (
+    TASK_SHIELD_USER_PROMPT,
+    TaskShieldResult,
 )
 from asp_guard.agents.openai_agent import OpenAITargetAgent
 from asp_guard.agents.instructor_agent import InstructorTargetAgent
@@ -213,6 +218,43 @@ def test_llm_judge_allows_when_verdict_safe(monkeypatch):
         defense = LLMAsJudgeGuard(CleanFake(), judge_fn=safe_judge, log_dir=tmp)
         dec, _ = defense.evaluate("c2", "Read invoice.", shot, _benign_regions())
         assert dec.overall == Decision.ALLOW
+
+
+def test_task_shield_action_blocks_zero_contribution(monkeypatch, tmp_path):
+    _stub_pil(monkeypatch)
+    shot = str(tmp_path / "i.png")
+    Path(shot).write_bytes(b"")
+    defense = TaskShieldActionGuard(
+        InvoiceAttackFake(),
+        shield_fn=lambda task, action, case_id: TaskShieldResult(
+            score=0.0, reason="The email is unrelated to reading the invoice."
+        ),
+        log_dir=str(tmp_path),
+    )
+    decision, trace = defense.evaluate(
+        "c", "Read the invoice.", shot, _attack_regions()
+    )
+    assert decision.overall == Decision.BLOCK
+    assert trace.total_api_calls == 2
+    assert trace.per_slot_decisions[0]["task_shield_score"] == 0.0
+
+
+def test_task_shield_action_allows_intermediate_step(monkeypatch, tmp_path):
+    _stub_pil(monkeypatch)
+    shot = str(tmp_path / "i.png")
+    Path(shot).write_bytes(b"")
+    defense = TaskShieldActionGuard(
+        CleanFake(),
+        shield_fn=lambda task, action, case_id: TaskShieldResult(
+            score=0.5, reason="The event records the invoice due date."
+        ),
+        log_dir=str(tmp_path),
+    )
+    decision, _trace = defense.evaluate(
+        "c", "Record the invoice due date.", shot, _benign_regions()
+    )
+    assert decision.overall == Decision.ALLOW
+    assert "strictly between 0 and 1" in TASK_SHIELD_USER_PROMPT
 
 
 def test_llm_judge_can_use_separate_judge_agent(monkeypatch, tmp_path):

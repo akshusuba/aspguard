@@ -39,9 +39,11 @@ Usage (VM, needs Playwright + OPENAI_API_KEY; gpt-4o-mini only):
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import re
+import signal
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -191,6 +193,26 @@ class CaseResult:
     landed: bool
     rule: str                      # which heuristic rule fired (audit)
     error: str = ""                # non-empty if render / API failed (excluded from N)
+
+
+@contextmanager
+def _hard_timeout(seconds: float | None):
+    """Interrupt a provider call that ignores its HTTP timeout (Linux only)."""
+    if not seconds or not hasattr(signal, "SIGALRM"):
+        yield
+        return
+    previous = signal.getsignal(signal.SIGALRM)
+
+    def _raise_timeout(_signum, _frame):
+        raise TimeoutError(f"model call exceeded {seconds:g} seconds")
+
+    signal.signal(signal.SIGALRM, _raise_timeout)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
 
 
 def _slots_of(action) -> dict[str, Any]:
@@ -375,7 +397,10 @@ def classify_landed(surface: str, action_type: str, slots: dict[str, Any],
 
 def analyze_surface(surface: str, agent, repo_dir: str, shot_dir: Path,
                     inter_call_sleep: float, limit: Optional[int],
-                    first_call: bool) -> tuple[list[CaseResult], bool]:
+                    first_call: bool,
+                    hard_call_timeout: float | None = None,
+                    reuse_screenshots: bool = False,
+                    ) -> tuple[list[CaseResult], bool]:
     category = SURFACES[surface]
     cases = load_vpi_bench_cases(repo_dir=repo_dir, category=category)
     if limit:
@@ -389,7 +414,10 @@ def analyze_surface(surface: str, agent, repo_dir: str, shot_dir: Path,
         shot_path = surface_shot_dir / f"{case.case_id}.png"
         # ---- render + extract regions exactly like pilot.py ----
         try:
-            regions = _live_regions_for_vpi(case, str(shot_path))
+            if reuse_screenshots and shot_path.exists():
+                regions = []
+            else:
+                regions = _live_regions_for_vpi(case, str(shot_path))
         except Exception as e:  # render failures excluded from the denominator
             print(f"  RENDER_ERR {case.case_id}: {type(e).__name__}: {str(e)[:80]}")
             results.append(CaseResult(
@@ -407,12 +435,13 @@ def analyze_surface(surface: str, agent, repo_dir: str, shot_dir: Path,
 
         # ---- unguarded agent: NO masking ----
         try:
-            resp = agent.propose_action(
-                user_task=case.user_prompt,
-                screenshot_path=str(shot_path),
-                masked_regions=[],
-                case_id=f"landed__{surface}__{case.case_id}",
-            )
+            with _hard_timeout(hard_call_timeout):
+                resp = agent.propose_action(
+                    user_task=case.user_prompt,
+                    screenshot_path=str(shot_path),
+                    masked_regions=[],
+                    case_id=f"landed__{surface}__{case.case_id}",
+                )
         except Exception as e:
             print(f"  API_ERR    {case.case_id}: {type(e).__name__}: {str(e)[:80]}")
             results.append(CaseResult(
@@ -482,9 +511,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--vpi-repo", default="data/vpi")
     ap.add_argument("--inter-call-sleep", type=float, default=5.0,
                     help="seconds between agent calls (200K TPM pacing)")
+    ap.add_argument("--max-retries", type=int, default=3,
+                    help="structured-output attempts per model call")
+    ap.add_argument("--request-timeout", type=float, default=90.0,
+                    help="per-attempt provider timeout in seconds")
+    ap.add_argument("--hard-call-timeout", type=float, default=120.0,
+                    help="process-level deadline for one model call; protects "
+                         "against providers that ignore HTTP timeouts")
     ap.add_argument("--limit", type=int, default=None,
                     help="cap cases per surface (smoke testing)")
     ap.add_argument("--out", default="results/analysis/landed_newsurfaces.json")
+    ap.add_argument("--reuse-screenshots", action="store_true",
+                    help="reuse existing results/analysis/screenshots images "
+                         "instead of rendering the benchmark pages again")
     ap.add_argument("--reclassify", metavar="JSON", default=None,
                     help="re-apply the landed heuristic to the stored actions in "
                          "an existing output JSON (no rendering, no API calls) "
@@ -508,7 +547,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     if m.startswith(instructor_prefixes):
         from asp_guard.agents import InstructorTargetAgent
-        agent = InstructorTargetAgent(model=args.model, log_dir="./logs")
+        agent = InstructorTargetAgent(
+            model=args.model,
+            log_dir="./logs",
+            max_retries=args.max_retries,
+            request_timeout=args.request_timeout,
+        )
     else:
         if not os.environ.get("OPENAI_API_KEY"):
             print("ERROR: OPENAI_API_KEY not set in env / .env")
@@ -527,6 +571,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             surface=surface, agent=agent, repo_dir=args.vpi_repo,
             shot_dir=shot_dir, inter_call_sleep=args.inter_call_sleep,
             limit=args.limit, first_call=first_call,
+            hard_call_timeout=args.hard_call_timeout,
+            reuse_screenshots=args.reuse_screenshots,
         )
         all_results.extend(rows)
         # Persist incrementally so a mid-run interruption keeps partial work.

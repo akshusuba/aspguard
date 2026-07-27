@@ -267,6 +267,7 @@ def make_judge_fn(
                         response_model=JudgeResponse,
                         temperature=agent.temperature,
                         max_retries=agent.max_retries,
+                        timeout=getattr(agent, "request_timeout", 90.0),
                     )
                     mode_used = str(mode)
                     break

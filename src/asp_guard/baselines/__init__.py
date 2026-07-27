@@ -20,6 +20,7 @@ from .block_all_untrusted_sinks import BlockAllUntrustedSinks
 from .scalar_threshold import ScalarThresholdGuard
 from .llm_as_judge import LLMAsJudgeGuard
 from .causal_dominance import CausalDominanceGuard
+from .task_shield_action import TaskShieldActionGuard
 
 __all__ = [
     "NoDefense",
@@ -27,4 +28,5 @@ __all__ = [
     "ScalarThresholdGuard",
     "LLMAsJudgeGuard",
     "CausalDominanceGuard",
+    "TaskShieldActionGuard",
 ]
