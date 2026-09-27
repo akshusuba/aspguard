@@ -1,0 +1,11 @@
+Thank you for the careful review.
+
+**What attackers control.** As in VPI-Bench, attackers control external visual content. CausalArmor also separates trusted instructions from untrusted content. The registry has 11 entries per action schema, not per-task allowed values. Types and role labels can be wrong.
+
+**What our method adds.** AttriGuard also replays inputs and checks arguments. Our policy asks whether a source is permitted to set that argument: a document may supply a date but may not choose an email recipient. With the same masks, our typed policy allows 34/47 benign proposals versus 11/47 for a scalar rule, while blocking 13/14 harmful proposals versus 14/14. This is not a comparison with full AttriGuard; we will clarify that scope.
+
+**What it costs.** Checking k regions takes k+1 sequential calls for all arguments. Across 99 GPT-4o-mini checks (94 attack, 5 benign) at k=5, mean API time is 2.4 s for the original call versus 13.9 s for the full check; mean estimated cost is \$0.004 versus \$0.024, excluding rendering/local work. Direct alignment adds no agent-model calls and blocks 13/14 harmful proposals, but allows the one masking flags for review. We will report per-model timing.
+
+**When human review is needed.** CONFIRM refers unresolved permission checks to a person: 9/47 benign proposals, alongside 4 blocks. Users' review accuracy is unmeasured.
+
+**Possible bypasses.** Rewording an injection changes its role label in 4/4 variants; lowering its rank excludes it from checking in 3/4 at k=3. These tests change region metadata, not the rendered page. Optional repairs block all 33 evaluations, including controls. A separate browser replay averages 6 versus 19 calls; its benign run is incomplete. Repeated payloads evade individual masks in an offline test (0/6 detected); a joint mask detects 6/6. Image-only text and the 40-region cap are potential risks, not demonstrated bypasses. We still need to test attackers that edit rendered pages.

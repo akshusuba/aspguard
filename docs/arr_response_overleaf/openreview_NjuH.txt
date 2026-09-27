@@ -1,0 +1,11 @@
+Thank you for the suggestions. We will make the masking procedure and its cost clearer.
+
+**How masking works.** Chromium renders the page and supplies a screenshot with text-region boxes. We select the five highest-ranked regions. Starting from the original screenshot each time, we cover one box with opaque gray and ask the agent again, using the same task. Changes in arguments such as the email recipient indicate that region's influence. The page layout stays fixed.
+
+**What it costs.** A full check makes six sequential calls, each returning all arguments. Across 99 GPT-4o-mini checks (94 attack, 5 benign), mean API time is 2.4 s for the original call and 13.9 s for the full check; mean estimated cost is \$0.004 versus \$0.024. This excludes rendering and local work. We will add per-model timing.
+
+**How to reduce cost.** Direct alignment adds no calls to the agent model and still blocks 13/14 harmful proposals, but allows the one that masking flags for review. An offline pre-check skips 23/45 benign masking sweeps (51%). A separate 30-attack replay loses no blocks but drops two review referrals. These are replay results, not measured runtime savings.
+
+**What masking can miss.** Your segmentation concern is valid. Repeated instructions can survive when only one region is hidden. In an offline test, individual masks detect 0/6 cases; masking regions together detects 6/6 and adds one call. Region extraction and selection can miss content. Broader coverage and joint checks still need testing on rendered attacks.
+
+**How we will clarify the paper.** In the final version, Figure 1 will show original and masked screenshots and the changed arguments. We will explain a "slot" as a named action argument, a "landed attack" as a harmful proposal from the unprotected agent, and a "silent allow" as a harmful proposal allowed without review, using one running example.

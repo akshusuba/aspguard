@@ -1,0 +1,13 @@
+Thank you for raising the security-usability trade-off.
+
+**Balancing security and usability.** Of 14 harmful browser proposals, ASP-Guard blocks 13 and flags 1 for human review; the model-based judge blocks 11 and allows 3. On 47 benign proposals, our method blocks 4 and flags 9; the judge blocks 1. Avoiding three harmful automatic allows costs twelve extra interruptions. The nine referrals concern six navigation URLs and three action-type changes, both treated as sensitive fields. We see the best fit in supervised tasks where mistakes are costly. Human review accuracy is unmeasured.
+
+**"c/e"** means caught-or-escalated: blocked or referred for review. Both count in the strict false-positive rate.
+
+**Why we use manual labels.** The type registry has 11 entries per action schema, not per task. A GPT-4o-mini pilot matched 7/11 manual labels; one mismatch reflects inconsistent calendar-date definitions. We retain manual review. In some trials, wrong labels lower attack blocking to 47%.
+
+**What it costs.** Across 99 GPT-4o-mini checks (94 attack, 5 benign), mean API time is 2.4 s for the original call and 13.9 s for the six-call check; mean estimated cost is \$0.004 versus \$0.024, excluding rendering/local work. Direct alignment adds no agent-model calls and blocks 13/14 harmful proposals, but allows the one masking flags for review.
+
+**Why we tested these models.** GPT-4o-mini supplies attacks for comparison. Qwen3.7-Plus and Kimi-K3 yield 0/30 and 1/30 harmful proposals, too few to compare defenses. Across six open vision-language models, harmful proposals allowed without review are 1/26 for ASP-Guard versus 5/26 for causal dominance; across 48 AgentDojo pairs, 1 versus 4. Samples are small.
+
+**Which defenses we compared.** We test CausalArmor-style dominance, Task Shield's action-only ablation, a scalar threshold, a sink rule, and a model-based judge. We have not evaluated full CausalArmor or production monitors. We will clarify scope and review costs.
